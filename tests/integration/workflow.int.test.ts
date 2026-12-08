@@ -116,6 +116,20 @@ describe('hold', () => {
   });
 });
 
+describe('cancelling', () => {
+  it('works while a ticket is on hold, and clears the hold', async () => {
+    const { id } = await assignedTicket();
+    const inspecting = await move(admin.actor, id, 'intake', 'inspection');
+    await setHold(admin.actor, {
+      ticketId: id,
+      reason: 'waiting_customer',
+      expectedVersion: inspecting.ticket.version,
+    });
+    const result = await move(admin.actor, id, 'inspection', 'cancelled', { reason: 'No reply' });
+    expect(result.ticket).toMatchObject({ stageKey: 'cancelled', onHold: false });
+  });
+});
+
 describe('assignment', () => {
   it('is for people who may assign, to a technician, and shows the ticket to them', async () => {
     const { id } = await makeTicket(businessId);

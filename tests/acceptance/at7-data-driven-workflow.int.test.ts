@@ -75,8 +75,15 @@ describe('AT7', () => {
     await move(admin.actor, ticketId, 'estimate', 'repair');
   });
 
-  it('refuses a move whose condition the code does not know', async () => {
+  it('enforces an added condition, and refuses one the code does not know', async () => {
     const { id: ticketId } = await makeTicket(businessId);
+    await rawSql(sql`update workflow_transitions set guards = '[{"key":"technician_assigned"}]'
+      where id in (${edge('intake', 'cancelled')})`);
+    await expect(move(admin.actor, ticketId, 'intake', 'cancelled', { reason: 'x' })).rejects.toMatchObject({
+      code: 'QZ_GUARD_FAILED',
+      details: { failures: [{ code: 'technician_assigned' }] },
+    });
+
     await rawSql(sql`update workflow_transitions set guards = '[{"key":"made_up"}]'
       where id in (${edge('intake', 'cancelled')})`);
     await expect(move(admin.actor, ticketId, 'intake', 'cancelled', { reason: 'x' })).rejects.toMatchObject({

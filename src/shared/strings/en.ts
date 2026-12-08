@@ -197,7 +197,7 @@ export const STRINGS = {
   },
   notFound: { title: 'Page not found', back: 'Go to the dashboard' },
   guards: {
-    technician_assigned: 'Choose a technician first.',
+    technician_assigned: 'No technician is assigned yet.',
     inspection_recorded: 'The inspection findings have not been recorded.',
     estimate_exists: 'No estimate has been recorded.',
     approval_approved: 'The customer has not approved the estimate.',
