@@ -109,6 +109,7 @@ Sign in as `admin|manager|reception|technician@demo.test` with `SEED_DEFAULT_PAS
 - **BYPASSRLS check:** local `postgres` role has `rolbypassrls = true`; FORCE RLS stays. Re-check on a cloud project (M9).
 - **In place for M3:** all tables, RLS, triggers, the private `ticket-photos` bucket, `app.next_ticket_seq()`, `app.rate_limit_hit()`, defaults copied by `provisionBusiness`, `validateWorkflow`.
 - **Next step:** M3 (PLAN §15). Build `services/{customers,tickets,notes,photos,storage,audit,events,users}`; `tickets.createTicket` needs only `workflow.initialStageId` and `workflow.recordCreated`. Seed customers and tickets through services. `tests/fixtures/data.ts` inserts with the privileged role; keep it for arranging only.
+- **M3 reminders:** nothing in the database bumps `tickets.version`; every ticket update in a service must add 1 (including the M4 engine). When verifying before a commit, use `set -o pipefail` and join checks and `git commit` with `&&` only, so a failing test cannot be committed.
 - **Deviations from plan:** M1: D25–D27, `withUser()`, `db:env`, shadcn `field`, no `server/lib/ids.ts`. M2: D28, D29; `next_ticket_seq()` takes no argument; photo storage reads also require ticket access; `ticket_photos` UPDATE limited to `deleted_at`.
 - **Known issues:** none.
 
