@@ -24,10 +24,11 @@ A configurable multi-tenant ticketing system for service businesses (electronics
 - Zod schemas live in `src/shared/schemas` and are used on both client and server.
 - **Personal data:** never log, emit or audit a raw phone or email. Use `logger` (it redacts). `console.*` is forbidden.
 - Seed data lives only in `scripts/seed.ts`. Product defaults for new businesses live in `services/tenancy/defaults/`.
-- No secrets in the repo. Every env var goes in `.env.example` with a placeholder and is validated in `src/server/env.ts`.
+- No secrets in the repo. Every env var goes in `.env.example` with a placeholder. App runtime vars are validated in `src/server/env.ts`; script-only vars are checked in their script.
 - Never use `drizzle-kit push`. Change the schema through `pnpm db:generate`, plus `pnpm db:custom <name>` for SQL (RLS, functions, triggers).
 - Before using a library API you are unsure about, read its current docs. Do not rely on memory (Next.js, Supabase SSR, Drizzle, Zod, Tailwind and shadcn change often).
 - Do not push to a remote or deploy unless the user asks.
+- **Never upgrade pinned packages (especially Next) without the user's approval.** If the Next CLI prints an upgrade reminder (AGENTS.md says to follow it), pass it to the user instead. A new Next version also needs a new WebAssembly compiler download on this machine.
 
 ## Stack
 Next.js App Router · TypeScript strict · Tailwind + shadcn/ui · Supabase (Postgres, Auth, Storage, RLS) · Drizzle ORM (postgres-js) · Zod · react-hook-form · Vitest · Playwright · pnpm · tsx scripts. Local DB is the Supabase CLI in Docker.
@@ -51,6 +52,7 @@ Sign in as `admin|manager|reception|technician@demo.test` with `SEED_DEFAULT_PAS
 
 ## Traps already hit (read before touching tooling)
 - **Windows Smart App Control blocks Next's native compiler.** Keep `--webpack` in `dev`/`build`. A one-time warning "Application Control policy has blocked this file" is expected. After a fresh `pnpm install`, run once with the variable set so Next can download its WebAssembly compiler (PowerShell: `$env:npm_config_registry='https://registry.npmjs.org/'; pnpm typecheck`). Never ask the user to disable security features.
+- **Auth cookies are httpOnly.** There is no browser Supabase client with a session. M3 photo uploads must use the signed-upload token only.
 - Next 16 uses `src/proxy.ts` (not middleware). Read `node_modules/next/dist/docs/` before using Next APIs (see AGENTS.md).
 - Supabase config is `supabase/config.jsonc`. Do not switch to the "experimental stack" the CLI advertises without asking.
 - Custom SQL migrations need `--> statement-breakpoint` between statements.
@@ -101,10 +103,10 @@ Sign in as `admin|manager|reception|technician@demo.test` with `SEED_DEFAULT_PAS
 
 ## Current status
 - **Phase:** M1 complete (2026-12-08). Waiting for the user's "next" to start M2.
-- **Verified:** `pnpm lint`, `pnpm typecheck`, `pnpm test` (20), `pnpm test:int` (15), `pnpm test:e2e` (7 + 1 skipped by design), `pnpm dev` smoke test, `provision:business` and `user:create`. CI workflow written, **not yet run** (nothing pushed).
+- **Verified:** `pnpm lint`, `pnpm typecheck`, `pnpm test` (20), `pnpm test:int` (17), `pnpm test:e2e` (7 + 1 skipped by design), `pnpm dev` smoke test, `provision:business` and `user:create`. CI workflow written, **not yet run** (nothing pushed).
 - **BYPASSRLS check:** the local `postgres` role has `rolbypassrls = true`, so FORCE RLS stays. Re-check on a cloud project (M9).
 - **Next step:** M2 (PLAN §15). `provisionBusiness` currently copies only roles and role_permissions; M2 adds the rest. Add the new tables to `src/server/db/schema/index.ts`.
-- **Deviations from plan:** D25 (composite FKs) and D26 (webpack) added; `withUser()` added for login; `services/users` and a minimal `services/tenancy` built in M1; `db:env` script added.
+- **Deviations from plan:** D25 (composite FKs) and D26 (webpack) added; `withUser()` added for login; `services/users` and a minimal `services/tenancy` built in M1; `db:env` script added; shadcn `field` used instead of `form`; `src/server/lib/ids.ts` not created (nothing needs it yet).
 - **Known issues:** none.
 
 <!-- Update the block above after every milestone: phase, last commit, test status, next step, deviations, new open questions. -->
