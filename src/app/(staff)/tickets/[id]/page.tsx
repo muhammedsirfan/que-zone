@@ -1,6 +1,9 @@
 import type { Metadata } from 'next';
+import { ArrowLeft } from 'lucide-react';
 import Image from 'next/image';
 import Link from 'next/link';
+import { Panel } from '@/components/app/panel';
+import { StageTrack } from '@/components/app/stage-track';
 import { Badge } from '@/components/ui/badge';
 import { requireSession } from '@/server/auth/actor';
 import { orNotFound } from '@/server/lib/or-not-found';
@@ -8,9 +11,12 @@ import { listNotes } from '@/server/services/notes';
 import { listPhotos } from '@/server/services/photos';
 import { getBusiness } from '@/server/services/tenancy';
 import { getTicket, getTimeline } from '@/server/services/tickets';
+import { listTechnicians } from '@/server/services/users';
+import { getAvailableTransitions, listStages } from '@/server/services/workflow';
 import { formatDate, formatDateTime } from '@/shared/domain/dates';
 import { can, scopeOf } from '@/shared/permissions/can';
 import { fmt, STRINGS } from '@/shared/strings/en';
+import { NextStep } from './next-step';
 import { NotesSection } from './notes-section';
 import { PhotoUploader } from './photo-uploader';
 
@@ -22,15 +28,6 @@ function Detail({ label, value }: { label: string; value: string | null | undefi
       <dt className="text-sm text-muted-foreground">{label}</dt>
       <dd className="whitespace-pre-wrap">{value || STRINGS.common.none}</dd>
     </div>
-  );
-}
-
-function Section({ title, children }: { title: string; children: React.ReactNode }) {
-  return (
-    <section className="mt-8">
-      <h2 className="mb-3 text-lg font-semibold">{title}</h2>
-      {children}
-    </section>
   );
 }
 
@@ -48,128 +45,189 @@ export default async function TicketPage({ params, searchParams }: PageProps<'/t
   ];
   const photoFailed = (await searchParams).photos === 'failed';
 
+  const steps = (await listStages(actor)).filter(
+    (stage) => stage.serviceTypeId === ticket.serviceTypeId && !stage.closesOnEnter,
+  );
+  const visited = new Set(
+    timeline.filter((e) => e.type === 'created' || e.type === 'stage_changed').map((e) => e.detail ?? ''),
+  );
+  const closed = !!ticket.closedAt;
+  const mayAssign = can(actor, 'ticket.assign', resource);
+
   return (
-    <>
-      <div className="flex flex-wrap items-center gap-2">
-        <h1 className="text-2xl font-semibold">{ticket.ticketNumber}</h1>
-        <Badge variant="secondary">{ticket.stageName}</Badge>
-        <Badge variant="outline">{STRINGS.priority[ticket.priority]}</Badge>
-      </div>
+    <div className="flex flex-col gap-4">
+      <Link
+        href="/tickets"
+        className="inline-flex min-h-11 items-center gap-2 self-start text-sm text-primary"
+      >
+        <ArrowLeft aria-hidden className="size-4" />
+        {STRINGS.tickets.back}
+      </Link>
+
+      <Panel>
+        <div className="flex flex-wrap items-center gap-2">
+          <h1 className="text-2xl font-semibold tracking-tight tabular-nums">{ticket.ticketNumber}</h1>
+          <Badge variant="secondary">{ticket.stageName}</Badge>
+          {ticket.priority === 'normal' ? null : (
+            <Badge variant="outline">{STRINGS.priority[ticket.priority]}</Badge>
+          )}
+          {ticket.resolution ? (
+            <Badge variant="outline">{STRINGS.resolution[ticket.resolution]}</Badge>
+          ) : null}
+        </div>
+        <p className="mt-1 text-lg">
+          {[ticket.itemBrand, ticket.itemModel, ticket.itemType].filter(Boolean).join(' ')}
+        </p>
+        <p className="mb-4 whitespace-pre-wrap text-muted-foreground">{ticket.problemDescription}</p>
+        {steps.some((step) => step.key === ticket.stageKey) ? (
+          <StageTrack steps={steps} currentKey={ticket.stageKey} closed={closed} visited={visited} />
+        ) : (
+          <p className="rounded-xl bg-muted p-3 font-medium">{STRINGS.progress.cancelled}</p>
+        )}
+      </Panel>
+
       {photoFailed ? (
-        <p role="alert" className="mt-2 text-sm text-destructive">
+        <p role="alert" className="text-sm text-destructive">
           {STRINGS.intake.photoFailed}
         </p>
       ) : null}
 
-      <Section title={STRINGS.tickets.customer}>
-        <dl className="grid gap-3 sm:grid-cols-2">
-          <div>
-            <dt className="text-sm text-muted-foreground">{STRINGS.customers.fullName}</dt>
-            <dd>
-              {scopeOf(actor, 'customer.read') === 'all' && ticket.customerId ? (
-                <Link href={`/customers/${ticket.customerId}`} className="underline">
-                  {ticket.customerName}
-                </Link>
-              ) : (
-                ticket.customerName
-              )}
-            </dd>
-          </div>
-          <div>
-            <dt className="text-sm text-muted-foreground">{STRINGS.customers.phone}</dt>
-            <dd>
-              {ticket.customerPhone ? (
-                <a href={`tel:${ticket.customerPhone}`} className="underline">
-                  {ticket.customerPhone}
-                </a>
-              ) : (
-                STRINGS.common.none
-              )}
-            </dd>
-          </div>
-          <Detail label={STRINGS.customers.emailLabel} value={ticket.customerEmail} />
-          <Detail
-            label={STRINGS.customers.language}
-            value={ticket.customerLanguage ? STRINGS.language[ticket.customerLanguage] : null}
+      {/* Phone order: next step, customer and item, then the rest. Wide screens put details at the side. */}
+      <div className="grid items-start gap-4 lg:grid-cols-[1fr_20rem]">
+        <div className="min-w-0">
+          <NextStep
+            ticketId={id}
+            stageKey={ticket.stageKey}
+            version={ticket.version}
+            closed={closed}
+            hold={
+              ticket.onHold && ticket.holdReason
+                ? { reason: STRINGS.holdReason[ticket.holdReason], note: ticket.holdNote }
+                : null
+            }
+            transitions={await getAvailableTransitions(actor, id)}
+            canHold={!closed && ticket.stageAllowsHold && can(actor, 'ticket.hold', resource)}
+            assignment={
+              mayAssign
+                ? { current: ticket.assignedTechnicianId, technicians: await listTechnicians(actor) }
+                : null
+            }
           />
-        </dl>
-      </Section>
+        </div>
 
-      <Section title={STRINGS.tickets.details}>
-        <dl className="grid gap-3 sm:grid-cols-2">
-          <Detail label={STRINGS.tickets.serviceType} value={ticket.serviceTypeName} />
-          <Detail label={STRINGS.tickets.itemTypeLabel} value={ticket.itemType} />
-          <Detail label={STRINGS.tickets.brand} value={ticket.itemBrand} />
-          <Detail label={STRINGS.tickets.model} value={ticket.itemModel} />
-          <Detail label={ticket.itemIdentifierLabel} value={ticket.itemIdentifier} />
-          <Detail
-            label={STRINGS.tickets.technician}
-            value={ticket.technicianName ?? STRINGS.tickets.unassigned}
-          />
-          <Detail label={STRINGS.tickets.created} value={when(ticket.createdAt)} />
-          <Detail
-            label={STRINGS.tickets.expected}
-            value={ticket.expectedDate ? formatDate(ticket.expectedDate) : null}
-          />
-          <Detail label={STRINGS.tickets.problem} value={ticket.problemDescription} />
-          <Detail label={STRINGS.tickets.condition} value={ticket.itemConditionNotes} />
-        </dl>
-      </Section>
+        <aside className="flex flex-col gap-4 lg:col-start-2 lg:row-span-2 lg:row-start-1">
+          <Panel title={STRINGS.tickets.customer}>
+            <dl className="grid gap-3 sm:grid-cols-2 lg:grid-cols-1">
+              <div>
+                <dt className="text-sm text-muted-foreground">{STRINGS.customers.fullName}</dt>
+                <dd>
+                  {scopeOf(actor, 'customer.read') === 'all' && ticket.customerId ? (
+                    <Link href={`/customers/${ticket.customerId}`} className="text-primary underline">
+                      {ticket.customerName}
+                    </Link>
+                  ) : (
+                    ticket.customerName
+                  )}
+                </dd>
+              </div>
+              <div>
+                <dt className="text-sm text-muted-foreground">{STRINGS.customers.phone}</dt>
+                <dd>
+                  {ticket.customerPhone ? (
+                    <a href={`tel:${ticket.customerPhone}`} className="text-primary underline">
+                      {ticket.customerPhone}
+                    </a>
+                  ) : (
+                    STRINGS.common.none
+                  )}
+                </dd>
+              </div>
+              <Detail label={STRINGS.customers.emailLabel} value={ticket.customerEmail} />
+              <Detail
+                label={STRINGS.customers.language}
+                value={ticket.customerLanguage ? STRINGS.language[ticket.customerLanguage] : null}
+              />
+            </dl>
+          </Panel>
 
-      <Section title={STRINGS.photos.title}>
-        {photos.length === 0 ? (
-          <p className="text-muted-foreground">{STRINGS.photos.empty}</p>
-        ) : (
-          <ul className="grid grid-cols-3 gap-2 sm:grid-cols-4">
-            {photos.map((photo, index) => (
-              <li key={photo.id}>
-                <a href={photo.url} target="_blank" rel="noreferrer">
-                  <Image
-                    src={photo.url}
-                    alt={fmt(STRINGS.photos.alt, { n: index + 1 })}
-                    width={300}
-                    height={300}
-                    unoptimized
-                    className="aspect-square w-full rounded-lg border object-cover"
-                  />
-                </a>
-              </li>
-            ))}
-          </ul>
-        )}
-        {business.featureFlags.photoUpload && can(actor, 'photo.upload', resource) ? (
-          <div className="mt-3">
-            <PhotoUploader ticketId={id} maxLongEdge={business.settings.photo.maxLongEdgePx} />
-          </div>
-        ) : null}
-      </Section>
+          <Panel title={STRINGS.tickets.details}>
+            <dl className="grid gap-3 sm:grid-cols-2 lg:grid-cols-1">
+              <Detail label={STRINGS.tickets.serviceType} value={ticket.serviceTypeName} />
+              <Detail label={ticket.itemIdentifierLabel} value={ticket.itemIdentifier} />
+              <Detail
+                label={STRINGS.tickets.technician}
+                value={ticket.technicianName ?? STRINGS.tickets.unassigned}
+              />
+              <Detail label={STRINGS.tickets.created} value={when(ticket.createdAt)} />
+              <Detail
+                label={STRINGS.tickets.expected}
+                value={ticket.expectedDate ? formatDate(ticket.expectedDate) : null}
+              />
+              <Detail label={STRINGS.tickets.condition} value={ticket.itemConditionNotes} />
+            </dl>
+          </Panel>
+        </aside>
 
-      <Section title={STRINGS.notes.title}>
-        <NotesSection
-          ticketId={id}
-          canAdd={can(actor, 'note.create', resource)}
-          notes={notes.map((note) => ({
-            id: note.id,
-            body: note.body,
-            isInternal: note.isInternal,
-            meta: [note.authorName, when(note.createdAt)].filter(Boolean).join(' · '),
-            mine: note.authorUserId === actor.userId,
-            previous: note.previous.map((p) => ({ id: p.id, body: p.body, meta: when(p.createdAt) })),
-          }))}
-        />
-      </Section>
+        <div className="flex min-w-0 flex-col gap-4">
+          <Panel title={STRINGS.photos.title}>
+            {photos.length === 0 ? (
+              <p className="text-muted-foreground">{STRINGS.photos.empty}</p>
+            ) : (
+              <ul className="grid grid-cols-3 gap-2 sm:grid-cols-4">
+                {photos.map((photo, index) => (
+                  <li key={photo.id}>
+                    <a href={photo.url} target="_blank" rel="noreferrer">
+                      <Image
+                        src={photo.url}
+                        alt={fmt(STRINGS.photos.alt, { n: index + 1 })}
+                        width={300}
+                        height={300}
+                        unoptimized
+                        className="aspect-square w-full rounded-lg border object-cover"
+                      />
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            )}
+            {business.featureFlags.photoUpload && can(actor, 'photo.upload', resource) ? (
+              <div className="mt-3">
+                <PhotoUploader ticketId={id} maxLongEdge={business.settings.photo.maxLongEdgePx} />
+              </div>
+            ) : null}
+          </Panel>
 
-      <Section title={STRINGS.timeline.title}>
-        <ol className="flex flex-col gap-2 border-l pl-4">
-          {timeline.map((entry) => (
-            <li key={`${entry.type}-${entry.id}`} className="text-sm">
-              <span className="font-medium">{STRINGS.timeline[entry.type]}</span>{' '}
-              {entry.actorName ? fmt(STRINGS.timeline.by, { name: entry.actorName }) : null}
-              <span className="block text-muted-foreground">{when(entry.at)}</span>
-            </li>
-          ))}
-        </ol>
-      </Section>
-    </>
+          <Panel title={STRINGS.notes.title}>
+            <NotesSection
+              ticketId={id}
+              canAdd={can(actor, 'note.create', resource)}
+              notes={notes.map((note) => ({
+                id: note.id,
+                body: note.body,
+                isInternal: note.isInternal,
+                meta: [note.authorName, when(note.createdAt)].filter(Boolean).join(' · '),
+                mine: note.authorUserId === actor.userId,
+                previous: note.previous.map((p) => ({ id: p.id, body: p.body, meta: when(p.createdAt) })),
+              }))}
+            />
+          </Panel>
+
+          <Panel title={STRINGS.timeline.title}>
+            <ol className="flex flex-col gap-3 border-l-2 pl-4">
+              {[...timeline].reverse().map((entry) => (
+                <li key={`${entry.type}-${entry.id}`} className="text-sm">
+                  <span className="font-medium">
+                    {fmt(STRINGS.timeline[entry.type], { detail: entry.detail ?? STRINGS.common.none })}
+                  </span>{' '}
+                  {entry.actorName ? fmt(STRINGS.timeline.by, { name: entry.actorName }) : null}
+                  {entry.reason ? <span className="block">{entry.reason}</span> : null}
+                  <span className="block text-muted-foreground">{when(entry.at)}</span>
+                </li>
+              ))}
+            </ol>
+          </Panel>
+        </div>
+      </div>
+    </div>
   );
 }

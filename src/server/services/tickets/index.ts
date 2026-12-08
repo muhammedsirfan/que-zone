@@ -1,4 +1,5 @@
 export {
+  assignTechnician,
   createTicket,
   getTicket,
   listServiceTypes,

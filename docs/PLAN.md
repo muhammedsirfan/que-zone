@@ -950,6 +950,8 @@ Acceptance checks: everything green; app installable in Chrome (manual check lis
 | Q31 | Who may correct a note? | Only its author. A note can be corrected once; further changes correct the newest version. |
 | Q32 | May an admin deactivate or demote themselves? | No, so a business cannot lock itself out. Reactivating a user has no screen yet. |
 | Q33 | Who can be assigned a ticket? | Members whose role has `repair.record` on assigned tickets (the Technician role by default). Managers and admins are not offered. |
+| Q34 | Should a ticket show steps the person cannot take? | Steps their role can never take are hidden. Steps that are only blocked for now are shown greyed, with what is missing. |
+| Q35 | How often is a failed event retried? | Up to 10 times, each time a later change triggers delivery. No scheduled retry (no subscribers exist yet). |
 
 ---
 

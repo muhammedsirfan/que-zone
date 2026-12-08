@@ -59,6 +59,14 @@ describe('architecture rules', () => {
     expect(readFileSync(path.join(root, 'next.config.ts'), 'utf8')).toContain('serverFunctions: false');
   });
 
+  it('only the workflow engine updates stage, hold, resolution and closing (PLAN D9)', () => {
+    // Inserts are allowed (a new ticket gets its initial stage); updates go through `.set({ ... })`.
+    const engineColumn =
+      /\.set\(\s*\{[^}]*\b(stageId|onHold|holdReason|holdNote|holdSince|resolution|closedAt)\b/;
+    expect(offenders(engineColumn, ['src/server/services/workflow/'])).toEqual([]);
+    expect(offenders(/qz\.engine/, ['src/server/services/workflow/'])).toEqual([]);
+  });
+
   it('nothing logs through console', () => {
     expect(offenders(/\bconsole\./, [])).toEqual([]);
   });

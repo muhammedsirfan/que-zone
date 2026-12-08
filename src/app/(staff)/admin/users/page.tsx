@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { PageTitle, Panel } from '@/components/app/panel';
 import { Badge } from '@/components/ui/badge';
 import { requireSession } from '@/server/auth/actor';
 import { orNotFound } from '@/server/lib/or-not-found';
@@ -15,10 +16,10 @@ export default async function UsersPage() {
   const roles = await listRoles(actor);
   return (
     <>
-      <h1 className="mb-4 text-2xl font-semibold">{STRINGS.users.title}</h1>
+      <PageTitle>{STRINGS.users.title}</PageTitle>
       <ul className="flex flex-col gap-2">
         {staff.map((member) => (
-          <li key={member.membershipId} className="rounded-xl border p-3">
+          <li key={member.membershipId} className="rounded-2xl border bg-card p-4">
             <p className="flex flex-wrap items-center gap-2">
               <span className="font-semibold">{member.displayName}</span>
               <Badge variant="secondary">{member.roleName}</Badge>
@@ -38,8 +39,9 @@ export default async function UsersPage() {
           </li>
         ))}
       </ul>
-      <h2 className="mt-8 mb-3 text-lg font-semibold">{STRINGS.users.add}</h2>
-      <AddUserForm roles={roles} />
+      <Panel title={STRINGS.users.add} className="mt-6">
+        <AddUserForm roles={roles} />
+      </Panel>
     </>
   );
 }

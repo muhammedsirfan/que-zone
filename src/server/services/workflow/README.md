@@ -1,11 +1,13 @@
 # workflow
 
-**Purpose:** the data-driven ticket workflow. The only code allowed to change a ticket's stage, hold,
-resolution or closed state.
+**Purpose:** the only code that moves tickets between stages, holds them or closes them. Stages, moves, roles
+and conditions are database rows; this module only interprets them.
 
-**Public functions (M2):** `validateWorkflow(definition)`, `GUARD_PARAMS`. The engine (`transition`,
-`getAvailableTransitions`, `setHold`, …, PLAN §7.4) arrives in milestone M4.
+**Public functions:** `transition`, `getAvailableTransitions`, `setHold`, `releaseHold`, `completeTicket`,
+`listStages`, `listHistory`, `initialStageId`, `recordCreated`, `recordAssigned`, `validateWorkflow`.
+
+**Adding a condition:** add its key to `guard-keys.ts` and its check to `guards.ts`.
 
 **Tables owned:** `workflow_stages`, `workflow_transitions`, `ticket_history`.
 
-**Events:** none yet.
+**Events:** `ticket.stage_changed`, `ticket.hold_changed`, `ticket.closed`, `ticket.reopened`.

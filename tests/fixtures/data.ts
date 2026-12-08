@@ -66,6 +66,10 @@ export async function makeTicket(
         assignedTechnicianId: options.technicianId,
       })
       .returning({ id: s.tickets.id });
+    // Real tickets always start with this history row.
+    await tx
+      .insert(s.ticketHistory)
+      .values({ businessId, ticketId: row!.id, event: 'created', toStageId: stageId, actorType: 'system' });
     return row!.id;
   });
   return { id, customerId, serviceTypeId, stageId };

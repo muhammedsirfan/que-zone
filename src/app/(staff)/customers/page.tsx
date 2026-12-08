@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { PageTitle } from '@/components/app/panel';
 import { requireSession } from '@/server/auth/actor';
 import { orNotFound } from '@/server/lib/or-not-found';
 import { searchCustomers } from '@/server/services/customers';
@@ -12,7 +13,7 @@ export default async function CustomersPage() {
   const customers = await orNotFound(searchCustomers(actor));
   return (
     <>
-      <h1 className="mb-4 text-2xl font-semibold">{STRINGS.customers.title}</h1>
+      <PageTitle>{STRINGS.customers.title}</PageTitle>
       <CustomerSearch initial={customers} />
     </>
   );

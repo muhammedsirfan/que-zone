@@ -96,7 +96,7 @@ Sign in as `admin|manager|reception|technician@demo.test` with `SEED_DEFAULT_PAS
 - [x] M1: Setup, CI, auth, roles/permissions tables
 - [x] M2: Schema, migrations, RLS, seed data, multi-tenant tests
 - [x] M3: Customers, tickets, intake form with photos, audit log
-- [ ] M4: Workflow engine: stages, transitions, history, on-hold flag, events
+- [x] M4: Workflow engine: stages, transitions, history, on-hold flag, events
 - [ ] M5: Inspection, estimate, approval screens
 - [ ] M6: Repair, testing, handover screens
 - [ ] M7: Dashboard, search, filter
@@ -104,11 +104,12 @@ Sign in as `admin|manager|reception|technician@demo.test` with `SEED_DEFAULT_PAS
 - [ ] M9: Installable PWA shell, hardening, README, deployment guide
 
 ## Current status
-- **Phase:** M3 complete (2026-12-08). Waiting for the user's "next" to start M4.
-- **Verified:** `pnpm lint`, `pnpm typecheck`, `pnpm test` (41), `pnpm test:int` (69), `pnpm test:e2e` (11 + 1 skipped by design), `pnpm db:reset && pnpm db:seed` twice. CI not yet run (nothing pushed).
+- **Phase:** M4 complete plus a UI redesign the user asked for (2026-12-08). Waiting for the user's "next" to start M5.
+- **Verified:** `pnpm lint`, `pnpm typecheck`, `pnpm test` (43), `pnpm test:int` (84), `pnpm test:e2e` (13 + 1 skipped by design), `pnpm db:reset && pnpm db:seed`, `pnpm workflow:check`. CI not yet run (nothing pushed).
 - **BYPASSRLS check:** local `postgres` role has `rolbypassrls = true`; FORCE RLS stays. Re-check on a cloud project (M9).
-- **In place for M4:** services `customers, tickets, notes, photos, storage, audit, events (emit only), users`; screens for tickets, intake, customers and users; `workflow.initialStageId` / `recordCreated`; `permissions.assertCanOnTicket`.
-- **Next step:** M4 (PLAN §15). `tickets.assignTechnician` is needed there: until then a ticket created unassigned cannot be assigned. Check the new technician with `users.listTechnicians`. The timeline currently shows non-"created" history rows as "Update".
-- **M4 reminders:** nothing in the database bumps `tickets.version`; every ticket update in a service must add 1. `createTicket` sets `stageId` on insert, so the "only workflow writes stage columns" architecture rule must look at updates only. When verifying before a commit, use `set -o pipefail` and join checks and `git commit` with `&&` only.
-- **Deviations from plan:** M1: D25–D27, `withUser()`, `db:env`, shadcn `field`, no `server/lib/ids.ts`. M2: D28, D29; `next_ticket_seq()` takes no argument; photo storage reads also require ticket access; `ticket_photos` UPDATE limited to `deleted_at`. M3: a customer's tickets come from `tickets.listTickets({ customerId })`, not `customers.listCustomerTickets`; `updateTicket`, `photos.removePhoto` and `audit.listForEntity` are not built (no screen needs them yet); storage signs view URLs in batches; Next's server-function logging is off because it prints arguments.
-- **Known issues:** photo upload from another device on the network needs `NEXT_PUBLIC_SUPABASE_URL` to be reachable from it (the local default is `127.0.0.1`).
+- **UI conventions (user wants it easy to understand):** `components/app/{panel,stage-track,step,main-nav}.tsx`; one brand colour `--brand-primary`; system font; controls at least 44px; the ticket page's focus is the step track and the "Next step" box (`tickets/[id]/next-step.tsx`). Plain words, no jargon.
+- **Next step:** M5 (PLAN §15). Record forms belong inside the "Next step" box (it is the plan's StagePanel). `recordApproval` with a move must call `events.dispatchPending()` after its own commit, because `transition` skips it inside an outer transaction. Add records to `tickets.getTimeline`. Replace `tests/fixtures/records.ts` inserts with the services where a test is about them.
+- **Reminders:** every ticket update adds 1 to `version`. Tests that change workflow rows must restore them (`workflow:check` reads every business). When verifying before a commit, use `set -o pipefail` and join checks and `git commit` with `&&` only.
+- **Local setup note:** the demo password in `.env.local` was set to 8 characters by request; Supabase refuses shorter ones.
+- **Deviations from plan:** M1: D25–D27, `withUser()`, `db:env`, shadcn `field`, no `server/lib/ids.ts`. M2: D28, D29; `next_ticket_seq()` takes no argument; photo storage reads also require ticket access; `ticket_photos` UPDATE limited to `deleted_at`. M3: a customer's tickets come from `tickets.listTickets({ customerId })`; `updateTicket`, `photos.removePhoto` and `audit.listForEntity` are not built; storage signs view URLs in batches; Next's server-function logging is off. M4: `transition` returns a small `TicketState`, not a `TicketSummary` (avoids a module cycle); added `workflow.listStages`, `listHistory`, `recordAssigned`; stage records join the timeline in M5; editing item details at intake (§10.1) is not built.
+- **Known issues:** photo upload from another device on the network needs `NEXT_PUBLIC_SUPABASE_URL` to be reachable from it.

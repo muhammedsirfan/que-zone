@@ -6,6 +6,7 @@ import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { useForm, useWatch } from 'react-hook-form';
 import { CheckboxRow, describedBy, ErrorText, FormRow, NativeSelect } from '@/components/app/form';
+import { Step } from '@/components/app/step';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
@@ -85,9 +86,8 @@ export function IntakeForm({
   });
 
   return (
-    <form onSubmit={submit} noValidate className="flex max-w-xl flex-col gap-6">
-      <fieldset className="flex flex-col gap-4">
-        <legend className="mb-2 text-lg font-semibold">{STRINGS.intake.customerStep}</legend>
+    <form onSubmit={submit} noValidate className="flex max-w-2xl flex-col gap-4">
+      <Step n={1} title={STRINGS.intake.customerStep}>
         {found ? (
           <div className="rounded-xl border p-3">
             <p className="text-sm text-muted-foreground">{STRINGS.intake.existing}</p>
@@ -112,6 +112,7 @@ export function IntakeForm({
           </div>
         ) : (
           <>
+            <p className="text-sm text-muted-foreground">{STRINGS.intake.findHint}</p>
             <FormRow id="phone" label={STRINGS.intake.phoneLookup} error={errors.phone?.message}>
               <div className="flex gap-2">
                 <Input
@@ -161,10 +162,9 @@ export function IntakeForm({
             <CheckboxRow label={STRINGS.customers.consent} {...register('recordingConsent')} />
           </>
         )}
-      </fieldset>
+      </Step>
 
-      <fieldset className="flex flex-col gap-4">
-        <legend className="mb-2 text-lg font-semibold">{STRINGS.intake.itemStep}</legend>
+      <Step n={2} title={STRINGS.intake.itemStep}>
         <FormRow id="serviceTypeId" label={STRINGS.tickets.serviceType} error={errors.serviceTypeId?.message}>
           <NativeSelect
             {...describedBy('serviceTypeId', errors.serviceTypeId?.message)}
@@ -241,23 +241,25 @@ export function IntakeForm({
             </NativeSelect>
           </FormRow>
         ) : null}
-      </fieldset>
+      </Step>
 
       {photo ? (
-        <FormRow id="photos" label={STRINGS.intake.photos}>
-          <Input
-            id="photos"
-            type="file"
-            accept="image/*"
-            multiple
-            className="h-11 py-2"
-            onChange={(event) => setFiles([...(event.target.files ?? [])])}
-          />
-        </FormRow>
+        <Step n={3} title={STRINGS.intake.photoStep}>
+          <FormRow id="photos" label={STRINGS.intake.photos}>
+            <Input
+              id="photos"
+              type="file"
+              accept="image/*"
+              multiple
+              className="h-11 py-2"
+              onChange={(event) => setFiles([...(event.target.files ?? [])])}
+            />
+          </FormRow>
+        </Step>
       ) : null}
 
       <ErrorText message={error} />
-      <Button type="submit" className="h-11" disabled={busy}>
+      <Button type="submit" className="h-12 text-base" disabled={busy}>
         {status === 'uploading'
           ? STRINGS.intake.uploading
           : busy

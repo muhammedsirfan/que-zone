@@ -1,10 +1,12 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
+import { PageTitle, Panel } from '@/components/app/panel';
 import { TicketList } from '@/components/app/ticket-list';
 import { requireSession } from '@/server/auth/actor';
 import { orNotFound } from '@/server/lib/or-not-found';
 import { getCustomer } from '@/server/services/customers';
 import { listTickets } from '@/server/services/tickets';
+import { listStages } from '@/server/services/workflow';
 import { can, scopeOf } from '@/shared/permissions/can';
 import { STRINGS } from '@/shared/strings/en';
 import { CustomerForm } from './customer-form';
@@ -19,10 +21,12 @@ export default async function CustomerPage({ params }: PageProps<'/customers/[id
   const tickets = await listTickets(actor, { customerId: customer.id });
   return (
     <>
-      <h1 className="mb-4 text-2xl font-semibold">{customer.fullName}</h1>
-      <CustomerForm customer={customer} editable={can(actor, 'customer.update')} />
+      <PageTitle>{customer.fullName}</PageTitle>
+      <Panel title={STRINGS.customers.edit}>
+        <CustomerForm customer={customer} editable={can(actor, 'customer.update')} />
+      </Panel>
       <h2 className="mt-8 mb-3 text-lg font-semibold">{STRINGS.customers.tickets}</h2>
-      <TicketList tickets={tickets} empty={STRINGS.customers.noTickets} />
+      <TicketList tickets={tickets} stages={await listStages(actor)} empty={STRINGS.customers.noTickets} />
     </>
   );
 }

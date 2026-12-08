@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
+import { PageTitle } from '@/components/app/panel';
 import { requireSession } from '@/server/auth/actor';
 import { getBusiness } from '@/server/services/tenancy';
 import { listServiceTypes } from '@/server/services/tickets';
@@ -16,7 +17,7 @@ export default async function NewTicketPage() {
   const business = await getBusiness(actor);
   return (
     <>
-      <h1 className="mb-4 text-2xl font-semibold">{STRINGS.intake.title}</h1>
+      <PageTitle>{STRINGS.intake.title}</PageTitle>
       <IntakeForm
         serviceTypes={await listServiceTypes(actor)}
         // Only people who may assign get the picker (PLAN Q30).

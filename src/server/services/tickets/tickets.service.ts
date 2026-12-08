@@ -2,15 +2,22 @@ import { and, desc, eq, isNull } from 'drizzle-orm';
 import { z } from 'zod';
 import { customers, memberships, serviceTypes, tickets, workflowStages } from '@/server/db/schema';
 import { withActor } from '@/server/db/with-actor';
-import { ForbiddenError, NotFoundError, ValidationError } from '@/server/lib/errors';
+import {
+  ConflictError,
+  ForbiddenError,
+  NotFoundError,
+  ValidationError,
+  WorkflowError,
+} from '@/server/lib/errors';
 import * as audit from '@/server/services/audit';
 import { createCustomer, getCustomer } from '@/server/services/customers';
 import * as events from '@/server/services/events';
-import { assertCan, scopeOf, type ActorContext } from '@/server/services/permissions';
+import { assertCan, assertCanOnTicket, scopeOf, type ActorContext } from '@/server/services/permissions';
 import { getBusiness, nextTicketNumber } from '@/server/services/tenancy';
 import { listTechnicians } from '@/server/services/users';
-import { initialStageId, recordCreated } from '@/server/services/workflow';
+import { initialStageId, recordAssigned, recordCreated } from '@/server/services/workflow';
 import { IntakeSchema } from '@/shared/schemas/tickets';
+import { AssignTechnicianSchema } from '@/shared/schemas/workflow';
 import { STRINGS } from '@/shared/strings/en';
 
 export async function listServiceTypes(
@@ -114,7 +121,13 @@ const summaryColumns = {
   priority: tickets.priority,
   expectedDate: tickets.expectedDate,
   createdAt: tickets.createdAt,
+  serviceTypeId: tickets.serviceTypeId,
+  stageKey: workflowStages.key,
   stageName: workflowStages.name,
+  stageAllowsHold: workflowStages.allowsHold,
+  onHold: tickets.onHold,
+  closedAt: tickets.closedAt,
+  resolution: tickets.resolution,
   customerName: customers.fullName,
   technicianName: memberships.displayName,
 };
@@ -161,6 +174,9 @@ export async function getTicket(actor: ActorContext, id: string) {
         itemIdentifier: tickets.itemIdentifier,
         itemConditionNotes: tickets.itemConditionNotes,
         problemDescription: tickets.problemDescription,
+        version: tickets.version,
+        holdReason: tickets.holdReason,
+        holdNote: tickets.holdNote,
         assignedTechnicianId: tickets.assignedTechnicianId,
         serviceTypeName: serviceTypes.name,
         itemIdentifierLabel: serviceTypes.itemIdentifierLabel,
@@ -182,3 +198,52 @@ export async function getTicket(actor: ActorContext, id: string) {
 }
 
 export type TicketDetail = Awaited<ReturnType<typeof getTicket>>;
+
+/** Gives the ticket to a technician, or takes it away (`technicianId: null`). */
+export async function assignTechnician(actor: ActorContext, raw: unknown): Promise<void> {
+  const input = AssignTechnicianSchema.parse(raw);
+  await withActor(actor, async (tx) => {
+    await assertCanOnTicket(actor, 'ticket.assign', input.ticketId);
+    if (input.technicianId) {
+      const technicians = await listTechnicians(actor);
+      if (!technicians.some((t) => t.userId === input.technicianId)) {
+        throw new ValidationError(undefined, 'QZ_NOT_TECHNICIAN', STRINGS.errors.QZ_NOT_TECHNICIAN);
+      }
+    }
+    const [ticket] = await tx
+      .select({
+        version: tickets.version,
+        closedAt: tickets.closedAt,
+        technicianId: tickets.assignedTechnicianId,
+      })
+      .from(tickets)
+      .where(and(eq(tickets.id, input.ticketId), eq(tickets.businessId, actor.businessId)))
+      .for('update');
+    if (!ticket) throw new NotFoundError();
+    if (ticket.version !== input.expectedVersion) {
+      throw new ConflictError('QZ_STALE', STRINGS.errors.QZ_STALE);
+    }
+    if (ticket.closedAt) {
+      throw new WorkflowError('QZ_TICKET_CLOSED', undefined, STRINGS.errors.QZ_TICKET_CLOSED);
+    }
+    if (ticket.technicianId === input.technicianId) return;
+
+    await tx
+      .update(tickets)
+      .set({ assignedTechnicianId: input.technicianId, version: ticket.version + 1 })
+      .where(eq(tickets.id, input.ticketId));
+    await recordAssigned(actor, input.ticketId, input.technicianId);
+    await audit.record(
+      tx,
+      actor,
+      'ticket.assign',
+      'ticket',
+      input.ticketId,
+      { assignedTechnicianId: ticket.technicianId },
+      { assignedTechnicianId: input.technicianId },
+    );
+    await events.emit(tx, actor, 'ticket.assigned', 'ticket', input.ticketId, {
+      ticketId: input.ticketId,
+    });
+  });
+}

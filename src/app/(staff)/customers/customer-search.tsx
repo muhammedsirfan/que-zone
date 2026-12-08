@@ -51,7 +51,10 @@ export function CustomerSearch({ initial }: { initial: Customer[] }) {
         <ul className="flex flex-col gap-2">
           {customers.map((customer) => (
             <li key={customer.id}>
-              <Link href={`/customers/${customer.id}`} className="block rounded-xl border p-3 hover:bg-muted">
+              <Link
+                href={`/customers/${customer.id}`}
+                className="block rounded-2xl border bg-card p-4 transition-colors hover:border-primary"
+              >
                 <span className="block font-semibold">{customer.fullName}</span>
                 <span className="block text-sm text-muted-foreground">{customer.phone}</span>
               </Link>

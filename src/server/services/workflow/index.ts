@@ -1,3 +1,20 @@
 export { GUARD_PARAMS, type GuardKey, type GuardRef } from './guard-keys';
+export type { GuardFailure } from './guards';
+export {
+  initialStageId,
+  listHistory,
+  listStages,
+  recordAssigned,
+  recordCreated,
+  type HistoryEntry,
+  type Stage,
+} from './history.service';
+export { completeTicket, releaseHold, setHold } from './hold.service';
+export type { TicketState } from './ticket-state';
+export {
+  getAvailableTransitions,
+  transition,
+  type AvailableTransition,
+  type TransitionResult,
+} from './transition.service';
 export { validateWorkflow, type WorkflowDefinition } from './validate';
-export { initialStageId, recordCreated } from './history.service';
