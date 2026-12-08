@@ -95,7 +95,7 @@ Sign in as `admin|manager|reception|technician@demo.test` with `SEED_DEFAULT_PAS
 ## Milestones
 - [x] M1: Setup, CI, auth, roles/permissions tables
 - [x] M2: Schema, migrations, RLS, seed data, multi-tenant tests
-- [ ] M3: Customers, tickets, intake form with photos, audit log
+- [x] M3: Customers, tickets, intake form with photos, audit log
 - [ ] M4: Workflow engine: stages, transitions, history, on-hold flag, events
 - [ ] M5: Inspection, estimate, approval screens
 - [ ] M6: Repair, testing, handover screens
@@ -104,13 +104,11 @@ Sign in as `admin|manager|reception|technician@demo.test` with `SEED_DEFAULT_PAS
 - [ ] M9: Installable PWA shell, hardening, README, deployment guide
 
 ## Current status
-- **Phase:** M2 complete (2026-12-08). Waiting for the user's "next" to start M3.
-- **Verified:** `pnpm lint`, `pnpm typecheck`, `pnpm test` (26), `pnpm test:int` (56), `pnpm test:e2e` (7 + 1 skipped by design), `pnpm db:reset && pnpm db:seed` twice, `pnpm workflow:check`. CI not yet run (nothing pushed).
+- **Phase:** M3 complete (2026-12-08). Waiting for the user's "next" to start M4.
+- **Verified:** `pnpm lint`, `pnpm typecheck`, `pnpm test` (41), `pnpm test:int` (69), `pnpm test:e2e` (11 + 1 skipped by design), `pnpm db:reset && pnpm db:seed` twice. CI not yet run (nothing pushed).
 - **BYPASSRLS check:** local `postgres` role has `rolbypassrls = true`; FORCE RLS stays. Re-check on a cloud project (M9).
-- **In place for M3:** all tables, RLS, triggers, the private `ticket-photos` bucket, `app.next_ticket_seq()`, `app.rate_limit_hit()`, defaults copied by `provisionBusiness`, `validateWorkflow`.
-- **Next step:** M3 (PLAN §15). Build `services/{customers,tickets,notes,photos,storage,audit,events,users}`; `tickets.createTicket` needs only `workflow.initialStageId` and `workflow.recordCreated`. Seed customers and tickets through services. `tests/fixtures/data.ts` inserts with the privileged role; keep it for arranging only.
-- **M3 reminders:** nothing in the database bumps `tickets.version`; every ticket update in a service must add 1 (including the M4 engine). When verifying before a commit, use `set -o pipefail` and join checks and `git commit` with `&&` only, so a failing test cannot be committed.
-- **Deviations from plan:** M1: D25–D27, `withUser()`, `db:env`, shadcn `field`, no `server/lib/ids.ts`. M2: D28, D29; `next_ticket_seq()` takes no argument; photo storage reads also require ticket access; `ticket_photos` UPDATE limited to `deleted_at`.
-- **Known issues:** none.
-
-<!-- Update the block above after every milestone: phase, last commit, test status, next step, deviations, new open questions. -->
+- **In place for M4:** services `customers, tickets, notes, photos, storage, audit, events (emit only), users`; screens for tickets, intake, customers and users; `workflow.initialStageId` / `recordCreated`; `permissions.assertCanOnTicket`.
+- **Next step:** M4 (PLAN §15). `tickets.assignTechnician` is needed there: until then a ticket created unassigned cannot be assigned. Check the new technician with `users.listTechnicians`. The timeline currently shows non-"created" history rows as "Update".
+- **M4 reminders:** nothing in the database bumps `tickets.version`; every ticket update in a service must add 1. `createTicket` sets `stageId` on insert, so the "only workflow writes stage columns" architecture rule must look at updates only. When verifying before a commit, use `set -o pipefail` and join checks and `git commit` with `&&` only.
+- **Deviations from plan:** M1: D25–D27, `withUser()`, `db:env`, shadcn `field`, no `server/lib/ids.ts`. M2: D28, D29; `next_ticket_seq()` takes no argument; photo storage reads also require ticket access; `ticket_photos` UPDATE limited to `deleted_at`. M3: a customer's tickets come from `tickets.listTickets({ customerId })`, not `customers.listCustomerTickets`; `updateTicket`, `photos.removePhoto` and `audit.listForEntity` are not built (no screen needs them yet); storage signs view URLs in batches; Next's server-function logging is off because it prints arguments.
+- **Known issues:** photo upload from another device on the network needs `NEXT_PUBLIC_SUPABASE_URL` to be reachable from it (the local default is `127.0.0.1`).

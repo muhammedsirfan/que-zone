@@ -55,6 +55,10 @@ describe('architecture rules', () => {
     ).toEqual([]);
   });
 
+  it('the dev server does not print server action arguments (personal data)', () => {
+    expect(readFileSync(path.join(root, 'next.config.ts'), 'utf8')).toContain('serverFunctions: false');
+  });
+
   it('nothing logs through console', () => {
     expect(offenders(/\bconsole\./, [])).toEqual([]);
   });

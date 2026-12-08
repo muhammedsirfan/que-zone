@@ -1,7 +1,7 @@
 import { and, eq } from 'drizzle-orm';
-import { memberRoles, memberships, rolePermissions, roles } from '@/server/db/schema';
+import { memberRoles, memberships, rolePermissions, roles, tickets } from '@/server/db/schema';
 import { withActor } from '@/server/db/with-actor';
-import { ForbiddenError } from '@/server/lib/errors';
+import { ForbiddenError, NotFoundError } from '@/server/lib/errors';
 import {
   can,
   type PermissionKey,
@@ -57,4 +57,64 @@ export async function loadGrants(userId: string, businessId: string): Promise<Gr
 
 export async function loadPermissionMap(userId: string, businessId: string): Promise<PermissionMap> {
   return (await loadGrants(userId, businessId)).permissions;
+}
+
+/** The value stored in actor_type columns. */
+export function actorTypeOf(actor: ActorContext): 'staff' | 'system' | 'agent' {
+  return actor.kind === 'user' ? 'staff' : actor.kind;
+}
+
+/**
+ * Loads the ticket's assignment and checks the permission against it. Lives here so that modules working
+ * on a ticket's children need not depend on the tickets module. Unreadable tickets look "not found".
+ */
+export async function assertCanOnTicket(
+  actor: ActorContext,
+  action: PermissionKey,
+  ticketId: string,
+): Promise<Resource> {
+  const [ticket] = await withActor(actor, (tx) =>
+    tx
+      .select({ assignedTechnicianId: tickets.assignedTechnicianId })
+      .from(tickets)
+      .where(and(eq(tickets.id, ticketId), eq(tickets.businessId, actor.businessId))),
+  );
+  if (!ticket) throw new NotFoundError();
+  const resource: Resource = { type: 'ticket', assignedTechnicianId: ticket.assignedTechnicianId };
+  assertCan(actor, action, resource);
+  return resource;
+}
+
+export async function listRoles(actor: ActorContext): Promise<{ key: string; name: string }[]> {
+  return withActor(actor, (tx) =>
+    tx
+      .select({ key: roles.key, name: roles.name })
+      .from(roles)
+      .where(eq(roles.businessId, actor.businessId))
+      .orderBy(roles.name),
+  );
+}
+
+/** User ids of active members who hold the permission with exactly this scope. */
+export async function listMemberIdsWithGrant(
+  actor: ActorContext,
+  permission: PermissionKey,
+  scope: Scope,
+): Promise<Set<string>> {
+  const rows = await withActor(actor, (tx) =>
+    tx
+      .select({ userId: memberships.userId })
+      .from(memberships)
+      .innerJoin(memberRoles, eq(memberRoles.membershipId, memberships.id))
+      .innerJoin(rolePermissions, eq(rolePermissions.roleId, memberRoles.roleId))
+      .where(
+        and(
+          eq(memberships.businessId, actor.businessId),
+          eq(memberships.isActive, true),
+          eq(rolePermissions.permissionKey, permission),
+          eq(rolePermissions.scope, scope),
+        ),
+      ),
+  );
+  return new Set(rows.map((r) => r.userId));
 }

@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { createClient } from '@supabase/supabase-js';
-import { and, eq, max } from 'drizzle-orm';
+import { and, eq, sql } from 'drizzle-orm';
 import * as s from '@/server/db/schema';
 import { withSystem } from '@/server/db/system';
 import { getEnv } from '@/server/env';
@@ -42,11 +42,16 @@ export async function makeTicket(
   const customerId = options.customerId ?? (await makeCustomer(businessId));
   const { serviceTypeId, stageId } = await initialStage(businessId);
   const id = await withSystem(async (tx) => {
-    const [last] = await tx
-      .select({ seq: max(s.tickets.seq) })
-      .from(s.tickets)
-      .where(eq(s.tickets.businessId, businessId));
-    const seq = (last?.seq ?? 0) + 1;
+    // Same counter as app.next_ticket_seq(), so fixture tickets and service tickets never collide.
+    const [counter] = await tx
+      .insert(s.businessCounters)
+      .values({ businessId, key: 'ticket', value: 1 })
+      .onConflictDoUpdate({
+        target: [s.businessCounters.businessId, s.businessCounters.key],
+        set: { value: sql`${s.businessCounters.value} + 1` },
+      })
+      .returning({ value: s.businessCounters.value });
+    const seq = counter!.value;
     const [row] = await tx
       .insert(s.tickets)
       .values({
@@ -75,7 +80,6 @@ export async function fillTables(businessId: string, user: TestUser) {
   const base = { businessId, ticketId: ticket.id };
   const actor = { actorType: 'staff' as const, actorUserId: user.userId };
   await withSystem(async (tx) => {
-    await tx.insert(s.businessCounters).values({ businessId, key: 'ticket', value: 1 });
     await tx
       .insert(s.customFieldDefinitions)
       .values({ businessId, key: 'color', label: 'Colour', type: 'text' });

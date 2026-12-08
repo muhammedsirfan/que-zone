@@ -946,6 +946,10 @@ Acceptance checks: everything green; app installable in Chrome (manual check lis
 | Q27 | Can a ticket's service type change after intake? | No (immutable). Cancel and create a new ticket. |
 | Q29 | Is the Supabase Data API used for app tables (D23)? | Default stands: not exposed (a free config setting). The user's reply was about paid plans: local and free for now. |
 | Q28 | A ticket in Handover that has not been collected yet: can it go back (e.g. the customer finds a fault at pickup)? | No outgoing transition until the handover is recorded; then a manager reopens it (Handover → Inspection). Add a `handover → repair` row as data if you want a shortcut. |
+| Q30 | Reception cannot assign (`ticket.assign`). Should the intake form still offer a technician? | No: the picker appears only for people who may assign (admin, manager). Others create the ticket unassigned. |
+| Q31 | Who may correct a note? | Only its author. A note can be corrected once; further changes correct the newest version. |
+| Q32 | May an admin deactivate or demote themselves? | No, so a business cannot lock itself out. Reactivating a user has no screen yet. |
+| Q33 | Who can be assigned a ticket? | Members whose role has `repair.record` on assigned tickets (the Technician role by default). Managers and admins are not offered. |
 
 ---
 

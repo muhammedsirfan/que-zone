@@ -1,0 +1,1 @@
+CREATE UNIQUE INDEX "notes_one_correction" ON "notes" USING btree ("supersedes_id") WHERE supersedes_id is not null;

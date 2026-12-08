@@ -1,0 +1,64 @@
+'use client';
+
+import Link from 'next/link';
+import { useState, useTransition } from 'react';
+import { ErrorText, FormRow } from '@/components/app/form';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import type { Customer } from '@/server/services/customers';
+import { STRINGS } from '@/shared/strings/en';
+import { searchCustomersAction } from './actions';
+
+export function CustomerSearch({ initial }: { initial: Customer[] }) {
+  const [customers, setCustomers] = useState(initial);
+  const [q, setQ] = useState('');
+  const [error, setError] = useState<string>();
+  const [pending, start] = useTransition();
+
+  function submit(event: React.FormEvent) {
+    event.preventDefault();
+    start(async () => {
+      const result = await searchCustomersAction(q);
+      if (!result.ok) return setError(result.error.message);
+      setError(undefined);
+      setCustomers(result.data);
+    });
+  }
+
+  return (
+    <div className="flex flex-col gap-4">
+      <form onSubmit={submit} className="max-w-xl">
+        <FormRow id="q" label={STRINGS.customers.searchLabel}>
+          <div className="flex gap-2">
+            <Input
+              id="q"
+              type="search"
+              autoComplete="off"
+              className="h-11"
+              value={q}
+              onChange={(event) => setQ(event.target.value)}
+            />
+            <Button type="submit" variant="outline" className="h-11" disabled={pending}>
+              {pending ? STRINGS.customers.searching : STRINGS.common.search}
+            </Button>
+          </div>
+        </FormRow>
+      </form>
+      <ErrorText message={error} />
+      {customers.length === 0 ? (
+        <p className="text-muted-foreground">{STRINGS.customers.empty}</p>
+      ) : (
+        <ul className="flex flex-col gap-2">
+          {customers.map((customer) => (
+            <li key={customer.id}>
+              <Link href={`/customers/${customer.id}`} className="block rounded-xl border p-3 hover:bg-muted">
+                <span className="block font-semibold">{customer.fullName}</span>
+                <span className="block text-sm text-muted-foreground">{customer.phone}</span>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+}

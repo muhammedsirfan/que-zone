@@ -37,6 +37,10 @@ export const notes = pgTable(
   (t) => [
     unique('notes_id_ticket_business').on(t.id, t.ticketId, t.businessId),
     index('notes_ticket').on(t.businessId, t.ticketId),
+    // A note can be corrected once; a later correction goes on the newer row.
+    uniqueIndex('notes_one_correction')
+      .on(t.supersedesId)
+      .where(sql`supersedes_id is not null`),
     check('notes_body_length', sql`char_length(${t.body}) between 1 and 5000`),
     foreignKey({
       name: 'notes_ticket_same_business',

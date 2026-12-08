@@ -1,0 +1,92 @@
+import { expect, test, type Page } from '@playwright/test';
+import { closeDb } from '@/server/db/system';
+import { fmt, STRINGS } from '@/shared/strings/en';
+import { makeBusiness, makeUser, type TestUser } from '../fixtures';
+
+let admin: TestUser;
+let reception: TestUser;
+let technician: TestUser;
+
+test.beforeAll(async () => {
+  const businessId = await makeBusiness();
+  admin = await makeUser(businessId, 'admin');
+  reception = await makeUser(businessId, 'reception');
+  technician = await makeUser(businessId, 'technician');
+});
+
+test.afterAll(async () => {
+  await closeDb();
+});
+
+async function signIn(page: Page, user: TestUser) {
+  await page.goto('/login');
+  await page.getByLabel(STRINGS.auth.email).fill(user.email);
+  await page.getByLabel(STRINGS.auth.password).fill(user.password);
+  await page.getByRole('button', { name: STRINGS.auth.submit }).click();
+  await expect(page).toHaveURL(/\/dashboard$/);
+}
+
+test('reception takes in an item with a photo, adds and corrects a note', async ({ page }) => {
+  await signIn(page, reception);
+  const photo = await page.screenshot();
+
+  await page.goto('/tickets/new');
+  await page.getByLabel(STRINGS.intake.phoneLookup).fill('050 765 4321');
+  await page.getByRole('button', { name: STRINGS.intake.find }).click();
+  await page.getByLabel(STRINGS.customers.fullName).fill('Meera Pillai');
+  await page.getByLabel(STRINGS.tickets.itemType).fill('Laptop');
+  await page.getByLabel(STRINGS.tickets.problem).fill('Keyboard keys are stuck');
+  await page
+    .getByLabel(STRINGS.intake.photos)
+    .setInputFiles({ name: 'item.png', mimeType: 'image/png', buffer: photo });
+  await page.getByRole('button', { name: STRINGS.intake.submit }).click();
+
+  await expect(page).toHaveURL(/\/tickets\/[0-9a-f-]{36}$/);
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText(/-\d{6}$/);
+  const ticketUrl = page.url();
+  await expect(page.getByText('+971507654321')).toBeVisible();
+  const image = page.getByRole('img', { name: fmt(STRINGS.photos.alt, { n: 1 }) });
+  await expect(image).toBeVisible();
+  await expect.poll(() => image.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBeGreaterThan(0);
+
+  await page.getByRole('textbox', { name: STRINGS.notes.body, exact: true }).fill('Charger recieved');
+  await page.getByRole('button', { name: STRINGS.notes.add }).click();
+  await page.getByRole('button', { name: STRINGS.notes.correct, exact: true }).click();
+  await page.getByRole('textbox', { name: STRINGS.notes.correct }).fill('Charger received');
+  await page.getByRole('button', { name: STRINGS.notes.saveCorrection }).click();
+  await expect(page.getByText(STRINGS.notes.edited, { exact: true })).toBeVisible();
+  await expect(page.getByText(STRINGS.timeline.noteCorrected)).toBeVisible();
+
+  // The same phone number now finds the customer and the earlier ticket.
+  await page.goto('/tickets/new');
+  await page.getByLabel(STRINGS.intake.phoneLookup).fill('0507654321');
+  await page.getByRole('button', { name: STRINGS.intake.find }).click();
+  await expect(page.getByText(STRINGS.intake.existing)).toBeVisible();
+  await expect(page.getByText('Meera Pillai')).toBeVisible();
+
+  await page.goto('/customers');
+  await page.getByLabel(STRINGS.customers.searchLabel).fill('0507654321');
+  await page.getByRole('button', { name: STRINGS.common.search }).click();
+  await expect(page.getByRole('link', { name: /Meera Pillai/ })).toBeVisible();
+  await expect(page).toHaveURL(/\/customers$/);
+
+  // A technician who is not assigned cannot open it, nor the customer list.
+  const customerUrl = await page.getByRole('link', { name: /Meera Pillai/ }).getAttribute('href');
+  await page.getByRole('button', { name: STRINGS.nav.signOut }).click();
+  await signIn(page, technician);
+  await page.goto('/tickets');
+  await expect(page.getByText(STRINGS.tickets.empty)).toBeVisible();
+  for (const url of [ticketUrl, customerUrl!, '/customers', '/tickets/new', '/admin/users']) {
+    await page.goto(url);
+    await expect(page.getByText(STRINGS.notFound.title)).toBeVisible();
+  }
+});
+
+test('an admin adds a staff user and sees the temporary password once', async ({ page }, testInfo) => {
+  await signIn(page, admin);
+  await page.goto('/admin/users');
+  await page.getByLabel(STRINGS.users.name, { exact: true }).fill('Second Technician');
+  await page.getByLabel(STRINGS.users.email, { exact: true }).fill(`${testInfo.project.name}-${admin.email}`);
+  await page.getByRole('button', { name: STRINGS.users.add }).click();
+  await expect(page.getByRole('status')).toContainText(STRINGS.users.created);
+});

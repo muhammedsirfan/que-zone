@@ -1,3 +1,4 @@
+import { eq, sql } from 'drizzle-orm';
 import {
   businesses,
   labelPresets,
@@ -8,9 +9,17 @@ import {
   workflowTransitions,
 } from '@/server/db/schema';
 import { withSystem } from '@/server/db/system';
-import type { Tx } from '@/server/db/with-actor';
+import { withActor, type Tx } from '@/server/db/with-actor';
+import { NotFoundError } from '@/server/lib/errors';
+import type { ActorContext } from '@/server/services/permissions';
+import { formatTicketNumber } from '@/shared/domain/ticket-number';
 import type { PermissionKey, Scope } from '@/shared/permissions/keys';
-import { ProvisionBusinessSchema, type ProvisionBusinessInput } from '@/shared/schemas/tenancy';
+import {
+  BusinessSettingsSchema,
+  FeatureFlagsSchema,
+  ProvisionBusinessSchema,
+  type ProvisionBusinessInput,
+} from '@/shared/schemas/tenancy';
 import { DEFAULT_LABEL_PRESETS, DEFAULT_SERVICE_TYPES } from './defaults/labels';
 import { DEFAULT_ROLE_PERMISSIONS, DEFAULT_ROLES } from './defaults/roles';
 import { DEFAULT_STAGES, DEFAULT_TRANSITIONS } from './defaults/workflow';
@@ -92,4 +101,42 @@ export async function provisionBusiness(input: ProvisionBusinessInput): Promise<
     await copyServiceTypes(tx, business.id);
     return { businessId: business.id };
   });
+}
+
+export interface Business {
+  id: string;
+  name: string;
+  ticketPrefix: string;
+  timezone: string;
+  currency: string;
+  defaultCountry: string;
+  settings: ReturnType<typeof BusinessSettingsSchema.parse>;
+  featureFlags: ReturnType<typeof FeatureFlagsSchema.parse>;
+}
+
+export async function getBusiness(actor: ActorContext): Promise<Business> {
+  const [row] = await withActor(actor, (tx) =>
+    tx.select().from(businesses).where(eq(businesses.id, actor.businessId)),
+  );
+  if (!row) throw new NotFoundError();
+  return {
+    id: row.id,
+    name: row.name,
+    ticketPrefix: row.ticketPrefix,
+    timezone: row.timezone,
+    currency: row.currency,
+    defaultCountry: row.defaultCountry,
+    settings: BusinessSettingsSchema.parse(row.settings),
+    featureFlags: FeatureFlagsSchema.parse(row.featureFlags),
+  };
+}
+
+/** Must run inside the transaction that inserts the ticket. */
+export async function nextTicketNumber(
+  tx: Tx,
+  prefix: string,
+): Promise<{ seq: number; ticketNumber: string }> {
+  const [row] = [...(await tx.execute(sql`select app.next_ticket_seq() as seq`))];
+  const seq = Number(row?.seq);
+  return { seq, ticketNumber: formatTicketNumber(prefix, seq) };
 }

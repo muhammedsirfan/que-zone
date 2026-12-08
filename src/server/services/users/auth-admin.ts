@@ -1,6 +1,6 @@
 import { createClient } from '@supabase/supabase-js';
 import { getEnv } from '@/server/env';
-import { AppError } from '@/server/lib/errors';
+import { AppError, ConflictError } from '@/server/lib/errors';
 import { STRINGS } from '@/shared/strings/en';
 
 function admin() {
@@ -12,6 +12,9 @@ function admin() {
 
 export async function createAuthUser(email: string, password: string): Promise<string> {
   const { data, error } = await admin().createUser({ email, password, email_confirm: true });
+  if (error?.code === 'email_exists') {
+    throw new ConflictError('QZ_EMAIL_IN_USE', STRINGS.errors.QZ_EMAIL_IN_USE);
+  }
   if (error || !data.user) throw new AppError('QZ_AUTH_USER', STRINGS.errors.QZ_INTERNAL, error?.code);
   return data.user.id;
 }

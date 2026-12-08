@@ -2,9 +2,10 @@
 
 **Purpose:** staff accounts and their membership in a business.
 
-**Public functions:** `loadSession`, `markPasswordChanged`, `insertMembership`, `createAuthUser`,
-`deleteAuthUser`. The admin screen functions arrive in milestone M3.
+**Public functions:** `loadSession`, `markPasswordChanged`, `createStaffUser`, `listStaff`,
+`listTechnicians`, `setRole`, `deactivate`; plus `createAccount`, `insertMembership`, `createAuthUser` and
+`deleteAuthUser` for the provisioning scripts.
 
 **Tables owned:** `memberships`.
 
-**Events:** none yet.
+**Events:** `user.created`, `user.updated`.
