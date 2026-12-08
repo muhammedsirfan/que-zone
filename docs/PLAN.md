@@ -56,6 +56,8 @@ LATER scope (design only) = §14.
 | D27 | **Auth session cookies are httpOnly**; the browser never holds a Supabase session. Direct uploads use signed upload tokens (D15). | Smaller XSS impact, and the browser needs no data access (D23). |
 | D25 | **Child rows reference their parent with a composite foreign key `(parent_id, business_id)`** (the parent has `unique (id, business_id)`). Apply this to every tenant-table reference in M2 onwards. | Foreign key checks ignore RLS, so a plain FK would let business A point a row at business B's customer, ticket or role. |
 | D26 | **Next.js builds with `--webpack`.** The template's `cacheComponents` / `partialPrefetching` flags are also off, for a separate reason: every staff page is per-user and dynamic, and those flags would require Suspense boundaries around each cookie or data read for no MVP benefit. | Windows Smart App Control blocks Next's native compiler on the dev machine; Turbopack needs it. With webpack, Next uses its official WebAssembly compiler. |
+| D28 | **References are pinned beyond the business:** tickets and transitions reference stages by `(stage_id, service_type_id)`; the assigned technician references `memberships (business_id, user_id)`; approvals, notes and record corrections reference rows of the **same ticket**. | The database rejects bad workflow rows and cross-ticket links, even when rows are edited by hand. |
+| D29 | **Guard keys and their parameter schemas live in `services/workflow/guard-keys.ts`** (built in M2 for `check-workflow`). The M4 guard registry must implement every key in it. | One list for the validator and the engine. |
 
 ---
 
@@ -383,10 +385,10 @@ indexes: `(business_id, stage_id) where closed_at is null and deleted_at is null
 | `app.perm_scope(perm text) returns perm_scope` | SECURITY DEFINER, STABLE. The widest scope that the current user's roles in the current business grant for `perm`, or null. |
 | `app.can_read_ticket(ticket_id uuid) returns boolean` | `perm_scope('ticket.read') = 'all'`, or (`= 'assigned'` and `tickets.assigned_technician_id = auth.uid()`), within the current business. |
 | `app.can_read_customer(customer_id uuid) returns boolean` | SECURITY DEFINER (avoids RLS recursion through `tickets`). True when `perm_scope('customer.read') = 'all'`, or `= 'assigned'` and a non-deleted ticket of that customer in the current business is assigned to `auth.uid()`. Always limited to the current business. |
-| `app.next_ticket_seq(business uuid) returns bigint` | `insert … on conflict do update set value = value + 1 returning value`. |
+| `app.next_ticket_seq() returns bigint` | Next number of the **current** business (no argument, so no user can bump another business's counter). `insert … on conflict do update set value = value + 1 returning value`. |
 | `app.touch_updated_at()` | trigger |
 | `app.forbid_update_delete()` | trigger for append-only tables |
-| `app.guard_ticket_engine_columns()` | BEFORE INSERT: `stage_id` must be the service type's `is_initial` stage, and `on_hold`, `closed_at` and `resolution` must be at their defaults. BEFORE UPDATE: if `stage_id`, `on_hold`, `hold_*`, `resolution` or `closed_at` changed and `current_setting('qz.engine', true) is distinct from 'on'`, raise `QZ_ENGINE_ONLY`. Also block changes to `service_type_id`, `business_id`, `seq` and `ticket_number`. |
+| `app.guard_ticket_engine_columns()` | SECURITY DEFINER. BEFORE INSERT: `stage_id` must be the service type's `is_initial` stage, and the hold, `closed_at` and `resolution` columns must be at their defaults. BEFORE UPDATE: raises `QZ_IMMUTABLE` if `business_id`, `service_type_id`, `seq` or `ticket_number` change, and `QZ_ENGINE_ONLY` if stage, hold, resolution or closing change without `current_setting('qz.engine') = 'on'`. |
 | `app.rate_limit_hit(...)` | see above |
 
 ### 5.5 RLS policies
@@ -404,12 +406,12 @@ All tables: `ENABLE ROW LEVEL SECURITY` and `FORCE ROW LEVEL SECURITY` (see the 
 | label_presets, service_types | same business | `perm_scope('label_preset.manage')` / `('service_type.manage')` | same |
 | workflow_stages, workflow_transitions, custom_field_definitions | same business | `perm_scope('workflow.manage')` | same |
 | customers | same business and `app.can_read_customer(id)` | `perm_scope('customer.create')` | `perm_scope('customer.update')` |
-| tickets | same business and `app.can_read_ticket(id)` | same business and `perm_scope('ticket.create')` | same business and `app.can_read_ticket(id)` (fine-grained rules in services + engine trigger) |
-| ticket_photos, inspections, estimates, approvals, repair_entries, test_results, handovers, notes, ticket_history | same business and `app.can_read_ticket(ticket_id)` | same business and `app.can_read_ticket(ticket_id)` | photos only (soft delete); others none |
+| tickets | same business and the `ticket.read` scope rule written on the row (`all`, or `assigned` and `assigned_technician_id = auth.uid()`) | same business and `perm_scope('ticket.create')` | same read rule (fine-grained rules in services + engine trigger) |
+| ticket_photos (UPDATE granted on `deleted_at` only), inspections, estimates, approvals, repair_entries, test_results, handovers, notes, ticket_history | same business and `app.can_read_ticket(ticket_id)` | same business and `app.can_read_ticket(ticket_id)` | photos only (soft delete); others none |
 | audit_log | same business and `perm_scope('audit.read')` | same business | none |
 | events, notification_log | same business and `perm_scope('audit.read')` | same business | none (the dispatcher updates `dispatched_at` via `withSystem`; a trigger allows only dispatch columns to change) |
 | rate_limit_buckets | none (function only) | none | none |
-| storage.objects (bucket `ticket-photos`) | `(storage.foldername(name))[1]::uuid = app.current_business_id()` | none (signed upload URLs only) | none |
+| storage.objects (bucket `ticket-photos`) | path segment 1 = current business **and** `app.can_read_ticket(segment 2)` | none (signed upload URLs only) | none |
 
 "Same business" = `business_id = app.current_business_id()`. Inserts and updates also carry `WITH CHECK (business_id = app.current_business_id())`.
 

@@ -60,3 +60,14 @@ export function rawSql<T extends Record<string, unknown>>(query: SQL): Promise<T
 }
 
 export { sql };
+
+/** Drizzle wraps database errors; the Postgres message is on `cause`. */
+export async function dbError(promise: Promise<unknown>): Promise<string> {
+  try {
+    await promise;
+  } catch (error) {
+    const e = error as Error & { cause?: Error };
+    return e.cause?.message ?? e.message;
+  }
+  throw new Error('expected the statement to be rejected');
+}

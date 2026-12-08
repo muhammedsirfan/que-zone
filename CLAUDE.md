@@ -58,6 +58,8 @@ Sign in as `admin|manager|reception|technician@demo.test` with `SEED_DEFAULT_PAS
 - Custom SQL migrations need `--> statement-breakpoint` between statements.
 - Drizzle wraps Postgres errors: the database message is on `error.cause`.
 - Zod 4: nested object defaults need `.prefault({})`.
+- A new tenant table needs: RLS + grants in a custom migration, composite foreign keys, and a row in `tests/fixtures/data.ts` `fillTables` (AT4 fails otherwise).
+- Do not import `tenancy.ts` from `columns.ts` (import cycle breaks drizzle-kit); `businessId` is in `business-id.ts`.
 - `next typegen` provides the global `PageProps` / `LayoutProps` types.
 
 ## Commands (defined in M1; Windows-safe, no bash)
@@ -79,7 +81,7 @@ Sign in as `admin|manager|reception|technician@demo.test` with `SEED_DEFAULT_PAS
 | `pnpm db:seed` | dev seed (demo businesses and users) |
 | `pnpm provision:business` | create a tenant from defaults plus its first admin |
 | `pnpm user:create` | create a staff user |
-| `pnpm workflow:check` | validate workflow rows (added in M2) |
+| `pnpm workflow:check` | validate workflow rows |
 
 ## Conventions
 - Files `kebab-case.ts`. React components `PascalCase.tsx`. DB columns `snake_case`, TS fields `camelCase` (Drizzle maps them).
@@ -92,7 +94,7 @@ Sign in as `admin|manager|reception|technician@demo.test` with `SEED_DEFAULT_PAS
 
 ## Milestones
 - [x] M1: Setup, CI, auth, roles/permissions tables
-- [ ] M2: Schema, migrations, RLS, seed data, multi-tenant tests
+- [x] M2: Schema, migrations, RLS, seed data, multi-tenant tests
 - [ ] M3: Customers, tickets, intake form with photos, audit log
 - [ ] M4: Workflow engine: stages, transitions, history, on-hold flag, events
 - [ ] M5: Inspection, estimate, approval screens
@@ -102,11 +104,12 @@ Sign in as `admin|manager|reception|technician@demo.test` with `SEED_DEFAULT_PAS
 - [ ] M9: Installable PWA shell, hardening, README, deployment guide
 
 ## Current status
-- **Phase:** M1 complete (2026-12-08). Waiting for the user's "next" to start M2.
-- **Verified:** `pnpm lint`, `pnpm typecheck`, `pnpm test` (20), `pnpm test:int` (17), `pnpm test:e2e` (7 + 1 skipped by design), `pnpm dev` smoke test, `provision:business` and `user:create`. CI workflow written, **not yet run** (nothing pushed).
-- **BYPASSRLS check:** the local `postgres` role has `rolbypassrls = true`, so FORCE RLS stays. Re-check on a cloud project (M9).
-- **Next step:** M2 (PLAN §15). `provisionBusiness` currently copies only roles and role_permissions; M2 adds the rest. Add the new tables to `src/server/db/schema/index.ts`.
-- **Deviations from plan:** D25 (composite FKs) and D26 (webpack) added; `withUser()` added for login; `services/users` and a minimal `services/tenancy` built in M1; `db:env` script added; shadcn `field` used instead of `form`; `src/server/lib/ids.ts` not created (nothing needs it yet).
+- **Phase:** M2 complete (2026-12-08). Waiting for the user's "next" to start M3.
+- **Verified:** `pnpm lint`, `pnpm typecheck`, `pnpm test` (26), `pnpm test:int` (56), `pnpm test:e2e` (7 + 1 skipped by design), `pnpm db:reset && pnpm db:seed` twice, `pnpm workflow:check`. CI not yet run (nothing pushed).
+- **BYPASSRLS check:** local `postgres` role has `rolbypassrls = true`; FORCE RLS stays. Re-check on a cloud project (M9).
+- **In place for M3:** all tables, RLS, triggers, the private `ticket-photos` bucket, `app.next_ticket_seq()`, `app.rate_limit_hit()`, defaults copied by `provisionBusiness`, `validateWorkflow`.
+- **Next step:** M3 (PLAN §15). Build `services/{customers,tickets,notes,photos,storage,audit,events,users}`; `tickets.createTicket` needs only `workflow.initialStageId` and `workflow.recordCreated`. Seed customers and tickets through services. `tests/fixtures/data.ts` inserts with the privileged role; keep it for arranging only.
+- **Deviations from plan:** M1: D25–D27, `withUser()`, `db:env`, shadcn `field`, no `server/lib/ids.ts`. M2: D28, D29; `next_ticket_seq()` takes no argument; photo storage reads also require ticket access; `ticket_photos` UPDATE limited to `deleted_at`.
 - **Known issues:** none.
 
 <!-- Update the block above after every milestone: phase, last commit, test status, next step, deviations, new open questions. -->

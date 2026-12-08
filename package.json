@@ -22,7 +22,8 @@
     "db:reset": "tsx scripts/db-reset.ts",
     "db:seed": "tsx scripts/seed.ts",
     "provision:business": "tsx scripts/provision-business.ts",
-    "user:create": "tsx scripts/create-user.ts"
+    "user:create": "tsx scripts/create-user.ts",
+    "workflow:check": "tsx scripts/check-workflow.ts"
   },
   "dependencies": {
     "@supabase/ssr": "^0.12.7",

@@ -5,20 +5,9 @@ import { withActor } from '@/server/db/with-actor';
 import { getEnv } from '@/server/env';
 import { loadSession, markPasswordChanged } from '@/server/services/users';
 import { PERMISSIONS } from '@/shared/permissions/keys';
-import { accessToken, makeBusiness, makeUser, rawSql, sql, type TestUser } from '../fixtures';
+import { accessToken, dbError, makeBusiness, makeUser, rawSql, sql, type TestUser } from '../fixtures';
 
 const GLOBAL_TABLES = ['businesses', 'permissions', 'rate_limit_buckets'];
-
-/** Drizzle wraps database errors; the Postgres message is on `cause`. */
-async function dbError(promise: Promise<unknown>): Promise<string> {
-  try {
-    await promise;
-  } catch (error) {
-    const e = error as Error & { cause?: Error };
-    return e.cause?.message ?? e.message;
-  }
-  throw new Error('expected the statement to be rejected');
-}
 
 let a: { businessId: string; admin: TestUser; technician: TestUser };
 let b: { businessId: string; admin: TestUser };

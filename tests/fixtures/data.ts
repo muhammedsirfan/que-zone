@@ -1,0 +1,144 @@
+import { randomUUID } from 'node:crypto';
+import { createClient } from '@supabase/supabase-js';
+import { and, eq, max } from 'drizzle-orm';
+import * as s from '@/server/db/schema';
+import { withSystem } from '@/server/db/system';
+import { getEnv } from '@/server/env';
+import { accessToken, type TestUser } from './index';
+
+/** Privileged inserts for arranging data. Services replace these as later milestones add them. */
+export async function makeCustomer(businessId: string): Promise<string> {
+  const digits = String(Math.floor(Math.random() * 1e9)).padStart(9, '0');
+  const [row] = await withSystem((tx) =>
+    tx
+      .insert(s.customers)
+      .values({ businessId, fullName: 'Test Customer', phoneE164: `+9715${digits}` })
+      .returning({ id: s.customers.id }),
+  );
+  return row!.id;
+}
+
+export async function initialStage(businessId: string, typeKey = 'electronics') {
+  const [row] = await withSystem((tx) =>
+    tx
+      .select({ serviceTypeId: s.serviceTypes.id, stageId: s.workflowStages.id })
+      .from(s.serviceTypes)
+      .innerJoin(s.workflowStages, eq(s.workflowStages.serviceTypeId, s.serviceTypes.id))
+      .where(
+        and(
+          eq(s.serviceTypes.businessId, businessId),
+          eq(s.serviceTypes.key, typeKey),
+          eq(s.workflowStages.isInitial, true),
+        ),
+      ),
+  );
+  return row!;
+}
+
+export async function makeTicket(
+  businessId: string,
+  options: { technicianId?: string; customerId?: string } = {},
+): Promise<{ id: string; customerId: string; serviceTypeId: string; stageId: string }> {
+  const customerId = options.customerId ?? (await makeCustomer(businessId));
+  const { serviceTypeId, stageId } = await initialStage(businessId);
+  const id = await withSystem(async (tx) => {
+    const [last] = await tx
+      .select({ seq: max(s.tickets.seq) })
+      .from(s.tickets)
+      .where(eq(s.tickets.businessId, businessId));
+    const seq = (last?.seq ?? 0) + 1;
+    const [row] = await tx
+      .insert(s.tickets)
+      .values({
+        businessId,
+        seq,
+        ticketNumber: `T-${seq}`,
+        customerId,
+        serviceTypeId,
+        stageId,
+        itemType: 'Laptop',
+        problemDescription: 'Does not start',
+        assignedTechnicianId: options.technicianId,
+      })
+      .returning({ id: s.tickets.id });
+    return row!.id;
+  });
+  return { id, customerId, serviceTypeId, stageId };
+}
+
+/**
+ * One row in every tenant table that provisioning and user creation do not already fill.
+ * AT4 fails when a tenant table has no row, so a new table must be added here.
+ */
+export async function fillTables(businessId: string, user: TestUser) {
+  const ticket = await makeTicket(businessId);
+  const base = { businessId, ticketId: ticket.id };
+  const actor = { actorType: 'staff' as const, actorUserId: user.userId };
+  await withSystem(async (tx) => {
+    await tx.insert(s.businessCounters).values({ businessId, key: 'ticket', value: 1 });
+    await tx
+      .insert(s.customFieldDefinitions)
+      .values({ businessId, key: 'color', label: 'Colour', type: 'text' });
+    await tx.insert(s.ticketPhotos).values({
+      ...base,
+      kind: 'intake',
+      storagePath: `${businessId}/${ticket.id}/${randomUUID()}.jpg`,
+      contentType: 'image/jpeg',
+      sizeBytes: 10,
+    });
+    await tx.insert(s.inspections).values({ ...base, findings: 'ok' });
+    const [estimate] = await tx
+      .insert(s.estimates)
+      .values({ ...base, amountMinor: 100, currency: 'AED' })
+      .returning({ id: s.estimates.id });
+    await tx.insert(s.approvals).values({
+      ...base,
+      estimateId: estimate!.id,
+      decision: 'approved',
+      decidedByName: 'C',
+      decidedAt: new Date(),
+    });
+    await tx.insert(s.repairEntries).values({ ...base, notes: 'fixed' });
+    await tx.insert(s.testResults).values({ ...base, outcome: 'passed' });
+    await tx.insert(s.handovers).values({ ...base, collectedByName: 'C', collectedAt: new Date() });
+    await tx.insert(s.notes).values({ ...base, body: 'note', authorType: 'staff' });
+    await tx.insert(s.ticketHistory).values({ ...base, ...actor, event: 'created' });
+    await tx
+      .insert(s.auditLog)
+      .values({ businessId, ...actor, action: 'ticket.create', entityType: 'ticket', entityId: ticket.id });
+    await tx.insert(s.events).values({
+      businessId,
+      ...actor,
+      type: 'ticket.created',
+      aggregateType: 'ticket',
+      aggregateId: ticket.id,
+      payload: {},
+    });
+    await tx
+      .insert(s.notificationLog)
+      .values({ businessId, channel: 'sms', templateKey: 't', status: 'logged', provider: 'stub' });
+  });
+  return ticket;
+}
+
+/** A Supabase client acting with the user's own token, as someone with devtools could. */
+export async function userClient(user: TestUser) {
+  const env = getEnv();
+  return createClient(env.NEXT_PUBLIC_SUPABASE_URL, env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY, {
+    auth: { persistSession: false, autoRefreshToken: false },
+    global: { headers: { Authorization: `Bearer ${await accessToken(user)}` } },
+  });
+}
+
+export async function uploadPhoto(path: string): Promise<void> {
+  const env = getEnv();
+  const admin = createClient(env.NEXT_PUBLIC_SUPABASE_URL, env.SUPABASE_SECRET_KEY, {
+    auth: { persistSession: false },
+  });
+  const { error } = await admin.storage
+    .from('ticket-photos')
+    .upload(path, new Blob([new Uint8Array([0xff, 0xd8, 0xff, 0xd9])], { type: 'image/jpeg' }), {
+      contentType: 'image/jpeg',
+    });
+  if (error) throw new Error(`upload failed: ${error.message}`);
+}

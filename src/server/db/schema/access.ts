@@ -1,13 +1,8 @@
 import { boolean, foreignKey, index, pgTable, text, unique, uuid } from 'drizzle-orm/pg-core';
 import { authUsers } from 'drizzle-orm/supabase';
+import { businessId } from './business-id';
 import { createdAt, createdBy, id, updatedAt } from './columns';
 import { permScope } from './enums';
-import { businesses } from './tenancy';
-
-const businessId = () =>
-  uuid('business_id')
-    .notNull()
-    .references(() => businesses.id);
 
 export const memberships = pgTable(
   'memberships',
