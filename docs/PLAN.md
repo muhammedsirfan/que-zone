@@ -49,9 +49,12 @@ LATER scope (design only) = §14.
 | D19 | **All user-facing strings** live in `src/shared/strings/en.ts` (`STRINGS`). ESLint `react/jsx-no-literals` is on for `src/app` and `src/components`. | Brief: English only, one constants layer, i18n-ready. |
 | D20 | **PWA:** `app/manifest.ts`, icons, and a hand-written `public/sw.js` that caches **only static assets and an offline page**. It never caches API or page data, because that contains personal data. No PWA library. | Library support for current Next.js bundlers is unreliable. Minimal and safe. |
 | D21 | **No public sign-up.** An admin creates staff users (email plus a temporary password shown once) through `services/users`, which uses the Supabase Admin API. Email invites need custom SMTP (LATER). | Supabase's built-in SMTP is heavily rate-limited on the free tier. |
-| D23 | **The Supabase Data API (PostgREST) does not expose app tables.** `supabase/config.toml` `[api] schemas` excludes `public` and `app`. In production, set the same through Dashboard → API settings (a DEPLOYMENT.md step). The browser uses Supabase only for Auth and signed Storage uploads; all data goes through our server. RLS remains as defence in depth. | RLS UPDATE policies cannot express field-level rules such as "only managers may change `assigned_technician_id`". Exposing tables would let a user with a JWT bypass `assertCan` and Zod. |
+| D23 | **The Supabase Data API (PostgREST) does not expose app tables.** `supabase/config.jsonc` `api.schemas` excludes `public` and `app` (only `graphql_public`, and the `pg_graphql` extension is dropped so GraphQL cannot expose tables). In production, set the same through Dashboard → API settings (a DEPLOYMENT.md step). The browser uses Supabase only for Auth and signed Storage uploads; all data goes through our server. RLS remains as defence in depth. | RLS UPDATE policies cannot express field-level rules such as "only managers may change `assigned_technician_id`". Exposing tables would let a user with a JWT bypass `assertCan` and Zod. |
 | D24 | **Grants are explicit.** Supabase grants ALL on new `public` tables to `anon` and `authenticated` by default. M1's first custom migration runs `alter default privileges in schema public revoke all on tables from anon, authenticated` (plus sequences and functions). Every RLS migration also runs `revoke all on <table> from anon, authenticated` and then the exact grants in §5.5. `authenticated` gets `usage on schema app` and `execute` on the `app.*` functions that policies call. | Otherwise "anon gets nothing" and "no DELETE" are false, and policies fail with permission denied. |
 | D22 | **Testing:** Vitest unit tests (colocated `*.test.ts`), Vitest integration tests against the **local Supabase stack in Docker** (`tests/integration`, `tests/acceptance`), and Playwright e2e (`tests/e2e`). CI runs all three on GitHub Actions, with Docker available on `ubuntu-latest`. | Docker is installed locally (verified). RLS can only be tested against real Postgres. |
+
+| D25 | **Child rows reference their parent with a composite foreign key `(parent_id, business_id)`** (the parent has `unique (id, business_id)`). Apply this to every tenant-table reference in M2 onwards. | Foreign key checks ignore RLS, so a plain FK would let business A point a row at business B's customer, ticket or role. |
+| D26 | **Next.js builds with `--webpack`**, without `cacheComponents`. | Windows Smart App Control blocks Next's native compiler on the dev machine; Turbopack needs it. With webpack, Next uses its official WebAssembly compiler. |
 
 ---
 
@@ -98,7 +101,7 @@ cue-zone/
 │  ├─ PLAN.md                    # this file
 │  └─ DEPLOYMENT.md              # (M9)
 ├─ supabase/
-│  └─ config.toml                # local stack only (no migrations here)
+│  └─ config.jsonc                # local stack only (no migrations here)
 ├─ drizzle/                      # ALL migrations (generated + custom SQL), committed
 ├─ scripts/
 │  ├─ migrate.ts                 # applies drizzle/ migrations (DIRECT_DATABASE_URL)
@@ -472,6 +475,7 @@ export function can(subject: PermissionSubject, action: PermissionKey, resource:
 // The /customers list, search and nav entry require scopeOf(subject, 'customer.read') === 'all'.
 // A technician sees name, phone and email on the assigned ticket's detail page only.
 export function scopeOf(subject: PermissionSubject, action: PermissionKey): Scope | null;
+// Navigation and list pages use scopeOf(...) !== null: can() without a resource is false for 'assigned'.
 
 // src/server/services/permissions/index.ts
 export function assertCan(actor: ActorContext, action: PermissionKey, resource?: Resource): void; // throws ForbiddenError
@@ -634,6 +638,7 @@ withActor<T>(actor: ActorContext, fn: (tx: Tx) => Promise<T>): Promise<T>
 //   select set_config('request.jwt.claims', '{"sub":"<userId>","role":"authenticated"}', true);
 //   select set_config('app.business_id', '<businessId>', true);
 //   set local role authenticated;
+withUser<T>(userId, fn): Promise<T>                    // RLS applies; used at login, before the business is known
 withSystem<T>(fn: (tx: Tx) => Promise<T>): Promise<T>  // privileged, restricted import (D4)
 currentTx(): Tx | undefined
 ```
@@ -731,6 +736,8 @@ StagePanel per stage: intake → edit item details; inspection → findings form
 
 ### 10.3 Settings, branding, flags (Zod in `src/shared/schemas/tenancy.ts`)
 ```ts
+// Zod 4: use .prefault({}) for nested objects; .default({}) would skip the inner defaults.
+// Source of truth: src/shared/schemas/tenancy.ts
 BusinessSettingsSchema = z.object({
   photo: z.object({ maxUploadBytes: z.number().default(10_485_760), maxPerTicket: z.number().default(20),
                     maxLongEdgePx: z.number().default(1600), allowedTypes: z.array(z.string()).default(['image/jpeg','image/png','image/webp']) }).default({}),
@@ -774,9 +781,9 @@ FeatureFlagsSchema = z.object({ customerStatusPage: z.boolean().default(true), p
 | Accessibility | semantic HTML, labelled inputs, visible focus, 44 px touch targets, colour contrast AA; `@axe-core/playwright` on login, ticket list, ticket detail, intake and status page with zero serious or critical violations |
 | Performance | server components by default; client components only for forms and interactivity; no heavy client libraries; images compressed before upload; target Lighthouse mobile performance ≥ 80 on `/tickets` and `/t/[token]` |
 | AI independence | nothing calls any AI service; `author_type 'ai'` exists only as data |
-| Secrets | `.env.example` only; `src/server/env.ts` validates at startup; the service-role key is used only in `services/users` (admin API), `services/storage`, and scripts |
+| Secrets | `.env.example` only; `src/server/env.ts` validates at startup; the Supabase secret key is used only in `services/users` (admin API), `services/storage`, and scripts |
 
-Env vars (`.env.example`): `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY` (or the current "publishable" key name), `SUPABASE_SERVICE_ROLE_KEY` (or "secret" key), `DATABASE_URL` (pooled, transaction mode), `DIRECT_DATABASE_URL` (migrations), `APP_BASE_URL`, `QR_SECRETS` (`a:base64secret,b:…`), `QR_ACTIVE_KID`, `IP_HASH_SECRET`, `SEED_DEFAULT_PASSWORD` (dev only).
+Env vars (`.env.example`): `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_SECRET_KEY`, `DATABASE_URL` (pooled, transaction mode), `DIRECT_DATABASE_URL` (migrations), `APP_BASE_URL`, `QR_SECRETS` (`a:base64secret,b:…`), `QR_ACTIVE_KID`, `IP_HASH_SECRET`, `SEED_DEFAULT_PASSWORD` (dev only).
 
 ---
 
@@ -855,7 +862,7 @@ Build:
 Tests: `can.test.ts` (scope logic), `redact.test.ts`, `env.test.ts`; `tests/integration/permissions.int.test.ts` (changing a `role_permissions` row changes `loadPermissionMap` and `can`); `tests/integration/rls-foundation.int.test.ts` (user in A cannot read B's `roles`/`memberships` via `withActor`; PostgREST does not expose the tables; BYPASSRLS check); `tests/architecture/rules.test.ts` (initial rules); `tests/e2e/auth.spec.ts` (unauthenticated → /login; admin logs in → dashboard; wrong password → error).
 Acceptance checks: all of the above green; `pnpm dev` works on Windows; CI file is valid YAML (`actionlint` optional).
 **BYPASSRLS check (must be done in M1):** run `select rolname, rolbypassrls from pg_roles where rolname = current_user` on both `DATABASE_URL` and `DIRECT_DATABASE_URL` (local; repeat against the cloud project in M9). If `rolbypassrls` is false, FORCE RLS would make `withSystem`, provisioning, seed and migrations see zero rows. In that case `withSystem` must `set local role service_role` (which has BYPASSRLS in Supabase), or FORCE is dropped. Record the result and the choice in CLAUDE.md "Current status" and as a test in `rls-foundation.int.test.ts`.
-**Data API check:** `supabase/config.toml` `[api] schemas` excludes `public` (D23). Test: a PostgREST request with a valid user JWT to `/rest/v1/roles` fails.
+**Data API check:** `supabase/config.jsonc` `api.schemas` excludes `public` (D23). Test: a PostgREST request with a valid user JWT to `/rest/v1/roles` fails.
 
 ### M2: Schema, migrations, RLS, seed data, multi-tenant tests
 Build:
@@ -953,5 +960,5 @@ Acceptance checks: everything green; app installable in Chrome (manual check lis
 | R8 | Personal data leaking into logs, events or audit | `redact()`, audit masking, events carry ids only, a logger capture test |
 | R9 | Ticket number race | Atomic counter upsert in the same transaction; a concurrency test |
 | R10 | Workflow data edited into an invalid graph | `check-workflow` script/test; guards fail closed |
-| R11 | Local Supabase in Docker is heavy on low-RAM machines | Disable unused services (Realtime, Edge runtime, Studio optional) in `supabase/config.toml` |
+| R11 | Local Supabase in Docker is heavy on low-RAM machines | Disable unused services (Realtime, Edge runtime, Studio optional) in `supabase/config.jsonc` |
 | R12 | Scope creep from the LATER list | LATER items are designs only; any request to build one is a new milestone the user approves |

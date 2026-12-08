@@ -1,0 +1,21 @@
+import { createClient } from '@supabase/supabase-js';
+import { getEnv } from '@/server/env';
+import { AppError } from '@/server/lib/errors';
+import { STRINGS } from '@/shared/strings/en';
+
+function admin() {
+  const env = getEnv();
+  return createClient(env.NEXT_PUBLIC_SUPABASE_URL, env.SUPABASE_SECRET_KEY, {
+    auth: { persistSession: false, autoRefreshToken: false },
+  }).auth.admin;
+}
+
+export async function createAuthUser(email: string, password: string): Promise<string> {
+  const { data, error } = await admin().createUser({ email, password, email_confirm: true });
+  if (error || !data.user) throw new AppError('QZ_AUTH_USER', STRINGS.errors.QZ_INTERNAL, error?.code);
+  return data.user.id;
+}
+
+export async function deleteAuthUser(userId: string): Promise<void> {
+  await admin().deleteUser(userId);
+}

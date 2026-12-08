@@ -1,0 +1,6 @@
+docs/
+drizzle/
+pnpm-lock.yaml
+CLAUDE.md
+AGENTS.md
+.next/

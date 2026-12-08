@@ -1,0 +1,83 @@
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import path from 'node:path';
+import { getTableConfig, PgTable } from 'drizzle-orm/pg-core';
+import { describe, expect, it } from 'vitest';
+import * as schema from '@/server/db/schema';
+
+const root = path.resolve(__dirname, '../..');
+
+function sourceFiles(dir: string): string[] {
+  return readdirSync(path.join(root, dir), { recursive: true, withFileTypes: true })
+    .filter((e) => e.isFile() && /\.tsx?$/.test(e.name))
+    .map((e) => path.relative(root, path.join(e.parentPath, e.name)).replaceAll('\\', '/'));
+}
+
+const code = [...sourceFiles('src'), ...sourceFiles('scripts')].filter((f) => !f.endsWith('.test.ts'));
+
+/** Files that mention `pattern` but are not under one of the allowed prefixes. */
+function offenders(pattern: RegExp, allowed: string[]): string[] {
+  return code.filter(
+    (file) =>
+      !allowed.some((a) => file.startsWith(a)) && pattern.test(readFileSync(path.join(root, file), 'utf8')),
+  );
+}
+
+describe('architecture rules', () => {
+  it('only the two DB helpers import the privileged client', () => {
+    expect(
+      offenders(/from\s+['"](@\/server\/db\/client|\.\/client)['"]/, [
+        'src/server/db/with-actor.ts',
+        'src/server/db/system.ts',
+      ]),
+    ).toEqual([]);
+  });
+
+  it('withSystem is imported only where PLAN D4 allows', () => {
+    expect(
+      offenders(/from\s+['"][^'"]*db\/system['"]/, [
+        'src/server/services/qr/',
+        'src/server/services/tenancy/',
+        'src/server/services/ratelimit/',
+        'src/server/services/events/',
+        'scripts/',
+      ]),
+    ).toEqual([]);
+  });
+
+  it('role keys are not inspected outside the permission and workflow code', () => {
+    expect(
+      offenders(/\broleKeys\b/, [
+        'src/server/services/permissions/',
+        'src/server/services/users/',
+        'src/server/services/workflow/',
+        'src/server/auth/',
+      ]),
+    ).toEqual([]);
+  });
+
+  it('nothing logs through console', () => {
+    expect(offenders(/\bconsole\./, [])).toEqual([]);
+  });
+
+  it('every service module has a public index and a README', () => {
+    const services = path.join(root, 'src/server/services');
+    for (const name of readdirSync(services)) {
+      expect(existsSync(path.join(services, name, 'index.ts')), `${name}/index.ts`).toBe(true);
+      expect(existsSync(path.join(services, name, 'README.md')), `${name}/README.md`).toBe(true);
+    }
+  });
+
+  it('every table has business_id unless it is global (PLAN D6)', () => {
+    const global = ['businesses', 'permissions', 'rate_limit_buckets'];
+    const tables = Object.values(schema).filter((v) => v instanceof PgTable) as PgTable[];
+    expect(tables.length).toBeGreaterThan(0);
+    for (const table of tables) {
+      const { name, columns } = getTableConfig(table);
+      if (global.includes(name)) continue;
+      expect(
+        columns.map((c) => c.name),
+        name,
+      ).toContain('business_id');
+    }
+  });
+});

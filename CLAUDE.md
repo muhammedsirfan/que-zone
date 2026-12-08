@@ -16,6 +16,7 @@ A configurable multi-tenant ticketing system for service businesses (electronics
 - Every service function takes `ActorContext` first. DB work goes through `withActor()` (RLS enforced). `withSystem()` is used only where PLAN D4 allows.
 - Permission checks go only through `can()` / `assertCan()`. **Never** check role names in UI or services, except for workflow transition role matching.
 - **Only `services/workflow` changes** `stage_id`, `on_hold`, `hold_*`, `resolution`, `closed_at`. A DB trigger and an architecture test enforce this.
+- Tenant references use composite foreign keys `(parent_id, business_id)` (PLAN D25).
 - `business_id` and RLS on every table (except the D6 allow-list). Each new table needs a cross-tenant test. Every RLS migration runs `revoke all … from anon, authenticated` and then the exact grants (D24). App tables are never exposed through the Supabase Data API (D23).
 - Under RLS, `INSERT/UPDATE … RETURNING` must also pass the SELECT policy. Audit, event and notification-log writes never use `.returning()`.
 - Append-only: notes, history, audit, stage records. A correction is a new row with `supersedes_id`.
@@ -31,16 +32,31 @@ A configurable multi-tenant ticketing system for service businesses (electronics
 ## Stack
 Next.js App Router · TypeScript strict · Tailwind + shadcn/ui · Supabase (Postgres, Auth, Storage, RLS) · Drizzle ORM (postgres-js) · Zod · react-hook-form · Vitest · Playwright · pnpm · tsx scripts. Local DB is the Supabase CLI in Docker.
 
-### Pinned versions (fill in at M1 scaffold)
+### Pinned versions (from M1)
 | package | version |
 |---|---|
-| node | _tbd_ |
-| next / react | _tbd_ |
-| drizzle-orm / drizzle-kit | _tbd_ |
-| @supabase/ssr / supabase-js / supabase CLI | _tbd_ |
-| zod | _tbd_ |
-| tailwindcss | _tbd_ |
-| vitest / @playwright/test | _tbd_ |
+| node / pnpm | 24 / 12.21.0 |
+| next / react | 16.5.1 / 19.3.1 |
+| typescript / eslint | 5.9.3 / 9.39.5 (ESLint 10 breaks eslint-config-next plugins) |
+| drizzle-orm / drizzle-kit | 0.45.4 / 0.31.11 |
+| @supabase/ssr / supabase-js / supabase CLI | 0.12.7 / 2.120.0 / 3.5.0 |
+| zod | 4.6.7 |
+| tailwindcss | 4.3.3 |
+| vitest / @playwright/test | 5.1.2 / 1.65.2 |
+
+## Local setup
+1. Start Docker Desktop. 2. `pnpm install` 3. `pnpm db:start` 4. `pnpm db:env` (writes `.env.local`)
+5. `pnpm db:reset` 6. `pnpm db:seed` 7. `pnpm dev`
+Sign in as `admin|manager|reception|technician@demo.test` with `SEED_DEFAULT_PASSWORD` from `.env.local`.
+
+## Traps already hit (read before touching tooling)
+- **Windows Smart App Control blocks Next's native compiler.** Keep `--webpack` in `dev`/`build`. A one-time warning "Application Control policy has blocked this file" is expected. After a fresh `pnpm install`, run once with the variable set so Next can download its WebAssembly compiler (PowerShell: `$env:npm_config_registry='https://registry.npmjs.org/'; pnpm typecheck`). Never ask the user to disable security features.
+- Next 16 uses `src/proxy.ts` (not middleware). Read `node_modules/next/dist/docs/` before using Next APIs (see AGENTS.md).
+- Supabase config is `supabase/config.jsonc`. Do not switch to the "experimental stack" the CLI advertises without asking.
+- Custom SQL migrations need `--> statement-breakpoint` between statements.
+- Drizzle wraps Postgres errors: the database message is on `error.cause`.
+- Zod 4: nested object defaults need `.prefault({})`.
+- `next typegen` provides the global `PageProps` / `LayoutProps` types.
 
 ## Commands (defined in M1; Windows-safe, no bash)
 | command | does |
@@ -53,6 +69,7 @@ Next.js App Router · TypeScript strict · Tailwind + shadcn/ui · Supabase (Pos
 | `pnpm test:e2e` | Playwright (needs local Supabase + seed) |
 | `pnpm check` | lint + typecheck + test + test:int |
 | `pnpm db:start` / `pnpm db:stop` | local Supabase (Docker) |
+| `pnpm db:env` | write `.env.local` from the running local stack |
 | `pnpm db:generate` | drizzle-kit generate from schema |
 | `pnpm db:custom <name>` | new empty custom SQL migration |
 | `pnpm db:migrate` | apply `drizzle/` migrations |
@@ -60,7 +77,7 @@ Next.js App Router · TypeScript strict · Tailwind + shadcn/ui · Supabase (Pos
 | `pnpm db:seed` | dev seed (demo businesses and users) |
 | `pnpm provision:business` | create a tenant from defaults plus its first admin |
 | `pnpm user:create` | create a staff user |
-| `pnpm workflow:check` | validate workflow rows |
+| `pnpm workflow:check` | validate workflow rows (added in M2) |
 
 ## Conventions
 - Files `kebab-case.ts`. React components `PascalCase.tsx`. DB columns `snake_case`, TS fields `camelCase` (Drizzle maps them).
@@ -72,7 +89,7 @@ Next.js App Router · TypeScript strict · Tailwind + shadcn/ui · Supabase (Pos
 - Times: store UTC; display in the business time zone. Money: `amount_minor` + `currency`. Phone: E.164.
 
 ## Milestones
-- [ ] M1: Setup, CI, auth, roles/permissions tables
+- [x] M1: Setup, CI, auth, roles/permissions tables
 - [ ] M2: Schema, migrations, RLS, seed data, multi-tenant tests
 - [ ] M3: Customers, tickets, intake form with photos, audit log
 - [ ] M4: Workflow engine: stages, transitions, history, on-hold flag, events
@@ -83,11 +100,11 @@ Next.js App Router · TypeScript strict · Tailwind + shadcn/ui · Supabase (Pos
 - [ ] M9: Installable PWA shell, hardening, README, deployment guide
 
 ## Current status
-- **Phase:** M1 in progress. Plan approved 2026-12-08; user answers are in PLAN §16.
-- **M1 sub-steps:** [ ] scaffold & tooling · [ ] DB layer, migrations, permissions · [ ] auth & screens · [ ] scripts, tests, CI · [ ] verified & committed
-- **Environment:** Windows, local only, free tiers. Docker Desktop must be running for `pnpm db:start`.
-- **Next step:** finish M1 (PLAN §15), then stop and wait for "next".
-- **Deviations from plan:** none.
+- **Phase:** M1 complete (2026-12-08). Waiting for the user's "next" to start M2.
+- **Verified:** `pnpm lint`, `pnpm typecheck`, `pnpm test` (20), `pnpm test:int` (15), `pnpm test:e2e` (7 + 1 skipped by design), `pnpm dev` smoke test, `provision:business` and `user:create`. CI workflow written, **not yet run** (nothing pushed).
+- **BYPASSRLS check:** the local `postgres` role has `rolbypassrls = true`, so FORCE RLS stays. Re-check on a cloud project (M9).
+- **Next step:** M2 (PLAN §15). `provisionBusiness` currently copies only roles and role_permissions; M2 adds the rest. Add the new tables to `src/server/db/schema/index.ts`.
+- **Deviations from plan:** D25 (composite FKs) and D26 (webpack) added; `withUser()` added for login; `services/users` and a minimal `services/tenancy` built in M1; `db:env` script added.
 - **Known issues:** none.
 
 <!-- Update the block above after every milestone: phase, last commit, test status, next step, deviations, new open questions. -->
