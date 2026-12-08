@@ -105,7 +105,7 @@ Sign in as `admin|manager|reception|technician@demo.test` with `SEED_DEFAULT_PAS
 
 ## Current status
 - **Phase:** M4 complete plus a UI redesign the user asked for (2026-12-08). Waiting for the user's "next" to start M5.
-- **Verified:** `pnpm lint`, `pnpm typecheck`, `pnpm test` (43), `pnpm test:int` (84), `pnpm test:e2e` (13 + 1 skipped by design), `pnpm db:reset && pnpm db:seed`, `pnpm workflow:check`. CI not yet run (nothing pushed).
+- **Verified:** `pnpm lint`, `pnpm typecheck`, `pnpm test` (43), `pnpm test:int` (85), `pnpm test:e2e` (13 + 1 skipped by design), `pnpm db:reset && pnpm db:seed`, `pnpm workflow:check`. CI not yet run (nothing pushed).
 - **BYPASSRLS check:** local `postgres` role has `rolbypassrls = true`; FORCE RLS stays. Re-check on a cloud project (M9).
 - **UI conventions (user wants it easy to understand):** `components/app/{panel,stage-track,step,main-nav}.tsx`; one brand colour `--brand-primary`; system font; controls at least 44px; the ticket page's focus is the step track and the "Next step" box (`tickets/[id]/next-step.tsx`). Plain words, no jargon.
 - **Next step:** M5 (PLAN §15). Record forms belong inside the "Next step" box (it is the plan's StagePanel). `recordApproval` with a move must call `events.dispatchPending()` after its own commit, because `transition` skips it inside an outer transaction. Add records to `tickets.getTimeline`. Replace `tests/fixtures/records.ts` inserts with the services where a test is about them.
