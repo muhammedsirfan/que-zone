@@ -1,0 +1,93 @@
+# QUE ZONE: guide for Claude sessions
+
+A configurable multi-tenant ticketing system for service businesses (electronics repair, car service, …).
+**The full design is in [docs/PLAN.md](docs/PLAN.md). It is binding.** This file covers how to work and where things stand.
+
+## Resume protocol (do this at the start of every session)
+1. Read this file completely, then read "Current status" below.
+2. Read `docs/PLAN.md` §0–§2. Then read the section for the next milestone in §15, and every section it references.
+3. Run `git log --oneline -5` and `git status` to confirm the state matches "Current status".
+4. Work on **one milestone only**. When it is done, follow the Definition of Done (PLAN §15), update "Current status", commit, summarise, and **stop and wait for the user's "next"**.
+
+## Golden rules (never break these)
+- **Never invent requirements.** If something is unclear, add it to PLAN §16 Open questions with a stated default, use the default, and tell the user.
+- **Never reopen a decision in PLAN §2** unless the user asks you to.
+- Business logic lives only in `src/server/services/<module>/`. UI and route handlers call only a module's `index.ts`.
+- Every service function takes `ActorContext` first. DB work goes through `withActor()` (RLS enforced). `withSystem()` is used only where PLAN D4 allows.
+- Permission checks go only through `can()` / `assertCan()`. **Never** check role names in UI or services, except for workflow transition role matching.
+- **Only `services/workflow` changes** `stage_id`, `on_hold`, `hold_*`, `resolution`, `closed_at`. A DB trigger and an architecture test enforce this.
+- `business_id` and RLS on every table (except the D6 allow-list). Each new table needs a cross-tenant test. Every RLS migration runs `revoke all … from anon, authenticated` and then the exact grants (D24). App tables are never exposed through the Supabase Data API (D23).
+- Under RLS, `INSERT/UPDATE … RETURNING` must also pass the SELECT policy. Audit, event and notification-log writes never use `.returning()`.
+- Append-only: notes, history, audit, stage records. A correction is a new row with `supersedes_id`.
+- All user-facing text goes in `src/shared/strings/en.ts` (`STRINGS`). No literal strings in TSX.
+- Zod schemas live in `src/shared/schemas` and are used on both client and server.
+- **Personal data:** never log, emit or audit a raw phone or email. Use `logger` (it redacts). `console.*` is forbidden.
+- Seed data lives only in `scripts/seed.ts`. Product defaults for new businesses live in `services/tenancy/defaults/`.
+- No secrets in the repo. Every env var goes in `.env.example` with a placeholder and is validated in `src/server/env.ts`.
+- Never use `drizzle-kit push`. Change the schema through `pnpm db:generate`, plus `pnpm db:custom <name>` for SQL (RLS, functions, triggers).
+- Before using a library API you are unsure about, read its current docs. Do not rely on memory (Next.js, Supabase SSR, Drizzle, Zod, Tailwind and shadcn change often).
+- Do not push to a remote or deploy unless the user asks.
+
+## Stack
+Next.js App Router · TypeScript strict · Tailwind + shadcn/ui · Supabase (Postgres, Auth, Storage, RLS) · Drizzle ORM (postgres-js) · Zod · react-hook-form · Vitest · Playwright · pnpm · tsx scripts. Local DB is the Supabase CLI in Docker.
+
+### Pinned versions (fill in at M1 scaffold)
+| package | version |
+|---|---|
+| node | _tbd_ |
+| next / react | _tbd_ |
+| drizzle-orm / drizzle-kit | _tbd_ |
+| @supabase/ssr / supabase-js / supabase CLI | _tbd_ |
+| zod | _tbd_ |
+| tailwindcss | _tbd_ |
+| vitest / @playwright/test | _tbd_ |
+
+## Commands (defined in M1; Windows-safe, no bash)
+| command | does |
+|---|---|
+| `pnpm dev` | Next dev server |
+| `pnpm build` / `pnpm start` | production build and serve |
+| `pnpm lint` / `pnpm typecheck` / `pnpm format` | ESLint / `tsc --noEmit` / Prettier |
+| `pnpm test` | unit + architecture tests (no DB) |
+| `pnpm test:int` | integration + acceptance tests (needs `pnpm db:start`) |
+| `pnpm test:e2e` | Playwright (needs local Supabase + seed) |
+| `pnpm check` | lint + typecheck + test + test:int |
+| `pnpm db:start` / `pnpm db:stop` | local Supabase (Docker) |
+| `pnpm db:generate` | drizzle-kit generate from schema |
+| `pnpm db:custom <name>` | new empty custom SQL migration |
+| `pnpm db:migrate` | apply `drizzle/` migrations |
+| `pnpm db:reset` | wipe local DB, then migrate |
+| `pnpm db:seed` | dev seed (demo businesses and users) |
+| `pnpm provision:business` | create a tenant from defaults plus its first admin |
+| `pnpm user:create` | create a staff user |
+| `pnpm workflow:check` | validate workflow rows |
+
+## Conventions
+- Files `kebab-case.ts`. React components `PascalCase.tsx`. DB columns `snake_case`, TS fields `camelCase` (Drizzle maps them).
+- Module layout: `index.ts` (public API), `README.md`, `*.service.ts`, `*.repo.ts`, `*.dto.ts`. Import other modules only via `index.ts`.
+- Server actions are thin: parse → service → `toActionResult` → `revalidatePath`.
+- Errors: throw `AppError` subclasses (`src/server/lib/errors.ts`). Codes are `QZ_*`.
+- Tests: unit tests colocated `*.test.ts`. Integration tests in `tests/integration/*.int.test.ts`. Acceptance tests in `tests/acceptance/`. E2E in `tests/e2e/*.spec.ts`. Each test creates its own business through fixtures (no shared state, no truncation).
+- Commits: `feat(mN): …`, `fix(mN): …`, `test(mN): …`, `docs: …`, ending with the attribution trailer the harness provides.
+- Times: store UTC; display in the business time zone. Money: `amount_minor` + `currency`. Phone: E.164.
+
+## Milestones
+- [ ] M1: Setup, CI, auth, roles/permissions tables
+- [ ] M2: Schema, migrations, RLS, seed data, multi-tenant tests
+- [ ] M3: Customers, tickets, intake form with photos, audit log
+- [ ] M4: Workflow engine: stages, transitions, history, on-hold flag, events
+- [ ] M5: Inspection, estimate, approval screens
+- [ ] M6: Repair, testing, handover screens
+- [ ] M7: Dashboard, search, filter
+- [ ] M8: QR token, label presets, print page, customer status page
+- [ ] M9: Installable PWA shell, hardening, README, deployment guide
+
+## Current status
+- **Phase:** M1 in progress. Plan approved 2026-12-08; user answers are in PLAN §16.
+- **M1 sub-steps:** [ ] scaffold & tooling · [ ] DB layer, migrations, permissions · [ ] auth & screens · [ ] scripts, tests, CI · [ ] verified & committed
+- **Environment:** Windows, local only, free tiers. Docker Desktop must be running for `pnpm db:start`.
+- **Next step:** finish M1 (PLAN §15), then stop and wait for "next".
+- **Deviations from plan:** none.
+- **Known issues:** none.
+
+<!-- Update the block above after every milestone: phase, last commit, test status, next step, deviations, new open questions. -->
