@@ -1,4 +1,4 @@
-import { and, eq, isNull, sql } from 'drizzle-orm';
+import { and, eq, isNull, max, sql } from 'drizzle-orm';
 import {
   businesses,
   customFieldDefinitions,
@@ -21,7 +21,9 @@ import type { Vocabulary } from '@/shared/domain/vocabulary';
 import { formatTicketNumber } from '@/shared/domain/ticket-number';
 import type { PermissionKey, Scope } from '@/shared/permissions/keys';
 import { STRINGS } from '@/shared/strings/en';
+import { fieldKeyFromLabel } from '@/shared/schemas/fields';
 import {
+  AddServiceTypeSchema,
   BrandingSchema,
   BusinessSettingsSchema,
   FeatureFlagsSchema,
@@ -211,6 +213,7 @@ export async function getBranding(businessId: string): Promise<Branding> {
 
 export interface ServiceTypeSettings {
   id: string;
+  isActive: boolean;
   name: string;
   itemIdentifierLabel: string;
   labelPresetId: string;
@@ -222,6 +225,7 @@ export async function listServiceTypeSettings(actor: ActorContext): Promise<Serv
     tx
       .select({
         id: serviceTypes.id,
+        isActive: serviceTypes.isActive,
         name: serviceTypes.name,
         itemIdentifierLabel: serviceTypes.itemIdentifierLabel,
         labelPresetId: serviceTypes.labelPresetId,
@@ -246,6 +250,121 @@ export async function updateServiceType(actor: ActorContext, raw: unknown): Prom
     await audit.record(tx, actor, 'service_type.update', 'service_type', id, before, values);
   });
 }
+
+/**
+ * Adds a service type with the default steps (and, from a template type, its custom fields). Needs both
+ * `service_type.manage` and `workflow.manage`: it creates workflow rows.
+ */
+export async function addServiceType(actor: ActorContext, raw: unknown): Promise<{ id: string }> {
+  const input = AddServiceTypeSchema.parse(raw);
+  assertCan(actor, 'service_type.manage');
+  assertCan(actor, 'workflow.manage');
+  return withActor(actor, async (tx) => {
+    const [preset] = await tx
+      .select({ id: labelPresets.id })
+      .from(labelPresets)
+      .where(
+        and(
+          eq(labelPresets.id, input.labelPresetId),
+          eq(labelPresets.businessId, actor.businessId),
+          isNull(labelPresets.deletedAt),
+        ),
+      );
+    if (!preset) throw new NotFoundError();
+    const templateType = input.fromTemplate
+      ? TEMPLATES[input.fromTemplate.template].serviceTypes.find((t) => t.key === input.fromTemplate!.typeKey)
+      : undefined;
+    if (input.fromTemplate && !templateType) throw new NotFoundError();
+
+    const takenKeys = await tx
+      .select({ key: serviceTypes.key })
+      .from(serviceTypes)
+      .where(eq(serviceTypes.businessId, actor.businessId));
+    const key = fieldKeyFromLabel(input.name, new Set(takenKeys.map((row) => row.key)));
+    const created = one(
+      await tx
+        .insert(serviceTypes)
+        .values({
+          businessId: actor.businessId,
+          key,
+          name: input.name,
+          itemIdentifierLabel: input.itemIdentifierLabel,
+          labelPresetId: input.labelPresetId,
+          createdBy: actor.userId,
+        })
+        .returning({ id: serviceTypes.id }),
+    );
+    await copyWorkflow(tx, actor.businessId, created.id);
+
+    if (templateType && templateType.fields.length > 0) {
+      const taken = new Set(
+        (
+          await tx
+            .select({ key: customFieldDefinitions.key })
+            .from(customFieldDefinitions)
+            .where(eq(customFieldDefinitions.businessId, actor.businessId))
+        ).map((row) => row.key),
+      );
+      const [highest] = await tx
+        .select({ last: max(customFieldDefinitions.position) })
+        .from(customFieldDefinitions)
+        .where(eq(customFieldDefinitions.businessId, actor.businessId));
+      let position = highest?.last ?? 0;
+      const values = templateType.fields.map((field) => {
+        const fieldKey = fieldKeyFromLabel(field.label, taken);
+        taken.add(fieldKey);
+        return {
+          businessId: actor.businessId,
+          serviceTypeId: created.id,
+          key: fieldKey,
+          label: field.label,
+          type: field.type,
+          options: field.options ?? [],
+          isRequired: field.isRequired ?? false,
+          isPublic: field.isPublic ?? false,
+          position: ++position,
+        };
+      });
+      await tx.insert(customFieldDefinitions).values(values);
+    }
+    await audit.record(tx, actor, 'service_type.create', 'service_type', created.id, undefined, {
+      key,
+      name: input.name,
+    });
+    return created;
+  });
+}
+
+async function setServiceTypeActive(actor: ActorContext, id: string, isActive: boolean): Promise<void> {
+  assertCan(actor, 'service_type.manage');
+  await withActor(actor, async (tx) => {
+    const where = and(eq(serviceTypes.id, id), eq(serviceTypes.businessId, actor.businessId));
+    const [row] = await tx.select({ key: serviceTypes.key }).from(serviceTypes).where(where).for('update');
+    if (!row) throw new NotFoundError();
+    if (!isActive) {
+      const active = await tx
+        .select({ id: serviceTypes.id })
+        .from(serviceTypes)
+        .where(and(eq(serviceTypes.businessId, actor.businessId), eq(serviceTypes.isActive, true)));
+      if (active.length <= 1 && active.some((a) => a.id === id)) {
+        throw new ConflictError('QZ_LAST_SERVICE_TYPE', STRINGS.errors.QZ_LAST_SERVICE_TYPE);
+      }
+    }
+    await tx.update(serviceTypes).set({ isActive }).where(where);
+    await audit.record(
+      tx,
+      actor,
+      isActive ? 'service_type.restore' : 'service_type.archive',
+      'service_type',
+      id,
+      undefined,
+      { key: row.key },
+    );
+  });
+}
+
+export const archiveServiceType = (actor: ActorContext, id: string) => setServiceTypeActive(actor, id, false);
+export const restoreServiceType = (actor: ActorContext, id: string) => setServiceTypeActive(actor, id, true);
 
 /** What the settings screen shows and saves. Empty text means "not given". */
 export interface SettingsForm {

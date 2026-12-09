@@ -18,6 +18,14 @@ export const ServiceTypeSchema = z.object({
   itemIdentifierLabel: z.string().trim().min(1).max(40),
 });
 
+export const AddServiceTypeSchema = z.object({
+  name: z.string().trim().min(1).max(60),
+  itemIdentifierLabel: z.string().trim().min(1).max(40),
+  labelPresetId: z.uuid(),
+  /** Copy the custom fields of one of the template service types. */
+  fromTemplate: z.object({ template: z.enum(TEMPLATE_KEYS), typeKey: z.string().min(1).max(60) }).optional(),
+});
+
 export const BusinessSettingsSchema = z
   .object({
     photo: z

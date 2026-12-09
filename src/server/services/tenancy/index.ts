@@ -1,4 +1,7 @@
 export {
+  addServiceType,
+  archiveServiceType,
+  restoreServiceType,
   getBranding,
   getBusiness,
   getSettings,
