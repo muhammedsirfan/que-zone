@@ -1,0 +1,22 @@
+import { can, type PermissionSubject } from '@/shared/permissions/can';
+import { STRINGS } from '@/shared/strings/en';
+
+/** The settings screens this person may open. One "Admin" tab keeps the phone menu short. */
+export function adminPages(subject: PermissionSubject) {
+  const { admin } = STRINGS;
+  return [
+    { href: '/admin/users', title: admin.users, hint: admin.usersHint, show: can(subject, 'user.manage') },
+    {
+      href: '/admin/label-presets',
+      title: admin.labelPresets,
+      hint: admin.labelPresetsHint,
+      show: can(subject, 'label_preset.manage'),
+    },
+    {
+      href: '/admin/service-types',
+      title: admin.serviceTypes,
+      hint: admin.serviceTypesHint,
+      show: can(subject, 'service_type.manage'),
+    },
+  ].filter((page) => page.show);
+}

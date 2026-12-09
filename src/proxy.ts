@@ -2,9 +2,34 @@ import { createServerClient } from '@supabase/ssr';
 import { NextResponse, type NextRequest } from 'next/server';
 import { authCookieOptions } from '@/server/auth/cookie-options';
 import { getEnv } from '@/server/env';
+import { RateLimitError } from '@/server/lib/errors';
+import { hit, ipKey } from '@/server/services/ratelimit';
+import { STRINGS } from '@/shared/strings/en';
 
-/** Refreshes the auth session cookie. Access control happens in the pages and services, not here. */
+/** A page cannot answer 429 itself, so the status page limit is applied here (PLAN D18). */
+async function tooManyScans(request: NextRequest): Promise<NextResponse | null> {
+  try {
+    await hit(`t:${ipKey(request.headers)}`, { max: getEnv().STATUS_PAGE_LIMIT, windowSec: 60 });
+    return null;
+  } catch (error) {
+    if (!(error instanceof RateLimitError)) throw error;
+    const { busyTitle, busyBody } = STRINGS.publicStatus;
+    return new NextResponse(
+      `<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${busyTitle}</title><body style="font-family:system-ui;padding:2rem"><h1>${busyTitle}</h1><p>${busyBody}</p>`,
+      { status: 429, headers: { 'content-type': 'text/html; charset=utf-8', 'retry-after': '60' } },
+    );
+  }
+}
+
+/**
+ * Refreshes the auth session cookie and limits tag scans. Access control happens in the pages and
+ * services, not here.
+ */
 export async function proxy(request: NextRequest) {
+  if (request.nextUrl.pathname.startsWith('/t/')) {
+    const refused = await tooManyScans(request);
+    if (refused) return refused;
+  }
   const env = getEnv();
   let response = NextResponse.next({ request });
   const supabase = createServerClient(

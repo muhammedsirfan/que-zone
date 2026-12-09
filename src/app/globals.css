@@ -157,3 +157,52 @@
     transition-duration: 0.01ms !important;
   }
 }
+
+/* Printed labels (PLAN §11). The label's own size comes from its preset, set by the renderer. */
+.label {
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  gap: 1.5mm;
+  overflow: hidden;
+  background: #fff;
+  color: #000;
+  line-height: 1.2;
+  outline: 1px dashed #9ca3af;
+}
+.label-qr {
+  flex: none;
+}
+.label-text {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.label-text p:first-child {
+  font-weight: 700;
+}
+
+@media print {
+  html,
+  body {
+    height: auto !important;
+    min-height: 0 !important;
+    background: #fff !important;
+  }
+  /* Only the labels are printed. */
+  body > header,
+  body > nav,
+  .no-print {
+    display: none !important;
+  }
+  main {
+    max-width: none !important;
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+  .label {
+    outline: none;
+  }
+  .label-copy:not(:last-child) {
+    break-after: page;
+  }
+}

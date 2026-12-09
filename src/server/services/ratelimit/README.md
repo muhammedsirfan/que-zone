@@ -6,6 +6,8 @@
 
 - `hit(key, { max, windowSec })`: throws `RateLimitError` over the limit.
 
-`ipKey(headers)` arrives with the public status page (milestone M8). Never put personal data in a key.
+- `ipKey(headers)`: keyed hash of the caller's address, for limits on public pages.
+
+Never put personal data in a key.
 
 **Tables owned:** `rate_limit_buckets`. **Events:** none.

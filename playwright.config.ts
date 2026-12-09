@@ -21,6 +21,8 @@ export default defineConfig({
     command: `pnpm build && pnpm start --port ${PORT}`,
     url: `http://localhost:${PORT}/login`,
     reuseExistingServer: false,
+    // A low limit, so the test of the customer status page limit stays short.
+    env: { ...(process.env as Record<string, string>), STATUS_PAGE_LIMIT: '8' },
     timeout: 600_000,
   },
 });

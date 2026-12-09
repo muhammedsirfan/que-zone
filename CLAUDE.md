@@ -43,6 +43,7 @@ Next.js App Router · TypeScript strict · Tailwind + shadcn/ui · Supabase (Pos
 | @supabase/ssr / supabase-js / supabase CLI | 0.12.7 / 2.120.0 / 3.5.0 |
 | zod | 4.6.7 |
 | tailwindcss | 4.3.3 |
+| qrcode / @types/qrcode | 1.5.4 / 1.5.6 |
 | vitest / @playwright/test | 5.1.2 / 1.65.2 |
 
 ## Local setup
@@ -100,18 +101,19 @@ Sign in as `admin|manager|reception|technician@demo.test` with `SEED_DEFAULT_PAS
 - [x] M5: Inspection, estimate, approval screens
 - [x] M6: Repair, testing, handover screens
 - [x] M7: Dashboard, search, filter
-- [ ] M8: QR token, label presets, print page, customer status page
+- [x] M8: QR token, label presets, print page, customer status page
 - [ ] M9: Installable PWA shell, hardening, README, deployment guide
 
 ## Current status
-- **Phase:** M7 complete (2026-12-09). Waiting for the user's "next" to start M8.
-- **Verified:** `pnpm lint`, `pnpm typecheck`, `pnpm test` (60), `pnpm test:int` (191), `pnpm test:e2e` (31 + 1 skipped by design), `pnpm db:reset && pnpm db:seed`, `pnpm workflow:check`. CI not yet run (nothing pushed).
+- **Phase:** M8 complete (2026-12-09). The user asked to go straight on to M9.
+- **Verified:** `pnpm lint`, `pnpm typecheck`, `pnpm test` (70), `pnpm test:int` (216), `pnpm test:e2e` (43 + 1 skipped by design), `pnpm db:reset && pnpm db:seed`, `pnpm workflow:check`. CI not yet run (nothing pushed).
 - **BYPASSRLS check:** local `postgres` role has `rolbypassrls = true`; FORCE RLS stays. Re-check on a cloud project (M9).
 - **UI conventions (user wants it easy to understand):** `components/app/{panel,stage-track,step,main-nav}.tsx`; one brand colour `--brand-primary`; system font; controls at least 44px; the ticket page's focus is the step track and the "Next step" box (`tickets/[id]/next-step.tsx`). Plain words, no jargon.
-- **Next step:** M8 (PLAN §15): `services/qr`, `services/labels`, `/t/[token]`, label print page, label and service-type admin. `services/ratelimit.hit` exists; add `ipKey` and a low-limit setting for the `/t/*` 429 test. Add `qr.manage` and `label.print` cases to AT3.
-- **Open for M9:** review Q43 (phone numbers in search addresses and hosting logs).
+- **Next step:** M9 (PLAN §15): installable PWA shell, hardening, README, `docs/DEPLOYMENT.md`.
+- **Open for M9:** review Q43 (phone numbers in search addresses and hosting logs); Q44 (the host must set `x-forwarded-for`); `APP_BASE_URL` is printed into every QR code, so it must be the final address before labels are printed.
+- **Tags and labels:** the status page may show only what `qr.getPublicStatus` returns. `tenancy.getBranding` is the only source of business name and contact. Test the print layout with `page.pdf` after `emulateMedia({ media: null })`.
 - **Records:** `services/records` owns which step each record belongs to (`KINDS`); the screens read `canAdd`/`canChange` from `listRecords` and hold no stage rules. `tickets/[id]/stage-panel.tsx` picks the form.
 - **Reminders:** every ticket update adds 1 to `version`. Tests that change workflow rows must restore them (`workflow:check` reads every business). When verifying before a commit, use `set -o pipefail` and join checks and `git commit` with `&&` only.
 - **Local setup note:** the demo password in `.env.local` was set to 8 characters by request; Supabase refuses shorter ones.
-- **Deviations from plan:** M1: D25–D27, `withUser()`, `db:env`, shadcn `field`, no `server/lib/ids.ts`. M2: D28, D29; `next_ticket_seq()` takes no argument; photo storage reads also require ticket access; `ticket_photos` UPDATE limited to `deleted_at`. M3: a customer's tickets come from `tickets.listTickets({ customerId })`; `updateTicket`, `photos.removePhoto` and `audit.listForEntity` are not built; storage signs view URLs in batches; Next's server-function logging is off. M4: `transition` returns a small `TicketState`, not a `TicketSummary` (avoids a module cycle); added `workflow.listStages`, `listHistory`, `recordAssigned`; stage records join the timeline in M5; editing item details at intake (§10.1) is not built. M5: `recordApproval` takes `then` with `expectedFromStageKey`/`expectedVersion` (stale protection) and `decidedAt` as business wall-clock time; `AvailableTransition` carries `approvalDecision`; `listRecords` returns `{ current, previous }` per type; M6: `AvailableTransition.needs` replaced `approvalDecision`; added `workflow.getCurrentStep`; all AT3 cases are in `at3-role-matrix.int.test.ts` (permissions without a service yet are listed in its header). M7: `services/ratelimit` built early (the API needs it); paging is by ticket number (`before`), not creation time; API routes answer `{ ok, data }` through `src/app/api/v1/respond.ts`; `tickets.listTickets` takes `ids`.
+- **Deviations from plan:** M1: D25–D27, `withUser()`, `db:env`, shadcn `field`, no `server/lib/ids.ts`. M2: D28, D29; `next_ticket_seq()` takes no argument; photo storage reads also require ticket access; `ticket_photos` UPDATE limited to `deleted_at`. M3: a customer's tickets come from `tickets.listTickets({ customerId })`; `updateTicket`, `photos.removePhoto` and `audit.listForEntity` are not built; storage signs view URLs in batches; Next's server-function logging is off. M4: `transition` returns a small `TicketState`, not a `TicketSummary` (avoids a module cycle); added `workflow.listStages`, `listHistory`, `recordAssigned`; stage records join the timeline in M5; editing item details at intake (§10.1) is not built. M5: `recordApproval` takes `then` with `expectedFromStageKey`/`expectedVersion` (stale protection) and `decidedAt` as business wall-clock time; `AvailableTransition` carries `approvalDecision`; `listRecords` returns `{ current, previous }` per type; M6: `AvailableTransition.needs` replaced `approvalDecision`; added `workflow.getCurrentStep`; all AT3 cases are in `at3-role-matrix.int.test.ts` (permissions without a service yet are listed in its header). M7: `services/ratelimit` built early (the API needs it); paging is by ticket number (`before`), not creation time; API routes answer `{ ok, data }` through `src/app/api/v1/respond.ts`; `tickets.listTickets` takes `ids`. M8: `qr.regenerate`/`revoke` are named `regenerateTag`/`revokeTag`; `getPublicStatus` returns `{ business, ticket }`; the 429 comes from the proxy; one "Admin" menu entry replaces "Users".
 - **Known issues:** photo upload from another device on the network needs `NEXT_PUBLIC_SUPABASE_URL` to be reachable from it.

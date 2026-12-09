@@ -1,11 +1,31 @@
 import { z } from 'zod';
 
+/** `a:<base64>,b:<base64>`: QR signing keys by one-character id. */
+const QrSecrets = z.string().transform((value, ctx) => {
+  const keys = new Map<string, Buffer>();
+  for (const entry of value.split(',')) {
+    const [, kid, secret] = /^\s*([A-Za-z0-9_-]):([A-Za-z0-9+/_=-]+)\s*$/.exec(entry) ?? [];
+    const key = Buffer.from(secret ?? '', 'base64');
+    if (!kid || key.length < 32) {
+      ctx.addIssue({ code: 'custom', message: 'Each entry is <id>:<32 or more bytes in base64>' });
+      return z.NEVER;
+    }
+    keys.set(kid, key);
+  }
+  return keys;
+});
+
 const EnvSchema = z.object({
   NEXT_PUBLIC_SUPABASE_URL: z.url(),
   NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: z.string().min(1),
   SUPABASE_SECRET_KEY: z.string().min(1),
   DATABASE_URL: z.string().min(1),
-  APP_BASE_URL: z.url(),
+  APP_BASE_URL: z.url().transform((url) => url.replace(/\/+$/, '')),
+  QR_SECRETS: QrSecrets,
+  QR_ACTIVE_KID: z.string().length(1),
+  IP_HASH_SECRET: z.string().min(16),
+  /** Customer status page requests allowed per address per minute. */
+  STATUS_PAGE_LIMIT: z.coerce.number().int().positive().default(30),
 });
 
 export type Env = z.infer<typeof EnvSchema>;
@@ -15,6 +35,9 @@ export function parseEnv(source: Record<string, string | undefined>): Env {
   if (!result.success) {
     const names = [...new Set(result.error.issues.map((issue) => issue.path.join('.')))];
     throw new Error(`Invalid or missing environment variables: ${names.join(', ')}. See .env.example.`);
+  }
+  if (!result.data.QR_SECRETS.has(result.data.QR_ACTIVE_KID)) {
+    throw new Error('QR_ACTIVE_KID is not one of the ids in QR_SECRETS. See .env.example.');
   }
   return result.data;
 }

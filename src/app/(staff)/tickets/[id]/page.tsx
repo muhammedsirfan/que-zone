@@ -9,6 +9,7 @@ import { requireSession } from '@/server/auth/actor';
 import { orNotFound } from '@/server/lib/or-not-found';
 import { listNotes } from '@/server/services/notes';
 import { listPhotos } from '@/server/services/photos';
+import { getTagUrl } from '@/server/services/qr';
 import { listRecords } from '@/server/services/records';
 import { getBusiness } from '@/server/services/tenancy';
 import { getTicket, getTimeline } from '@/server/services/tickets';
@@ -22,6 +23,7 @@ import { NotesSection } from './notes-section';
 import { PhotoUploader } from './photo-uploader';
 import { RecordsPanel } from './records-panel';
 import { stagePanel } from './stage-panel';
+import { TagPanel } from './tag-panel';
 
 export const metadata: Metadata = { title: STRINGS.tickets.title };
 
@@ -59,6 +61,12 @@ export default async function TicketPage({ params, searchParams }: PageProps<'/t
   const records = await listRecords(actor, id);
   const transitions = await getAvailableTransitions(actor, id);
   const panel = stagePanel({ ticket, business, records, transitions });
+  const canPrint = can(actor, 'label.print', resource);
+  const canManageTag = can(actor, 'qr.manage', resource);
+  const tag =
+    canPrint || canManageTag
+      ? { off: (await getTagUrl(actor, id)) === null, canPrint, canManage: canManageTag }
+      : null;
 
   return (
     <div className="flex flex-col gap-4">
@@ -173,6 +181,8 @@ export default async function TicketPage({ params, searchParams }: PageProps<'/t
               <Detail label={STRINGS.tickets.condition} value={ticket.itemConditionNotes} />
             </dl>
           </Panel>
+
+          {tag ? <TagPanel ticketId={id} {...tag} /> : null}
         </aside>
 
         <div className="flex min-w-0 flex-col gap-4">

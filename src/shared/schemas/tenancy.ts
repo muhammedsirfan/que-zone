@@ -1,6 +1,12 @@
 import { z } from 'zod';
 
 /** `prefault` (not `default`) so that nested defaults are applied to a missing object. */
+export const ServiceTypeSchema = z.object({
+  id: z.uuid(),
+  name: z.string().trim().min(1).max(60),
+  itemIdentifierLabel: z.string().trim().min(1).max(40),
+});
+
 export const BusinessSettingsSchema = z
   .object({
     photo: z

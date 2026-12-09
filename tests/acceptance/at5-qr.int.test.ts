@@ -1,0 +1,144 @@
+import { beforeAll, describe, expect, it } from 'vitest';
+import { getLabelData } from '@/server/services/labels';
+import { addNote } from '@/server/services/notes';
+import { getPublicStatus, getTagUrl, regenerateTag, resolveToken, revokeTag } from '@/server/services/qr';
+import { recordInspection } from '@/server/services/records';
+import { setHold } from '@/server/services/workflow';
+import { STRINGS } from '@/shared/strings/en';
+import { makeBusiness, makeUser, rawSql, sql, type TestUser } from '../fixtures';
+import { makeTicket } from '../fixtures/data';
+import { move } from '../fixtures/records';
+
+/** AT5: a tag opens the right ticket, can be switched off, and shows a customer nothing internal. */
+let businessId: string;
+let reception: TestUser;
+let manager: TestUser;
+
+beforeAll(async () => {
+  businessId = await makeBusiness();
+  reception = await makeUser(businessId, 'reception');
+  manager = await makeUser(businessId, 'manager');
+});
+
+const tokenOf = (url: string | null) => url!.split('/t/')[1]!;
+const tagOf = async (ticketId: string) => tokenOf(await getTagUrl(reception.actor, ticketId));
+
+const MARKERS = ['MARK-NOTE', 'MARK-HOLD', 'MARK-FINDINGS', 'MARK-SERIAL', 'MARK-PROBLEM', 'MARK-CUSTOMER'];
+
+/** A ticket full of things a customer must not see. */
+async function secretiveTicket() {
+  const technician = await makeUser(businessId, 'technician');
+  const ticket = await makeTicket(businessId, { technicianId: technician.userId });
+  await rawSql(sql`update tickets set item_brand = 'Acme', item_model = 'Book 5',
+    item_identifier = 'MARK-SERIAL', problem_description = 'MARK-PROBLEM', expected_date = '2026-12-20'
+    where id = ${ticket.id}`);
+  await rawSql(sql`update customers set full_name = 'MARK-CUSTOMER' where id = ${ticket.customerId}`);
+  await move(manager.actor, ticket.id, 'intake', 'inspection');
+  await recordInspection(manager.actor, { ticketId: ticket.id, findings: 'MARK-FINDINGS' });
+  await addNote(manager.actor, { ticketId: ticket.id, body: 'MARK-NOTE' });
+  const [row] = await rawSql<{ version: number }>(sql`select version from tickets where id = ${ticket.id}`);
+  await setHold(manager.actor, {
+    ticketId: ticket.id,
+    reason: 'waiting_parts',
+    note: 'MARK-HOLD',
+    expectedVersion: row!.version,
+  });
+  return ticket;
+}
+
+describe('AT5: QR tags', () => {
+  it('resolves to the ticket it was printed for', async () => {
+    const ticket = await makeTicket(businessId);
+    const url = await getTagUrl(reception.actor, ticket.id);
+    expect(url).toMatch(/^https?:\/\/[^/]+\/t\/[A-Za-z0-9_-]{39}$/);
+    expect(await resolveToken(tokenOf(url))).toEqual({ ticketId: ticket.id, businessId });
+  });
+
+  it('stops working when revoked, and a new tag replaces it', async () => {
+    const ticket = await makeTicket(businessId);
+    const first = await tagOf(ticket.id);
+
+    await revokeTag(reception.actor, ticket.id);
+    expect(await resolveToken(first)).toBeNull();
+    expect(await getPublicStatus(first)).toBeNull();
+    expect(await getTagUrl(reception.actor, ticket.id)).toBeNull();
+    await expect(getLabelData(reception.actor, ticket.id)).rejects.toMatchObject({
+      code: 'QZ_TAG_REVOKED',
+    });
+
+    await regenerateTag(reception.actor, ticket.id);
+    const second = await tagOf(ticket.id);
+    expect(second).not.toBe(first);
+    expect(await resolveToken(first)).toBeNull();
+    expect(await resolveToken(second)).toEqual({ ticketId: ticket.id, businessId });
+
+    await regenerateTag(reception.actor, ticket.id);
+    expect(await resolveToken(second)).toBeNull();
+
+    const events = await rawSql<{ type: string }>(
+      sql`select type from events where aggregate_id = ${ticket.id} and type like 'qr.%' order by type`,
+    );
+    expect(events.map((e) => e.type)).toEqual(['qr.regenerated', 'qr.regenerated', 'qr.revoked']);
+  });
+
+  it('answers nothing for a made-up token or a deleted ticket', async () => {
+    const ticket = await makeTicket(businessId);
+    const token = await tagOf(ticket.id);
+    expect(await resolveToken('nonsense')).toBeNull();
+    expect(await resolveToken(`a${'A'.repeat(38)}`)).toBeNull();
+    await rawSql(sql`update tickets set deleted_at = now() where id = ${ticket.id}`);
+    expect(await resolveToken(token)).toBeNull();
+  });
+});
+
+describe('AT5: what the customer sees', () => {
+  it('holds only the listed facts', async () => {
+    const token = await tagOf((await secretiveTicket()).id);
+    const status = await getPublicStatus(token);
+
+    expect(Object.keys(status!).sort()).toEqual(['business', 'ticket']);
+    expect(Object.keys(status!.business).sort()).toEqual(
+      ['address', 'color', 'email', 'logoUrl', 'name', 'phone', 'website'].sort(),
+    );
+    expect(Object.keys(status!.ticket!).sort()).toEqual(
+      [
+        'closed',
+        'expectedDate',
+        'holdReasonPublic',
+        'itemSummary',
+        'onHold',
+        'resolutionPublic',
+        'stagePublicLabel',
+        'ticketNumber',
+      ].sort(),
+    );
+    expect(status!.ticket).toMatchObject({
+      itemSummary: 'Laptop Acme Book 5',
+      onHold: true,
+      holdReasonPublic: STRINGS.publicStatus.holdReasons.waiting_parts,
+      expectedDate: '2026-12-20',
+      closed: false,
+      resolutionPublic: null,
+    });
+    const text = JSON.stringify(status);
+    for (const marker of MARKERS) expect(text).not.toContain(marker);
+    expect(text).not.toContain('+9715');
+  });
+
+  it('leaves out what the business has switched off', async () => {
+    const other = await makeBusiness();
+    const staff = await makeUser(other, 'reception');
+    const ticket = await makeTicket(other);
+    const token = tokenOf(await getTagUrl(staff.actor, ticket.id));
+    await rawSql(sql`update businesses set
+      settings = '{"statusPage":{"showItemSummary":false,"showExpectedDate":false}}'::jsonb where id = ${other}`);
+    await rawSql(sql`update tickets set expected_date = '2026-12-20' where id = ${ticket.id}`);
+    expect((await getPublicStatus(token))!.ticket).toMatchObject({ itemSummary: null, expectedDate: null });
+
+    await rawSql(sql`update businesses set feature_flags = '{"customerStatusPage":false}'::jsonb
+      where id = ${other}`);
+    const status = await getPublicStatus(token);
+    expect(status!.ticket).toBeNull();
+    expect(status!.business.name).toMatch(/^Test /);
+  });
+});

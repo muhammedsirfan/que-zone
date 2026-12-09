@@ -960,6 +960,11 @@ Acceptance checks: everything green; app installable in Chrome (manual check lis
 | Q41 | The search box takes a number or a phone: what do plain digits mean? | Both: the ticket with that number and, from four digits, phones ending in them. |
 | Q42 | Do the dashboard cards include closed tickets? | No. They count open tickets, and their links add an "Only open tickets" filter so the list matches the count. |
 | Q43 | A phone search puts the number in the page address (§15 asks for URL search params). Is that acceptable for logs? | Accepted for the MVP. The dev server does not print searches; a hosting provider's access logs will contain them. Review before going live (M9). |
+| Q44 | Where is the status page limit applied? A page cannot answer 429. | In `src/proxy.ts`, before the page runs. The limit is `STATUS_PAGE_LIMIT` (default 30 a minute). The host must pass the caller's address in `x-forwarded-for`, or all callers share one count. |
+| Q45 | Can a switched-off tag be replaced? | Yes. "Make a new tag" switches the ticket's tag back on with a new code. Old codes stay dead. |
+| Q46 | Who may see a ticket's tag address? | Anyone with `label.print` or `qr.manage` for the ticket. |
+| Q47 | Can admins add or remove service types and label sizes? | They can edit service types, and add and edit label sizes. No new service type (it would also need a workflow) and no deleting, in the MVP. |
+| Q48 | Can admins edit the business name, logo and contact details on screen? | Not yet: no milestone lists that screen. They are stored in `businesses.branding` and set by the product owner. |
 
 ---
 

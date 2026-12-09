@@ -1,4 +1,4 @@
-import { eq, sql } from 'drizzle-orm';
+import { and, eq, isNull, sql } from 'drizzle-orm';
 import {
   businesses,
   labelPresets,
@@ -11,13 +11,16 @@ import {
 import { withSystem } from '@/server/db/system';
 import { withActor, type Tx } from '@/server/db/with-actor';
 import { NotFoundError } from '@/server/lib/errors';
-import type { ActorContext } from '@/server/services/permissions';
+import * as audit from '@/server/services/audit';
+import { assertCan, type ActorContext } from '@/server/services/permissions';
 import { formatTicketNumber } from '@/shared/domain/ticket-number';
 import type { PermissionKey, Scope } from '@/shared/permissions/keys';
 import {
+  BrandingSchema,
   BusinessSettingsSchema,
   FeatureFlagsSchema,
   ProvisionBusinessSchema,
+  ServiceTypeSchema,
   type ProvisionBusinessInput,
 } from '@/shared/schemas/tenancy';
 import { DEFAULT_LABEL_PRESETS, DEFAULT_SERVICE_TYPES } from './defaults/labels';
@@ -139,4 +142,76 @@ export async function nextTicketNumber(
   const [row] = [...(await tx.execute(sql`select app.next_ticket_seq() as seq`))];
   const seq = Number(row?.seq);
   return { seq, ticketNumber: formatTicketNumber(prefix, seq) };
+}
+
+export interface Branding {
+  name: string;
+  logoUrl: string | null;
+  color: string;
+  phone: string | null;
+  email: string | null;
+  address: string | null;
+  website: string | null;
+}
+
+/**
+ * The only source of a business's name, logo, colour and contact details. Privileged, because the
+ * customer status page has no signed-in user. Holds nothing private.
+ */
+export async function getBranding(businessId: string): Promise<Branding> {
+  const [row] = await withSystem((tx) =>
+    tx
+      .select({ name: businesses.name, branding: businesses.branding })
+      .from(businesses)
+      .where(eq(businesses.id, businessId)),
+  );
+  if (!row) throw new NotFoundError();
+  const { displayName, logoUrl, colors, contact } = BrandingSchema.parse(row.branding);
+  return {
+    name: displayName ?? row.name,
+    logoUrl: logoUrl ?? null,
+    color: colors.primary,
+    phone: contact.phone ?? null,
+    email: contact.email ?? null,
+    address: contact.address ?? null,
+    website: contact.website ?? null,
+  };
+}
+
+export interface ServiceTypeSettings {
+  id: string;
+  name: string;
+  itemIdentifierLabel: string;
+  labelPresetId: string;
+}
+
+export async function listServiceTypeSettings(actor: ActorContext): Promise<ServiceTypeSettings[]> {
+  assertCan(actor, 'service_type.manage');
+  return withActor(actor, (tx) =>
+    tx
+      .select({
+        id: serviceTypes.id,
+        name: serviceTypes.name,
+        itemIdentifierLabel: serviceTypes.itemIdentifierLabel,
+        labelPresetId: serviceTypes.labelPresetId,
+      })
+      .from(serviceTypes)
+      .where(and(eq(serviceTypes.businessId, actor.businessId), isNull(serviceTypes.deletedAt)))
+      .orderBy(serviceTypes.key),
+  );
+}
+
+export async function updateServiceType(actor: ActorContext, raw: unknown): Promise<void> {
+  const { id, ...values } = ServiceTypeSchema.parse(raw);
+  assertCan(actor, 'service_type.manage');
+  await withActor(actor, async (tx) => {
+    const where = and(eq(serviceTypes.id, id), eq(serviceTypes.businessId, actor.businessId));
+    const [before] = await tx
+      .select({ name: serviceTypes.name, itemIdentifierLabel: serviceTypes.itemIdentifierLabel })
+      .from(serviceTypes)
+      .where(where);
+    if (!before) throw new NotFoundError();
+    await tx.update(serviceTypes).set(values).where(where);
+    await audit.record(tx, actor, 'service_type.update', 'service_type', id, before, values);
+  });
 }

@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { STRINGS } from '@/shared/strings/en';
 
-const ICONS = { home: Home, tickets: Ticket, new: PlusCircle, customers: Users, users: UserCog };
+const ICONS = { home: Home, tickets: Ticket, new: PlusCircle, customers: Users, admin: UserCog };
 
 export interface NavLink {
   href: string;

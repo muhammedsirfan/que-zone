@@ -6,6 +6,10 @@ const nextConfig: NextConfig = {
   // The dev server would otherwise print server action arguments and ticket searches, which can hold
   // phone numbers.
   logging: { serverFunctions: false, incomingRequests: { ignore: [/[?&]q=/] } },
+  // The tag in a status page address is what grants access, so it must not leak to other sites.
+  headers: async () => [
+    { source: '/t/:token*', headers: [{ key: 'Referrer-Policy', value: 'no-referrer' }] },
+  ],
 };
 
 export default nextConfig;

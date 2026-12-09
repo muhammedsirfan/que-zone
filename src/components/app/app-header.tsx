@@ -2,6 +2,7 @@ import { LogOut } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { can, scopeOf, type PermissionSubject } from '@/shared/permissions/can';
 import { STRINGS } from '@/shared/strings/en';
+import { adminPages } from './admin-pages';
 import { MainNav, type NavLink } from './main-nav';
 
 /** Navigation is built from permissions only. scopeOf (not can) so that "assigned" users see list pages. */
@@ -34,7 +35,7 @@ export function AppHeader({
       label: STRINGS.nav.customers,
       show: scopeOf(subject, 'customer.read') === 'all',
     },
-    { href: '/admin/users', icon: 'users', label: STRINGS.nav.users, show: can(subject, 'user.manage') },
+    { href: '/admin', icon: 'admin', label: STRINGS.nav.admin, show: adminPages(subject).length > 0 },
   ];
   const links = all.filter((link) => link.show).map(({ show: _show, ...link }) => link);
 
