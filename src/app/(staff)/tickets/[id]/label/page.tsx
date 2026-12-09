@@ -79,8 +79,7 @@ export default async function LabelPage({ params, searchParams }: PageProps<'/ti
             </form>
             <a
               href={`/tickets/${id}/label/pdf?copies=${copies}`}
-              target="_blank"
-              rel="noopener"
+              download
               className={buttonVariants({ className: 'h-11 gap-2' })}
             >
               <FileDown aria-hidden className="size-4" />

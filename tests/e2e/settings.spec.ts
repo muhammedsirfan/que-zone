@@ -16,7 +16,7 @@ test('what an admin enters is what a customer sees', async ({ page }) => {
   const businessId = await makeBusiness();
   const admin = await makeUser(businessId, 'admin');
   const ticket = await makeTicket(businessId);
-  const path = new URL((await getTagUrl(admin.actor, ticket.id))!).pathname;
+  const path = new URL((await getTagUrl(admin.actor, ticket.id))!).pathname.replace('/s/', '/t/'); // the customer page (PLAN Q77)
 
   await signIn(page, admin);
   await page.getByRole('link', { name: STRINGS.nav.admin }).click();

@@ -48,7 +48,7 @@ async function collectViolations(page: Page): Promise<string[]> {
 
 test('the pages work under the content security policy', async ({ page }) => {
   const violations = await collectViolations(page);
-  const path = new URL((await getTagUrl(admin.actor, ticketId))!).pathname;
+  const path = new URL((await getTagUrl(admin.actor, ticketId))!).pathname.replace('/s/', '/t/'); // the customer page (PLAN Q77)
   await page.goto(path);
   await page.goto('/no-such-page');
   await signIn(page, admin);

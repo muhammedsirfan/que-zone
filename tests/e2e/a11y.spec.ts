@@ -17,7 +17,7 @@ test.beforeAll(async () => {
   const businessId = await makeBusiness();
   admin = await makeUser(businessId, 'admin');
   ticketId = (await makeTicket(businessId)).id;
-  tagPath = new URL((await getTagUrl(admin.actor, ticketId))!).pathname;
+  tagPath = new URL((await getTagUrl(admin.actor, ticketId))!).pathname.replace('/s/', '/t/'); // the customer page (PLAN Q77)
 });
 
 test.afterAll(async () => {

@@ -63,8 +63,7 @@ export function TagPanel({
           </Link>
           <a
             href={`/tickets/${ticketId}/label/pdf`}
-            target="_blank"
-            rel="noopener"
+            download
             className={buttonVariants({ variant: 'outline', className: 'h-11 gap-2' })}
           >
             <FileDown aria-hidden className="size-4" />

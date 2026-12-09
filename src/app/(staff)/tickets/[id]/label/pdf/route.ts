@@ -18,7 +18,7 @@ export async function GET(request: NextRequest, context: RouteContext<'/tickets/
     return new Response(bytes as Uint8Array<ArrayBuffer>, {
       headers: {
         'Content-Type': 'application/pdf',
-        'Content-Disposition': `inline; filename="${fileName.replace(/[^\w.-]/g, '_')}"`,
+        'Content-Disposition': `attachment; filename="${fileName.replace(/[^\w.-]/g, '_')}"`,
         'Cache-Control': 'private, no-store',
       },
     });

@@ -51,6 +51,9 @@ export function LogoUpload({ logoUrl, uploaded }: { logoUrl: string | null; uplo
             ref={input}
             id="logo-file"
             type="file"
+            aria-label={text.logo}
+            // The button below is the control people use; this input only opens the file picker.
+            tabIndex={-1}
             accept="image/png,image/jpeg"
             className="sr-only"
             onChange={(event) => upload(event.target.files?.[0])}
