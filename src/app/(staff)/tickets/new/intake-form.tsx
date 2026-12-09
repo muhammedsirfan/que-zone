@@ -6,11 +6,13 @@ import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { useForm, useWatch } from 'react-hook-form';
 import { CheckboxRow, describedBy, ErrorText, FormRow, NativeSelect } from '@/components/app/form';
+import { CustomFieldInputs } from '@/components/app/custom-fields';
 import { Step } from '@/components/app/step';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { PREFERRED_LANGUAGES, TICKET_PRIORITIES } from '@/shared/domain/enums';
+import { buildValuesSchema, type FieldDefinition } from '@/shared/schemas/fields';
 import { IntakeSchema, type IntakeData, type IntakeInput } from '@/shared/schemas/tickets';
 import { useStrings } from '@/components/app/vocabulary';
 import { uploadPhotos } from '../upload-photos';
@@ -24,10 +26,13 @@ interface Found {
 
 export function IntakeForm({
   serviceTypes,
+  fields,
   technicians,
   photo,
 }: {
   serviceTypes: { id: string; name: string; itemIdentifierLabel: string }[];
+  /** The custom fields to ask for, per service type id. */
+  fields: Record<string, FieldDefinition[]>;
   technicians: { userId: string; displayName: string }[];
   photo: { maxLongEdgePx: number } | null;
 }) {
@@ -54,6 +59,8 @@ export function IntakeForm({
   const errors = formState.errors;
   const serviceTypeId = useWatch({ control: form.control, name: 'serviceTypeId' });
   const identifierLabel = serviceTypes.find((t) => t.id === serviceTypeId)?.itemIdentifierLabel;
+  const definitions = fields[serviceTypeId] ?? [];
+  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const busy = formState.isSubmitting || status !== 'idle';
 
   async function find() {
@@ -76,7 +83,16 @@ export function IntakeForm({
 
   const submit = handleSubmit(async (data) => {
     setError(undefined);
-    const result = await createTicketAction(data);
+    // Values typed for another service type are left out: only this type's fields are sent.
+    const typed = (data.customFields ?? {}) as Record<string, unknown>;
+    const given = Object.fromEntries(definitions.map((d) => [d.key, typed[d.key]]));
+    const checked = buildValuesSchema(definitions).safeParse(given);
+    if (!checked.success) {
+      setFieldErrors(Object.fromEntries(checked.error.issues.map((i) => [String(i.path[0]), i.message])));
+      return;
+    }
+    setFieldErrors({});
+    const result = await createTicketAction({ ...data, customFields: checked.data });
     if (!result.ok) return setError(result.error.message);
     let failed: string | undefined;
     if (photo && files.length > 0) {
@@ -215,6 +231,7 @@ export function IntakeForm({
             <Input id="itemModel" className="h-11" {...register('itemModel')} />
           </FormRow>
         </div>
+        <CustomFieldInputs definitions={definitions} register={register} errors={fieldErrors} />
         {identifierLabel ? (
           <FormRow id="itemIdentifier" label={identifierLabel}>
             <Input id="itemIdentifier" className="h-11" {...register('itemIdentifier')} />

@@ -47,6 +47,10 @@ export const FieldUpdateSchema = z.object({
   isPublic: z.boolean().default(false),
 });
 
+/** A stored value as text for a screen: yes/no for booleans. */
+export const formatFieldValue = (value: FieldValue): string =>
+  typeof value === 'boolean' ? (value ? STRINGS.common.yes : STRINGS.common.no) : String(value);
+
 /** A key made from the label: lower snake case, unique among `taken`. */
 export function fieldKeyFromLabel(text: string, taken: ReadonlySet<string>): string {
   const base =

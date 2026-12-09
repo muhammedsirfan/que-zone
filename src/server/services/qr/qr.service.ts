@@ -10,6 +10,7 @@ import { assertCanOnTicket, can, type ActorContext, type Resource } from '@/serv
 import { getBranding, type Branding } from '@/server/services/tenancy';
 import { BusinessSettingsSchema, FeatureFlagsSchema } from '@/shared/schemas/tenancy';
 import { fill, type Vocabulary } from '@/shared/domain/vocabulary';
+import { formatFieldValue } from '@/shared/schemas/fields';
 import { STRINGS } from '@/shared/strings/en';
 import { decodeToken, encodeToken } from './token';
 
@@ -145,7 +146,7 @@ async function publicFields(
       const value = values[d.key]!;
       return {
         label: d.label,
-        value: typeof value === 'boolean' ? (value ? STRINGS.common.yes : STRINGS.common.no) : String(value),
+        value: formatFieldValue(value),
       };
     });
 }

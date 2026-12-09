@@ -17,6 +17,7 @@ import { getTicket, getTimeline } from '@/server/services/tickets';
 import { listTechnicians } from '@/server/services/users';
 import { getAvailableTransitions, listStages } from '@/server/services/workflow';
 import { formatDate, formatDateTime } from '@/shared/domain/dates';
+import { formatFieldValue } from '@/shared/schemas/fields';
 import { formatPhone } from '@/shared/domain/phone';
 import { can, scopeOf } from '@/shared/permissions/can';
 import { fmt } from '@/shared/strings/en';
@@ -190,6 +191,9 @@ export default async function TicketPage({ params, searchParams }: PageProps<'/t
                 value={ticket.expectedDate ? formatDate(ticket.expectedDate) : null}
               />
               <Detail label={STRINGS.tickets.condition} value={ticket.itemConditionNotes} />
+              {ticket.customFields.map((field) => (
+                <Detail key={field.key} label={field.label} value={formatFieldValue(field.value)} />
+              ))}
             </dl>
           </Panel>
 
