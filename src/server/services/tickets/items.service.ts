@@ -83,17 +83,20 @@ export async function insertItems(tx: Tx, actor: ActorContext, ticketId: string,
 }
 
 /**
- * The deprecated `tickets.item_*` columns copy the first live item, so lists, labels and search keep
- * working. Returns the new ticket version.
+ * The deprecated `tickets.item_*` columns copy the first live item, and `problem_description` the first
+ * live item with a problem (PLAN Q72), so lists, labels and search keep working. A change that leaves no
+ * item with a problem is refused (the transaction rolls back). Bumps the ticket version.
  */
 async function syncMirror(tx: Tx, actor: ActorContext, ticketId: string, version: number) {
-  const [first] = await tx
+  const items = await tx
     .select(itemColumns)
     .from(ticketItems)
     .where(live(actor, ticketId))
-    .orderBy(asc(ticketItems.position))
-    .limit(1);
+    .orderBy(asc(ticketItems.position));
+  const first = items[0];
   if (!first) throw new WorkflowError('QZ_ITEM_LAST', undefined, STRINGS.errors.QZ_ITEM_LAST);
+  const problem = items.find((item) => item.problem)?.problem;
+  if (!problem) throw new ValidationError(undefined, 'QZ_ITEM_PROBLEM', STRINGS.errors.QZ_ITEM_PROBLEM);
   await tx
     .update(tickets)
     .set({
@@ -102,8 +105,7 @@ async function syncMirror(tx: Tx, actor: ActorContext, ticketId: string, version
       itemModel: first.model,
       itemIdentifier: first.identifier,
       itemConditionNotes: first.conditionNotes,
-      // The column is required; a later item may have no problem of its own (PLAN Q72).
-      ...(first.problem ? { problemDescription: first.problem } : {}),
+      problemDescription: problem,
       version: version + 1,
     })
     .where(eq(tickets.id, ticketId));

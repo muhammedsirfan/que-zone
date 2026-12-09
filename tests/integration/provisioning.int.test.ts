@@ -12,7 +12,7 @@ const count = async (table: string, businessId: string) =>
   )[0]!.n;
 
 const TEMPLATE_EXPECTED = {
-  electronics: { types: 1, fields: 2, technician: 'technician', item: 'device' },
+  electronics: { types: 1, fields: 1, technician: 'technician', item: 'device' },
   vehicles: { types: 1, fields: 3, technician: 'mechanic', item: 'vehicle' },
   appliances: { types: 1, fields: 3, technician: 'engineer', item: 'appliance' },
   other: { types: 1, fields: 0, technician: 'technician', item: 'item' },

@@ -40,8 +40,10 @@ function ItemEditor({
   identifierLabel,
   onSave,
   onCancel,
+  problemRequired,
 }: {
   idPrefix: string;
+  problemRequired: boolean;
   initial: ItemInput;
   identifierLabel: string;
   onSave: (item: ItemData) => Promise<string | undefined>;
@@ -67,7 +69,7 @@ function ItemEditor({
             errors={{ itemType: errors.itemType?.message, problem: errors.problem?.message }}
             identifierLabel={identifierLabel}
             accessories={{ value: chips.value ?? [], onChange: chips.onChange }}
-            problemRequired={false}
+            problemRequired={problemRequired}
           />
         )}
       />
@@ -224,6 +226,7 @@ export function ItemsPanel({
                 <ItemEditor
                   idPrefix={`edit-${index}`}
                   initial={toInput(item)}
+                  problemRequired={index === 0}
                   identifierLabel={identifierLabel}
                   onCancel={() => setEditing(null)}
                   onSave={(data) =>
@@ -247,6 +250,7 @@ export function ItemsPanel({
           <ItemEditor
             idPrefix="new-item"
             initial={{ itemType: '', accessories: [] }}
+            problemRequired={false}
             identifierLabel={identifierLabel}
             onCancel={() => setEditing(null)}
             onSave={(data) => save(addItemAction({ ticketId, expectedVersion: version, item: data }))}

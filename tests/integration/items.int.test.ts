@@ -113,9 +113,9 @@ describe('ticket items', () => {
     const { id: second } = await addItem(reception.actor, {
       ticketId: id,
       expectedVersion: ticket.version,
-      item: { itemType: 'Charger' },
+      item: { itemType: 'Charger', problem: 'Cable frayed' },
     });
-    // Removing the first item makes the second the mirror; its missing problem keeps the old text.
+    // Removing the first item makes the second the mirror, problem included.
     await removeItem(reception.actor, {
       ticketId: id,
       expectedVersion: await version(id),
@@ -124,7 +124,7 @@ describe('ticket items', () => {
     ticket = await getTicket(reception.actor, id);
     expect(ticket.items.map((i) => i.id)).toEqual([second]);
     expect(ticket.itemType).toBe('Charger');
-    expect(ticket.problemDescription).toBe('Fan noise');
+    expect(ticket.problemDescription).toBe('Cable frayed');
 
     const audit = await rawSql<{ action: string }>(
       sql`select action from audit_log where entity_id = ${id} and action like 'ticket.item_%' order by occurred_at`,
@@ -147,6 +147,19 @@ describe('ticket items', () => {
     await expect(
       removeItem(reception.actor, { ticketId: id, expectedVersion: v, itemId: only!.id }),
     ).rejects.toMatchObject({ code: 'QZ_ITEM_LAST' });
+    // No item may be left without a problem: the only problem cannot be cleared.
+    await expect(
+      updateItem(reception.actor, { ticketId: id, expectedVersion: v, itemId: only!.id, item }),
+    ).rejects.toMatchObject({ code: 'QZ_ITEM_PROBLEM' });
+    const { id: extra } = await addItem(reception.actor, {
+      ticketId: id,
+      expectedVersion: v,
+      item: { itemType: 'Bag' },
+    });
+    await expect(
+      removeItem(reception.actor, { ticketId: id, expectedVersion: v + 1, itemId: only!.id }),
+    ).rejects.toMatchObject({ code: 'QZ_ITEM_PROBLEM' });
+    expect(extra).toBeTruthy();
     await withSystem((tx) =>
       tx.execute(sql`update tickets set assigned_technician_id = ${technician.userId} where id = ${id}`),
     );
