@@ -4,6 +4,7 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { Panel } from '@/components/app/panel';
 import { StageTrack } from '@/components/app/stage-track';
+import { stageTone } from '@/components/app/stage-tone';
 import { TicketTag } from '@/components/app/ticket-tag';
 import { Badge } from '@/components/ui/badge';
 import { requireSession } from '@/server/auth/actor';
@@ -95,7 +96,7 @@ export default async function TicketPage({ params, searchParams }: PageProps<'/t
           <h1>
             <TicketTag number={ticket.ticketNumber} large />
           </h1>
-          <Badge className="bg-primary/10 text-primary">{ticket.stageName}</Badge>
+          <Badge className={stageTone(ticket.stageKey).pill}>{ticket.stageName}</Badge>
           {ticket.priority === 'normal' ? null : (
             <Badge variant="outline">{STRINGS.priority[ticket.priority]}</Badge>
           )}

@@ -29,7 +29,7 @@ describe('provisionBusiness with a template', () => {
         transitions: await count('workflow_transitions', businessId),
         presets: await count('label_presets', businessId),
         fields: await count('custom_field_definitions', businessId),
-      }).toEqual({ types: expected.types, stages: 8, transitions: 16, presets: 2, fields: expected.fields });
+      }).toEqual({ types: expected.types, stages: 8, transitions: 16, presets: 1, fields: expected.fields });
       const admin = await makeUser(businessId, 'admin');
       const { settings } = await getBusiness(admin.actor);
       expect(settings.vocabulary.technician.one).toBe(expected.technician);

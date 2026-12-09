@@ -5,6 +5,7 @@ import type { TicketSummary } from '@/server/services/tickets';
 import type { Stage } from '@/server/services/workflow';
 import { formatDate } from '@/shared/domain/dates';
 import { getStrings } from '@/server/auth/words';
+import { stageTone } from './stage-tone';
 import { StageBar } from './stage-track';
 import { TicketTag } from './ticket-tag';
 
@@ -56,7 +57,18 @@ export async function TicketList({
                     </Badge>
                   ) : null}
                   {ticket.priority === 'normal' ? null : (
-                    <Badge variant="outline">{STRINGS.priority[ticket.priority]}</Badge>
+                    <Badge
+                      variant="outline"
+                      className={
+                        ticket.priority === 'urgent'
+                          ? 'border-red-200 bg-red-50 text-red-700'
+                          : ticket.priority === 'high'
+                            ? 'border-amber-200 bg-amber-50 text-amber-800'
+                            : ''
+                      }
+                    >
+                      {STRINGS.priority[ticket.priority]}
+                    </Badge>
                   )}
                 </span>
                 <span className="col-span-2 min-w-0 @2xl:col-span-1">
@@ -66,7 +78,9 @@ export async function TicketList({
                   <span className="block truncate text-sm text-muted-foreground">{ticket.customerName}</span>
                 </span>
                 <span className="col-start-2 row-start-1 flex w-24 flex-col gap-1 self-center @2xl:col-start-auto @2xl:row-start-auto @2xl:w-auto">
-                  <span className="w-fit rounded-full bg-primary/10 px-2.5 py-0.5 text-xs font-medium text-primary">
+                  <span
+                    className={`w-fit rounded-full px-2.5 py-0.5 text-xs font-medium ${stageTone(ticket.stageKey).pill}`}
+                  >
                     {ticket.stageName}
                   </span>
                   {onTrack ? (

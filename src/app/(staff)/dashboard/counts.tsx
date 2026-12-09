@@ -2,6 +2,7 @@ import { cn } from 'cn';
 import { AlertTriangle, Inbox, PauseCircle, UserCheck, type LucideIcon } from 'lucide-react';
 import Link from 'next/link';
 import type { DashboardCounts } from '@/server/services/search';
+import { stageTone } from '@/components/app/stage-tone';
 import { getStrings } from '@/server/auth/words';
 
 /** Every number opens the list of exactly the tickets it counted, which is why each link says "open". */
@@ -9,10 +10,10 @@ const list = (query: string) => `/tickets?${query}&open=1`;
 
 type Tone = 'brand' | 'warning' | 'danger' | 'neutral';
 const TONES: Record<Tone, string> = {
-  brand: 'bg-primary/10 text-primary',
-  warning: 'bg-warning-surface text-warning',
-  danger: 'bg-destructive/10 text-destructive',
-  neutral: 'bg-muted text-muted-foreground',
+  brand: 'bg-gradient-to-br from-primary to-primary/70 text-primary-foreground shadow-sm',
+  warning: 'bg-gradient-to-br from-amber-500 to-orange-500 text-white shadow-sm',
+  danger: 'bg-gradient-to-br from-red-500 to-rose-600 text-white shadow-sm',
+  neutral: 'bg-gradient-to-br from-slate-500 to-slate-700 text-white shadow-sm',
 };
 
 export async function Totals({ counts, userId }: { counts: DashboardCounts; userId: string }) {
@@ -48,7 +49,7 @@ export async function Totals({ counts, userId }: { counts: DashboardCounts; user
         <li key={total.href}>
           <Link
             href={total.href}
-            className="flex h-full min-h-28 flex-col justify-between gap-3 rounded-xl border bg-card p-4 shadow-sm transition-shadow hover:shadow-md"
+            className="flex h-full min-h-28 flex-col justify-between gap-3 rounded-xl border bg-card p-4 shadow-sm transition-all hover:-translate-y-0.5 hover:shadow-md"
           >
             <span className="flex items-center justify-between gap-2">
               <span className="text-sm font-medium text-muted-foreground">{total.label}</span>
@@ -81,7 +82,7 @@ export async function ByStep({ stages }: { stages: DashboardCounts['stages'] }) 
               <span className="truncate">{stage.name}</span>
               <span aria-hidden className="h-2.5 overflow-hidden rounded-full bg-muted">
                 <span
-                  className="block h-full rounded-full bg-primary"
+                  className={cn('block h-full rounded-full', stageTone(stage.key).bar)}
                   style={{ width: `${(stage.count / most) * 100}%` }}
                 />
               </span>

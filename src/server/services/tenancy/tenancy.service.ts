@@ -66,18 +66,21 @@ async function copyRoles(tx: Tx, businessId: string) {
 }
 
 async function copyServiceTypes(tx: Tx, businessId: string, template?: TemplateKey) {
+  const types = template ? TEMPLATES[template].serviceTypes : DEFAULT_SERVICE_TYPES;
+  // Only the label sizes this kind of business uses: a laptop shop gets no vehicle-sized label.
+  // The admin can add other sizes later. The first one is the default.
+  const used = new Set<string>(types.map((t) => t.presetRef));
   const presetIds = new Map<string, string>();
-  for (const { ref, fields, ...preset } of DEFAULT_LABEL_PRESETS) {
+  for (const { ref, fields, ...preset } of DEFAULT_LABEL_PRESETS.filter((p) => used.has(p.ref))) {
     const row = one(
       await tx
         .insert(labelPresets)
-        .values({ ...preset, fields: [...fields], businessId })
+        .values({ ...preset, isDefault: presetIds.size === 0, fields: [...fields], businessId })
         .returning({ id: labelPresets.id }),
     );
     presetIds.set(ref, row.id);
   }
 
-  const types = template ? TEMPLATES[template].serviceTypes : DEFAULT_SERVICE_TYPES;
   for (const { presetRef, fields, ...type } of types.map((t) => ({ fields: [], ...t }))) {
     const serviceType = one(
       await tx

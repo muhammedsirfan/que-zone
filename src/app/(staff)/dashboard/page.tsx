@@ -1,7 +1,6 @@
 import { Plus } from 'lucide-react';
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { PageTitle } from '@/components/app/panel';
 import { TicketList } from '@/components/app/ticket-list';
 import { buttonVariants } from '@/components/ui/button';
 import { requireSession } from '@/server/auth/actor';
@@ -10,6 +9,7 @@ import { listTickets, type TicketSummary } from '@/server/services/tickets';
 import { listStages } from '@/server/services/workflow';
 import { can, scopeOf } from '@/shared/permissions/can';
 import { getStrings } from '@/server/auth/words';
+import { fmt } from '@/shared/strings/en';
 import { ByStep, Totals } from './counts';
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -23,7 +23,7 @@ const LATEST = 4;
 export default async function DashboardPage() {
   const STRINGS = await getStrings();
   const text = STRINGS.dashboard;
-  const { actor } = await requireSession();
+  const { actor, member } = await requireSession();
   const reads = !!scopeOf(actor, 'ticket.read');
   const counts = reads && scopeOf(actor, 'dashboard.view') ? await dashboardCounts(actor) : null;
 
@@ -50,15 +50,35 @@ export default async function DashboardPage() {
 
   return (
     <>
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <PageTitle>{text.title}</PageTitle>
+      <h1 className="sr-only">{text.title}</h1>
+      <section className="mb-6 flex flex-wrap items-center justify-between gap-4 rounded-2xl bg-gradient-to-br from-primary via-primary to-slate-900 p-5 text-primary-foreground shadow-md sm:p-7">
+        <div className="min-w-0">
+          <p className="text-2xl font-semibold tracking-tight sm:text-3xl">
+            {fmt(text.welcome, { name: member.displayName.split(' ')[0] ?? member.displayName })}
+          </p>
+          {counts ? (
+            <p className="mt-1 text-sm text-primary-foreground/80">
+              {fmt(text.summary, {
+                open: String(counts.stages.reduce((sum, stage) => sum + stage.count, 0)),
+                overdue: String(counts.overdue),
+                hold: String(counts.onHold),
+              })}
+            </p>
+          ) : null}
+        </div>
         {can(actor, 'ticket.create') ? (
-          <Link href="/tickets/new" className={buttonVariants({ className: 'h-11 gap-2 px-4' })}>
+          <Link
+            href="/tickets/new"
+            className={buttonVariants({
+              variant: 'secondary',
+              className: 'h-11 gap-2 bg-white px-5 text-slate-900 shadow-sm hover:bg-white/90',
+            })}
+          >
             <Plus aria-hidden className="size-4" />
             {STRINGS.nav.newTicket}
           </Link>
         ) : null}
-      </div>
+      </section>
 
       <div className="flex flex-col gap-6">
         {counts && actor.userId ? <Totals counts={counts} userId={actor.userId} /> : null}

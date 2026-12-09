@@ -25,7 +25,7 @@ export function MainNav({ links }: { links: NavLink[] }) {
   return (
     <nav
       aria-label={STRINGS.nav.label}
-      className="fixed inset-x-0 bottom-0 z-20 border-t bg-card pb-[env(safe-area-inset-bottom)] lg:static lg:border-t-0 lg:pb-0"
+      className="fixed inset-x-0 bottom-0 z-20 border-t bg-card pb-[env(safe-area-inset-bottom)] lg:static lg:border-t-0 lg:bg-transparent lg:pb-0"
     >
       <ul className="mx-auto flex w-full max-w-2xl lg:flex-col lg:gap-1">
         {links.map((link) => {
@@ -35,7 +35,7 @@ export function MainNav({ links }: { links: NavLink[] }) {
               <Link
                 href={link.href}
                 aria-current={link.href === active ? 'page' : undefined}
-                className="flex min-h-14 flex-col items-center justify-center gap-1 text-xs text-muted-foreground transition-colors aria-[current=page]:font-semibold aria-[current=page]:text-primary lg:aria-[current=page]:font-semibold lg:min-h-11 lg:flex-row lg:justify-start lg:gap-3 lg:rounded-lg lg:px-3 lg:text-sm lg:font-medium lg:hover:bg-muted lg:aria-[current=page]:bg-primary/10"
+                className="flex min-h-14 flex-col items-center justify-center gap-1 text-xs text-muted-foreground transition-colors aria-[current=page]:font-semibold aria-[current=page]:text-primary lg:min-h-11 lg:flex-row lg:justify-start lg:gap-3 lg:rounded-lg lg:px-3 lg:text-sm lg:font-medium lg:text-slate-300 lg:hover:bg-white/10 lg:hover:text-white lg:aria-[current=page]:bg-primary lg:aria-[current=page]:text-primary-foreground"
               >
                 <Icon aria-hidden className="size-5 lg:size-4" />
                 {link.label}
