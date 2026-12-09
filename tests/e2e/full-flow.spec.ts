@@ -33,6 +33,7 @@ test('one ticket goes from intake to collection', async ({ page }) => {
   await page.getByLabel(STRINGS.intake.phoneLookup).fill('050 111 2233');
   await page.getByRole('button', { name: STRINGS.intake.find }).click();
   await page.getByLabel(STRINGS.customers.fullName).fill('Omar Haddad');
+  await page.getByLabel('Laptop & electronics repair').check();
   await page.getByLabel(STRINGS.tickets.itemType).fill('Laptop');
   await page.getByLabel(STRINGS.tickets.problem).fill('Does not charge');
   await click(page, STRINGS.intake.submit);
@@ -42,7 +43,6 @@ test('one ticket goes from intake to collection', async ({ page }) => {
   await signIn(page, manager);
   await page.goto(url);
   await page.getByLabel(STRINGS.nextStep.technician).selectOption(technician.userId);
-  await click(page, STRINGS.nextStep.assign);
   await click(page, 'Start inspection');
   await expect(page.getByText('Moved to Inspection')).toBeVisible();
 

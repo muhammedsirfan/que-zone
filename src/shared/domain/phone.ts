@@ -6,3 +6,8 @@ export function toE164(input: string, defaultCountry: string): string | null {
   const phone = parsePhoneNumberFromString(text, defaultCountry as CountryCode);
   return phone?.isValid() ? phone.number : null;
 }
+
+/** A stored number spaced for reading ("+971 50 765 4321"). Links keep using the stored form. */
+export function formatPhone(stored: string): string {
+  return parsePhoneNumberFromString(stored)?.formatInternational() ?? stored;
+}

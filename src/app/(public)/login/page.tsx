@@ -11,7 +11,7 @@ export default async function LoginPage({ searchParams }: PageProps<'/login'>) {
   return (
     <main className="mx-auto flex w-full max-w-sm flex-1 flex-col justify-center gap-6 p-4">
       <div className="flex items-center gap-3">
-        <span className="flex size-12 items-center justify-center rounded-2xl bg-primary text-primary-foreground">
+        <span className="flex size-12 items-center justify-center rounded-xl bg-primary text-primary-foreground">
           <Ticket aria-hidden className="size-7" />
         </span>
         <p>

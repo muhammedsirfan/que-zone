@@ -911,6 +911,9 @@ Build: `app/manifest.ts` (name from STRINGS, theme colour, icons 192/512/maskabl
 Tests: e2e `pwa.spec.ts` (manifest served and valid; SW registers in a production build; offline navigation shows the offline page); `a11y.spec.ts`; `headers.spec.ts`. A full run of every acceptance test.
 Acceptance checks: everything green; app installable in Chrome (manual check listed in the summary).
 
+### M10: Staff app redesign and branding (asked for by the user after M9)
+Build: sidebar on computers and tab bar on phones; the business's name, logo and colour in the staff app (§10.3); the missing §10.1 settings; Home with a work list; the ticket list as a table when there is room; a redrawn ticket page with one-tap assignment; a shorter new-ticket form. No new data tables. Done when the earlier browser tests pass (updated only where the screen deliberately changed) and new ones cover the brand colour and the Home list.
+
 ---
 
 ## 16. Open questions (each has a default that is used unless the user says otherwise)
@@ -964,10 +967,14 @@ Acceptance checks: everything green; app installable in Chrome (manual check lis
 | Q45 | Can a switched-off tag be replaced? | Yes. "Make a new tag" switches the ticket's tag back on with a new code. Old codes stay dead. |
 | Q46 | Who may see a ticket's tag address? | Anyone with `label.print` or `qr.manage` for the ticket. |
 | Q47 | Can admins add or remove service types and label sizes? | They can edit service types, and add and edit label sizes. No new service type (it would also need a workflow) and no deleting, in the MVP. |
-| Q48 | What can an admin change on the settings screen? | Name to show, contact details, logo address (https), colour, what the status page shows, whether photos are allowed and how many. Time zone, currency, country and ticket prefix are set when the business is created. |
+| Q48 | What can an admin change on the settings screen? | Everything §10.1 lists (business name, time zone, currency, country, ticket prefix until the first ticket exists) plus branding, contact details, what the status page shows and the photo limits. |
 | Q49 | How strict is the content security policy? | Scripts need a per-request nonce. Inline styles are allowed (label sizes and brand colour use them). Images may come from any https host, for business logos. |
 | Q50 | Lighthouse (§12, target ≥ 80 mobile) | **Not run yet.** A manual check in DEPLOYMENT.md §6. |
 | Q51 | What is the health check (R3)? | `GET /api/health`: answers ok when the app can reach the database; limited per address. |
+| Q52 | Can any brand colour be used? | Only one dark enough for white text (4.5:1). A paler one is refused; an old stored pale colour falls back to the default blue. |
+| Q53 | Which service type is preselected on a new ticket? | The only one, when there is one. With several, none: staff must choose. |
+| Q54 | How far does white-labelling go? | The staff app, labels and status page carry the business name, logo and colour. Own web address, own app icon and branded sign-in are listed on the settings screen as "Not available yet" and are not built. |
+| Q55 | What does Home show under "Needs doing now"? | Open tickets that are overdue, then on hold, then assigned to you, at most 5 of each, each ticket once. |
 
 ---
 

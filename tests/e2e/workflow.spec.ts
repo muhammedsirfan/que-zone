@@ -29,7 +29,6 @@ test('assign, start inspection, hold, release and cancel from the ticket page', 
   await expect(start).toBeDisabled();
   await expect(page.getByText(STRINGS.guards.technician_assigned)).toBeVisible();
   await page.getByLabel(STRINGS.nextStep.technician).selectOption(technician.userId);
-  await page.getByRole('button', { name: STRINGS.nextStep.assign }).click();
   await expect(start).toBeEnabled();
   await start.click();
 

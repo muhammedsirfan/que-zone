@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useTransition } from 'react';
-import { CheckboxRow, describedBy, ErrorText, FormRow } from '@/components/app/form';
+import { CheckboxRow, describedBy, ErrorText, FormRow, NativeSelect } from '@/components/app/form';
 import { Panel } from '@/components/app/panel';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -13,7 +13,13 @@ import { saveSettingsAction } from './actions';
 const text = STRINGS.settings;
 const CHECKS = ['customerStatusPage', 'showItemSummary', 'showExpectedDate', 'photoUpload'] as const;
 
-export function SettingsForm({ settings }: { settings: Settings }) {
+interface Options {
+  timezones: string[];
+  currencies: string[];
+  countries: { code: string; name: string }[];
+}
+
+export function SettingsForm({ settings, options }: { settings: Settings; options: Options }) {
   const [errors, setErrors] = useState<Record<string, string[]>>({});
   const [error, setError] = useState<string>();
   const [saved, setSaved] = useState(false);
@@ -35,15 +41,34 @@ export function SettingsForm({ settings }: { settings: Settings }) {
     });
   }
 
+  const problem = (name: string) => {
+    if (!errors[name]) return undefined;
+    return errors[name].includes('colour_too_pale') ? text.colourTooPale : STRINGS.errors.QZ_VALIDATION;
+  };
+
+  const select = (
+    name: 'timezone' | 'currency' | 'defaultCountry',
+    choices: { code: string; name: string }[],
+  ) => (
+    <FormRow id={name} label={text[name]} error={problem(name)}>
+      <NativeSelect {...describedBy(name, problem(name))} name={name} defaultValue={settings[name]}>
+        {choices.map((choice) => (
+          <option key={choice.code} value={choice.code}>
+            {choice.name}
+          </option>
+        ))}
+      </NativeSelect>
+    </FormRow>
+  );
+
   const field = (
-    name: 'displayName' | 'phone' | 'email' | 'website' | 'logoUrl',
+    name: 'name' | 'displayName' | 'phone' | 'email' | 'website' | 'logoUrl',
     type: 'text' | 'tel' | 'email' | 'url' = 'text',
   ) => {
-    const problem = errors[name] ? STRINGS.errors.QZ_VALIDATION : undefined;
     return (
-      <FormRow id={name} label={text[name]} error={problem}>
+      <FormRow id={name} label={text[name]} error={problem(name)}>
         <Input
-          {...describedBy(name, problem)}
+          {...describedBy(name, problem(name))}
           name={name}
           type={type}
           defaultValue={settings[name]}
@@ -62,6 +87,7 @@ export function SettingsForm({ settings }: { settings: Settings }) {
       <Panel title={text.business}>
         <div className="flex flex-col gap-4">
           <p className="text-sm text-muted-foreground">{text.businessHint}</p>
+          {field('name')}
           {field('displayName')}
           {field('phone', 'tel')}
           {field('email', 'email')}
@@ -69,16 +95,50 @@ export function SettingsForm({ settings }: { settings: Settings }) {
             <Textarea id="address" name="address" maxLength={300} defaultValue={settings.address} />
           </FormRow>
           {field('website', 'url')}
+        </div>
+      </Panel>
+
+      <Panel title={text.look}>
+        <div className="flex flex-col gap-4">
           {field('logoUrl', 'url')}
-          <FormRow id="color" label={text.color}>
+          <FormRow id="color" label={text.color} error={problem('color')}>
             <input
-              id="color"
+              {...describedBy('color', problem('color'))}
               name="color"
               type="color"
               defaultValue={settings.color}
               className="h-11 w-24 rounded-lg border"
             />
           </FormRow>
+          <p className="text-sm text-muted-foreground">{text.colorHint}</p>
+        </div>
+      </Panel>
+
+      <Panel title={text.region}>
+        <div className="flex flex-col gap-4">
+          {select(
+            'timezone',
+            options.timezones.map((zone) => ({ code: zone, name: zone })),
+          )}
+          {select('defaultCountry', options.countries)}
+          {select(
+            'currency',
+            options.currencies.map((code) => ({ code, name: code })),
+          )}
+          <FormRow id="ticketPrefix" label={text.ticketPrefix} error={problem('ticketPrefix')}>
+            <Input
+              {...describedBy('ticketPrefix', problem('ticketPrefix'))}
+              name="ticketPrefix"
+              maxLength={5}
+              // Read-only, not disabled: the value must still be sent with the form.
+              readOnly={settings.prefixLocked}
+              defaultValue={settings.ticketPrefix}
+              className="h-11 w-28 uppercase read-only:bg-muted"
+            />
+          </FormRow>
+          {settings.prefixLocked ? (
+            <p className="text-sm text-muted-foreground">{text.prefixLocked}</p>
+          ) : null}
         </div>
       </Panel>
 
@@ -104,6 +164,17 @@ export function SettingsForm({ settings }: { settings: Settings }) {
             />
           </FormRow>
         </div>
+      </Panel>
+
+      <Panel title={text.ownBrand}>
+        <ul className="divide-y text-sm">
+          {[text.customDomain, text.appIcon, text.brandedSignIn].map((feature) => (
+            <li key={feature} className="flex min-h-11 items-center justify-between gap-3">
+              <span>{feature}</span>
+              <span className="shrink-0 text-muted-foreground">{text.notYet}</span>
+            </li>
+          ))}
+        </ul>
       </Panel>
 
       <ErrorText message={error} />

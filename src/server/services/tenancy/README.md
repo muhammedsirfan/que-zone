@@ -12,4 +12,4 @@
 
 **Tables owned:** `businesses`, `business_counters`; edits `service_types`.
 
-**Events:** none.
+**Events:** `business.updated`.

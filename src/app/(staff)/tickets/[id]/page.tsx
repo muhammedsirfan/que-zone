@@ -4,6 +4,7 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { Panel } from '@/components/app/panel';
 import { StageTrack } from '@/components/app/stage-track';
+import { TicketTag } from '@/components/app/ticket-tag';
 import { Badge } from '@/components/ui/badge';
 import { requireSession } from '@/server/auth/actor';
 import { orNotFound } from '@/server/lib/or-not-found';
@@ -16,6 +17,7 @@ import { getTicket, getTimeline } from '@/server/services/tickets';
 import { listTechnicians } from '@/server/services/users';
 import { getAvailableTransitions, listStages } from '@/server/services/workflow';
 import { formatDate, formatDateTime } from '@/shared/domain/dates';
+import { formatPhone } from '@/shared/domain/phone';
 import { can, scopeOf } from '@/shared/permissions/can';
 import { fmt, STRINGS } from '@/shared/strings/en';
 import { NextStep } from './next-step';
@@ -27,14 +29,18 @@ import { TagPanel } from './tag-panel';
 
 export const metadata: Metadata = { title: STRINGS.tickets.title };
 
-function Detail({ label, value }: { label: string; value: string | null | undefined }) {
+/** A label and its value side by side. Nothing at all when there is no value. */
+function Detail({ label, value }: { label: string; value: React.ReactNode }) {
+  if (!value) return null;
   return (
-    <div>
-      <dt className="text-sm text-muted-foreground">{label}</dt>
-      <dd className="whitespace-pre-wrap">{value || STRINGS.common.none}</dd>
-    </div>
+    <>
+      <dt className="text-muted-foreground">{label}</dt>
+      <dd className="min-w-0 break-words whitespace-pre-wrap">{value}</dd>
+    </>
   );
 }
+
+const DETAILS = 'grid grid-cols-[7rem_minmax(0,1fr)] gap-x-3 gap-y-2 text-sm';
 
 export default async function TicketPage({ params, searchParams }: PageProps<'/tickets/[id]'>) {
   const { actor } = await requireSession();
@@ -80,7 +86,9 @@ export default async function TicketPage({ params, searchParams }: PageProps<'/t
 
       <Panel>
         <div className="flex flex-wrap items-center gap-2">
-          <h1 className="text-2xl font-semibold tracking-tight tabular-nums">{ticket.ticketNumber}</h1>
+          <h1>
+            <TicketTag number={ticket.ticketNumber} large />
+          </h1>
           <Badge variant="secondary">{ticket.stageName}</Badge>
           {ticket.priority === 'normal' ? null : (
             <Badge variant="outline">{STRINGS.priority[ticket.priority]}</Badge>
@@ -89,7 +97,7 @@ export default async function TicketPage({ params, searchParams }: PageProps<'/t
             <Badge variant="outline">{STRINGS.resolution[ticket.resolution]}</Badge>
           ) : null}
         </div>
-        <p className="mt-1 text-lg">
+        <p className="mt-3 text-xl font-semibold">
           {[ticket.itemBrand, ticket.itemModel, ticket.itemType].filter(Boolean).join(' ')}
         </p>
         <p className="mb-4 whitespace-pre-wrap text-muted-foreground">{ticket.problemDescription}</p>
@@ -132,31 +140,29 @@ export default async function TicketPage({ params, searchParams }: PageProps<'/t
 
         <aside className="flex flex-col gap-4 lg:col-start-2 lg:row-span-2 lg:row-start-1">
           <Panel title={STRINGS.tickets.customer}>
-            <dl className="grid gap-3 sm:grid-cols-2 lg:grid-cols-1">
-              <div>
-                <dt className="text-sm text-muted-foreground">{STRINGS.customers.fullName}</dt>
-                <dd>
-                  {scopeOf(actor, 'customer.read') === 'all' && ticket.customerId ? (
+            <dl className={DETAILS}>
+              <Detail
+                label={STRINGS.customers.fullName}
+                value={
+                  scopeOf(actor, 'customer.read') === 'all' && ticket.customerId ? (
                     <Link href={`/customers/${ticket.customerId}`} className="text-primary underline">
                       {ticket.customerName}
                     </Link>
                   ) : (
                     ticket.customerName
-                  )}
-                </dd>
-              </div>
-              <div>
-                <dt className="text-sm text-muted-foreground">{STRINGS.customers.phone}</dt>
-                <dd>
-                  {ticket.customerPhone ? (
+                  )
+                }
+              />
+              <Detail
+                label={STRINGS.customers.phone}
+                value={
+                  ticket.customerPhone ? (
                     <a href={`tel:${ticket.customerPhone}`} className="text-primary underline">
-                      {ticket.customerPhone}
+                      {formatPhone(ticket.customerPhone)}
                     </a>
-                  ) : (
-                    STRINGS.common.none
-                  )}
-                </dd>
-              </div>
+                  ) : null
+                }
+              />
               <Detail label={STRINGS.customers.emailLabel} value={ticket.customerEmail} />
               <Detail
                 label={STRINGS.customers.language}
@@ -166,7 +172,7 @@ export default async function TicketPage({ params, searchParams }: PageProps<'/t
           </Panel>
 
           <Panel title={STRINGS.tickets.details}>
-            <dl className="grid gap-3 sm:grid-cols-2 lg:grid-cols-1">
+            <dl className={DETAILS}>
               <Detail label={STRINGS.tickets.serviceType} value={ticket.serviceTypeName} />
               <Detail label={ticket.itemIdentifierLabel} value={ticket.itemIdentifier} />
               <Detail

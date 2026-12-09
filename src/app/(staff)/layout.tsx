@@ -1,20 +1,28 @@
 import { AppHeader } from '@/components/app/app-header';
 import { requireSession } from '@/server/auth/actor';
-import { getBusiness } from '@/server/services/tenancy';
+import { getBranding } from '@/server/services/tenancy';
 import { signOut } from '../(public)/login/actions';
 
 export default async function StaffLayout({ children }: LayoutProps<'/'>) {
-  const { actor } = await requireSession();
-  const business = await getBusiness(actor);
+  const { actor, member, roleNames } = await requireSession();
+  const brand = await getBranding(actor.businessId);
+  const theme = `:root { --brand-primary: ${brand.color}; }`;
   return (
-    <>
+    <div className="flex flex-1 flex-col lg:flex-row print:block">
+      {/* The business's colour for the whole app, dialogs included. `getBranding` only returns a checked
+          #rrggbb value. */}
+      <style>{theme}</style>
       <AppHeader
         subject={{ userId: actor.userId, permissions: actor.permissions }}
-        businessName={business.name}
+        brand={{ name: brand.name, logoUrl: brand.logoUrl }}
+        userName={member.displayName}
+        roleNames={roleNames}
         signOut={signOut}
       />
       {/* The bottom padding keeps content clear of the phone tab bar. */}
-      <main className="mx-auto w-full max-w-5xl flex-1 p-4 pb-24 sm:pb-8">{children}</main>
-    </>
+      <main className="min-w-0 flex-1 p-4 pb-24 lg:p-8">
+        <div className="mx-auto w-full max-w-6xl">{children}</div>
+      </main>
+    </div>
   );
 }

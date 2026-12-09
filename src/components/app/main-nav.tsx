@@ -13,7 +13,7 @@ export interface NavLink {
   icon: keyof typeof ICONS;
 }
 
-/** A tab bar within thumb reach on phones; a row under the header on larger screens. */
+/** A tab bar within thumb reach on phones and tablets; a column in the sidebar on computers. */
 export function MainNav({ links }: { links: NavLink[] }) {
   const pathname = usePathname();
   // The most specific link wins, so "/tickets/new" does not also light up "Tickets".
@@ -24,19 +24,19 @@ export function MainNav({ links }: { links: NavLink[] }) {
   return (
     <nav
       aria-label={STRINGS.nav.label}
-      className="fixed inset-x-0 bottom-0 z-20 border-t bg-card pb-[env(safe-area-inset-bottom)] sm:static sm:border-t-0 sm:pb-0"
+      className="fixed inset-x-0 bottom-0 z-20 border-t bg-card pb-[env(safe-area-inset-bottom)] lg:static lg:border-t-0 lg:pb-0"
     >
-      <ul className="mx-auto flex w-full max-w-5xl sm:gap-1 sm:px-2">
+      <ul className="mx-auto flex w-full max-w-2xl lg:flex-col lg:gap-1">
         {links.map((link) => {
           const Icon = ICONS[link.icon];
           return (
-            <li key={link.href} className="flex-1 sm:flex-none">
+            <li key={link.href} className="flex-1 lg:flex-none">
               <Link
                 href={link.href}
                 aria-current={link.href === active ? 'page' : undefined}
-                className="flex min-h-14 flex-col items-center justify-center gap-0.5 text-xs text-muted-foreground aria-[current=page]:font-semibold aria-[current=page]:text-primary sm:min-h-11 sm:flex-row sm:gap-2 sm:border-b-2 sm:border-transparent sm:px-3 sm:text-sm sm:aria-[current=page]:border-primary"
+                className="flex min-h-14 flex-col items-center justify-center gap-1 text-xs text-muted-foreground transition-colors aria-[current=page]:font-semibold aria-[current=page]:text-primary lg:min-h-11 lg:flex-row lg:justify-start lg:gap-3 lg:rounded-lg lg:px-3 lg:text-sm lg:hover:bg-muted lg:aria-[current=page]:bg-secondary"
               >
-                <Icon aria-hidden className="size-5 sm:size-4" />
+                <Icon aria-hidden className="size-5 lg:size-4" />
                 {link.label}
               </Link>
             </li>

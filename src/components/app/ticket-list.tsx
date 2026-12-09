@@ -6,8 +6,11 @@ import type { Stage } from '@/server/services/workflow';
 import { formatDate } from '@/shared/domain/dates';
 import { STRINGS } from '@/shared/strings/en';
 import { StageBar } from './stage-track';
+import { TicketTag } from './ticket-tag';
 
-/** Cards rather than a table, so that it reads well on a phone. */
+// One link per ticket: stacked lines when narrow, table columns when there is room.
+const COLUMNS = '@2xl:grid-cols-[8.75rem_minmax(0,1fr)_8rem_8rem_6rem] @2xl:items-center @2xl:gap-3';
+
 export function TicketList({
   tickets,
   stages,
@@ -18,22 +21,33 @@ export function TicketList({
   empty: string;
 }) {
   if (tickets.length === 0) {
-    return <p className="rounded-2xl border border-dashed p-6 text-center text-muted-foreground">{empty}</p>;
+    return <p className="rounded-xl border border-dashed p-6 text-center text-muted-foreground">{empty}</p>;
   }
+  const text = STRINGS.tickets;
   return (
-    <ul className="grid gap-3 md:grid-cols-2">
-      {tickets.map((ticket) => {
-        const steps = stages.filter((s) => s.serviceTypeId === ticket.serviceTypeId && !s.closesOnEnter);
-        const onTrack = steps.some((s) => s.key === ticket.stageKey);
-        return (
-          <li key={ticket.id}>
-            <Link
-              href={`/tickets/${ticket.id}`}
-              className="flex h-full flex-col gap-2 rounded-2xl border bg-card p-4 transition-colors hover:border-primary"
-            >
-              <span className="flex flex-wrap items-center justify-between gap-2">
-                <span className="font-semibold tabular-nums">{ticket.ticketNumber}</span>
-                <span className="flex gap-2">
+    <div className="@container overflow-hidden rounded-xl border bg-card">
+      <div
+        aria-hidden
+        className={`hidden border-b px-4 py-2 text-xs text-muted-foreground @2xl:grid ${COLUMNS}`}
+      >
+        <span>{text.ticket}</span>
+        <span>{text.itemAndCustomer}</span>
+        <span>{text.stepNow}</span>
+        <span>{text.technician}</span>
+        <span>{text.expectedShort}</span>
+      </div>
+      <ul className="divide-y">
+        {tickets.map((ticket) => {
+          const steps = stages.filter((s) => s.serviceTypeId === ticket.serviceTypeId && !s.closesOnEnter);
+          const onTrack = steps.some((s) => s.key === ticket.stageKey);
+          return (
+            <li key={ticket.id}>
+              <Link
+                href={`/tickets/${ticket.id}`}
+                className={`grid grid-cols-[minmax(0,1fr)_auto] gap-x-3 gap-y-1 px-4 py-3 transition-colors hover:bg-muted focus-visible:bg-muted ${COLUMNS}`}
+              >
+                <span className="flex flex-wrap items-center gap-2 @2xl:flex-col @2xl:items-start @2xl:gap-1">
+                  <TicketTag number={ticket.ticketNumber} />
                   {ticket.onHold ? (
                     <Badge className="bg-warning-surface text-warning">
                       <PauseCircle aria-hidden />
@@ -44,25 +58,29 @@ export function TicketList({
                     <Badge variant="outline">{STRINGS.priority[ticket.priority]}</Badge>
                   )}
                 </span>
-              </span>
-              <span className="text-base">
-                {[ticket.itemBrand, ticket.itemModel, ticket.itemType].filter(Boolean).join(' ')}
-              </span>
-              <span className="flex flex-wrap justify-between gap-x-3 text-sm text-muted-foreground">
-                <span>{ticket.customerName}</span>
-                <span>{ticket.technicianName ?? STRINGS.tickets.unassigned}</span>
-                {ticket.expectedDate ? <span>{formatDate(ticket.expectedDate)}</span> : null}
-              </span>
-              <span className="mt-auto flex flex-col gap-1">
-                {onTrack ? (
-                  <StageBar steps={steps} currentKey={ticket.stageKey} closed={!!ticket.closedAt} />
-                ) : null}
-                <span className="text-sm font-medium">{ticket.stageName}</span>
-              </span>
-            </Link>
-          </li>
-        );
-      })}
-    </ul>
+                <span className="col-span-2 min-w-0 @2xl:col-span-1">
+                  <span className="line-clamp-2 font-medium break-words">
+                    {[ticket.itemBrand, ticket.itemModel, ticket.itemType].filter(Boolean).join(' ')}
+                  </span>
+                  <span className="block truncate text-sm text-muted-foreground">{ticket.customerName}</span>
+                </span>
+                <span className="col-start-2 row-start-1 flex w-24 flex-col gap-1 self-center @2xl:col-start-auto @2xl:row-start-auto @2xl:w-auto">
+                  <span className="text-sm font-medium">{ticket.stageName}</span>
+                  {onTrack ? (
+                    <StageBar steps={steps} currentKey={ticket.stageKey} closed={!!ticket.closedAt} />
+                  ) : null}
+                </span>
+                <span className="truncate text-sm text-muted-foreground">
+                  {ticket.technicianName ?? text.unassigned}
+                </span>
+                <span className="text-right text-sm text-muted-foreground tabular-nums @2xl:text-left">
+                  {ticket.expectedDate ? formatDate(ticket.expectedDate) : null}
+                </span>
+              </Link>
+            </li>
+          );
+        })}
+      </ul>
+    </div>
   );
 }

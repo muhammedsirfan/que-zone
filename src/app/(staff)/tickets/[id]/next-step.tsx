@@ -67,7 +67,7 @@ export function NextStep(props: Props) {
   const idle = main.length === 0 && !showAssignment && !hold && !canHold && !cancel && !form;
 
   return (
-    <section className="rounded-2xl border-2 border-primary bg-card p-4 sm:p-5">
+    <section className="rounded-xl border-2 border-primary bg-card p-4 sm:p-5">
       <h2 className="text-lg font-semibold">{STRINGS.nextStep.title}</h2>
 
       {closed ? <p className="mt-2">{STRINGS.nextStep.closed}</p> : null}
@@ -187,27 +187,30 @@ function Assignment({
 }) {
   const [selected, setSelected] = useState(current ?? '');
   return (
-    <div className="mt-3">
+    <div className="mt-3 max-w-sm">
       <FormRow id="technician" label={STRINGS.nextStep.technician}>
-        <div className="flex gap-2">
-          <NativeSelect id="technician" value={selected} onChange={(e) => setSelected(e.target.value)}>
-            <option value="">{STRINGS.tickets.unassigned}</option>
-            {technicians.map((t) => (
-              <option key={t.userId} value={t.userId}>
-                {t.displayName}
-              </option>
-            ))}
-          </NativeSelect>
-          <Button
-            variant="outline"
-            className="h-11 shrink-0"
-            disabled={pending || selected === (current ?? '')}
-            onClick={() => onSave(selected || null)}
-          >
-            {STRINGS.nextStep.assign}
-          </Button>
-        </div>
+        <NativeSelect
+          id="technician"
+          // While saving, show the choice; afterwards show what the server holds.
+          value={pending ? selected : (current ?? '')}
+          disabled={pending}
+          aria-describedby="technician-hint"
+          onChange={(e) => {
+            setSelected(e.target.value);
+            onSave(e.target.value || null);
+          }}
+        >
+          <option value="">{STRINGS.tickets.unassigned}</option>
+          {technicians.map((t) => (
+            <option key={t.userId} value={t.userId}>
+              {t.displayName}
+            </option>
+          ))}
+        </NativeSelect>
       </FormRow>
+      <p id="technician-hint" className="mt-1 text-sm text-muted-foreground">
+        {pending ? STRINGS.common.saving : STRINGS.nextStep.assignHint}
+      </p>
     </div>
   );
 }

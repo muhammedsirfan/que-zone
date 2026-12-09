@@ -17,7 +17,7 @@ export default async function AdminPage() {
       <PageTitle>{STRINGS.admin.title}</PageTitle>
       <ul className="flex max-w-xl flex-col gap-2">
         {pages.map((page) => (
-          <li key={page.href} className="rounded-2xl border bg-card p-4">
+          <li key={page.href} className="rounded-xl border bg-card p-4">
             <Link href={page.href} className="flex min-h-11 items-center font-semibold text-primary">
               {page.title}
             </Link>

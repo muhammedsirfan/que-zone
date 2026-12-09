@@ -40,7 +40,8 @@ export function IntakeForm({
   const form = useForm<IntakeInput, unknown, IntakeData>({
     resolver: zodResolver(IntakeSchema),
     defaultValues: {
-      serviceTypeId: serviceTypes[0]?.id ?? '',
+      // With one kind of service there is nothing to ask; with several, nothing is assumed.
+      serviceTypeId: serviceTypes.length === 1 ? serviceTypes[0]!.id : '',
       priority: 'normal',
       preferredLanguage: 'en',
       recordingConsent: false,
@@ -141,42 +142,63 @@ export function IntakeForm({
                 {...register('fullName')}
               />
             </FormRow>
-            <FormRow id="email" label={STRINGS.customers.email} error={errors.email?.message}>
-              <Input
-                type="email"
-                autoComplete="off"
-                className="h-11"
-                {...describedBy('email', errors.email?.message)}
-                {...register('email')}
-              />
-            </FormRow>
-            <FormRow id="preferredLanguage" label={STRINGS.customers.language}>
-              <NativeSelect id="preferredLanguage" {...register('preferredLanguage')}>
-                {PREFERRED_LANGUAGES.map((language) => (
-                  <option key={language} value={language}>
-                    {STRINGS.language[language]}
-                  </option>
-                ))}
-              </NativeSelect>
-            </FormRow>
+            <details open={errors.email ? true : undefined}>
+              <summary className="min-h-11 content-center text-sm font-medium text-primary">
+                {STRINGS.intake.moreCustomer}
+              </summary>
+              <div className="flex flex-col gap-4 pb-2">
+                <FormRow id="email" label={STRINGS.customers.email} error={errors.email?.message}>
+                  <Input
+                    type="email"
+                    autoComplete="off"
+                    className="h-11"
+                    {...describedBy('email', errors.email?.message)}
+                    {...register('email')}
+                  />
+                </FormRow>
+                <FormRow id="preferredLanguage" label={STRINGS.customers.language}>
+                  <NativeSelect id="preferredLanguage" {...register('preferredLanguage')}>
+                    {PREFERRED_LANGUAGES.map((language) => (
+                      <option key={language} value={language}>
+                        {STRINGS.language[language]}
+                      </option>
+                    ))}
+                  </NativeSelect>
+                </FormRow>
+              </div>
+            </details>
             <CheckboxRow label={STRINGS.customers.consent} {...register('recordingConsent')} />
           </>
         )}
       </Step>
 
       <Step n={2} title={STRINGS.intake.itemStep}>
-        <FormRow id="serviceTypeId" label={STRINGS.tickets.serviceType} error={errors.serviceTypeId?.message}>
-          <NativeSelect
-            {...describedBy('serviceTypeId', errors.serviceTypeId?.message)}
-            {...register('serviceTypeId')}
-          >
-            {serviceTypes.map((type) => (
-              <option key={type.id} value={type.id}>
-                {type.name}
-              </option>
-            ))}
-          </NativeSelect>
-        </FormRow>
+        {serviceTypes.length > 1 ? (
+          <fieldset aria-describedby={errors.serviceTypeId ? 'serviceTypeId-error' : undefined}>
+            <legend className="mb-2 text-sm font-medium">{STRINGS.tickets.serviceType}</legend>
+            <div className="grid grid-cols-2 gap-2">
+              {serviceTypes.map((type) => (
+                <label
+                  key={type.id}
+                  className="flex min-h-11 items-center gap-3 rounded-lg border border-input px-3 py-2 has-checked:border-primary has-checked:bg-secondary"
+                >
+                  <input
+                    type="radio"
+                    value={type.id}
+                    className="size-4 accent-primary"
+                    {...register('serviceTypeId')}
+                  />
+                  {type.name}
+                </label>
+              ))}
+            </div>
+            {errors.serviceTypeId?.message ? (
+              <p id="serviceTypeId-error" role="alert" className="mt-1 text-sm text-destructive">
+                {errors.serviceTypeId.message}
+              </p>
+            ) : null}
+          </fieldset>
+        ) : null}
         <FormRow id="itemType" label={STRINGS.tickets.itemType} error={errors.itemType?.message}>
           <Input
             className="h-11"

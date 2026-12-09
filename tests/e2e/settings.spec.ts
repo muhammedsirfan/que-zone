@@ -22,7 +22,7 @@ test('what an admin enters is what a customer sees', async ({ page }) => {
   await page.getByRole('link', { name: STRINGS.nav.admin }).click();
   await page.getByRole('link', { name: STRINGS.admin.settings }).click();
   await page.getByLabel(STRINGS.settings.displayName).fill('Harbour Phones');
-  await page.getByLabel(STRINGS.settings.phone).fill('04 555 0000');
+  await page.getByLabel(STRINGS.settings.phone, { exact: true }).fill('04 555 0000');
   await page.getByRole('button', { name: STRINGS.common.save }).click();
   await expect(page.getByRole('status')).toHaveText(STRINGS.presets.saved);
   await noSidewaysScroll(page);
@@ -31,4 +31,28 @@ test('what an admin enters is what a customer sees', async ({ page }) => {
   await page.goto(path);
   await expect(page.getByText('Harbour Phones')).toBeVisible();
   await expect(page.getByRole('link', { name: '04 555 0000' })).toBeVisible();
+});
+
+test('the business colour and name reach the staff app', async ({ page }) => {
+  const admin = await makeUser(await makeBusiness(), 'admin');
+  await signIn(page, admin);
+  await page.goto('/admin/settings');
+  await page.getByLabel(STRINGS.settings.displayName).fill('Harbour Phones');
+
+  // A colour too pale for white text is refused, with the reason.
+  await page.getByLabel(STRINGS.settings.color, { exact: true }).fill('#ffee88');
+  await page.getByRole('button', { name: STRINGS.common.save }).click();
+  await expect(page.getByText(STRINGS.settings.colourTooPale)).toBeVisible();
+
+  await page.getByLabel(STRINGS.settings.color, { exact: true }).fill('#7a1f5c');
+  await page.getByRole('button', { name: STRINGS.common.save }).click();
+  await expect(page.getByRole('status')).toHaveText(STRINGS.presets.saved);
+  await expect(page.getByRole('banner').getByText('Harbour Phones')).toBeVisible();
+  // The pointer is still over the button, and a hovered button is a lighter shade.
+  await page.mouse.move(0, 0);
+  await expect(page.getByRole('button', { name: STRINGS.common.save })).toHaveCSS(
+    'background-color',
+    'rgb(122, 31, 92)',
+  );
+  await noSidewaysScroll(page);
 });

@@ -5,16 +5,20 @@ import {
   rolePermissions,
   roles,
   serviceTypes,
+  tickets,
   workflowStages,
   workflowTransitions,
 } from '@/server/db/schema';
 import { withSystem } from '@/server/db/system';
 import { withActor, type Tx } from '@/server/db/with-actor';
-import { NotFoundError } from '@/server/lib/errors';
+import { ConflictError, NotFoundError } from '@/server/lib/errors';
 import * as audit from '@/server/services/audit';
+import * as events from '@/server/services/events';
 import { assertCan, type ActorContext } from '@/server/services/permissions';
+import { brandColour } from '@/shared/domain/colour';
 import { formatTicketNumber } from '@/shared/domain/ticket-number';
 import type { PermissionKey, Scope } from '@/shared/permissions/keys';
+import { STRINGS } from '@/shared/strings/en';
 import {
   BrandingSchema,
   BusinessSettingsSchema,
@@ -171,7 +175,7 @@ export async function getBranding(businessId: string): Promise<Branding> {
   return {
     name: displayName ?? row.name,
     logoUrl: logoUrl ?? null,
-    color: colors.primary,
+    color: brandColour(colors.primary),
     phone: contact.phone ?? null,
     email: contact.email ?? null,
     address: contact.address ?? null,
@@ -219,6 +223,13 @@ export async function updateServiceType(actor: ActorContext, raw: unknown): Prom
 
 /** What the settings screen shows and saves. Empty text means "not given". */
 export interface SettingsForm {
+  name: string;
+  timezone: string;
+  currency: string;
+  defaultCountry: string;
+  ticketPrefix: string;
+  /** The prefix is part of every ticket number, so it is fixed after the first ticket. */
+  prefixLocked: boolean;
   displayName: string;
   logoUrl: string;
   color: string;
@@ -233,15 +244,29 @@ export interface SettingsForm {
   maxPerTicket: number;
 }
 
-type StoredBusiness = { settings: unknown; branding: unknown; featureFlags: unknown };
+type StoredBusiness = {
+  name: string;
+  timezone: string;
+  currency: string;
+  defaultCountry: string;
+  ticketPrefix: string;
+  settings: unknown;
+  branding: unknown;
+  featureFlags: unknown;
+};
 
-function toForm(row: StoredBusiness): SettingsForm {
+function toForm(row: StoredBusiness): Omit<SettingsForm, 'prefixLocked'> {
   const { photo, statusPage } = BusinessSettingsSchema.parse(row.settings);
   const { displayName, logoUrl, colors, contact } = BrandingSchema.parse(row.branding);
   return {
+    name: row.name,
+    timezone: row.timezone,
+    currency: row.currency,
+    defaultCountry: row.defaultCountry,
+    ticketPrefix: row.ticketPrefix,
     displayName: displayName ?? '',
     logoUrl: logoUrl ?? '',
-    color: colors.primary,
+    color: brandColour(colors.primary),
     phone: contact.phone ?? '',
     email: contact.email ?? '',
     address: contact.address ?? '',
@@ -253,6 +278,11 @@ function toForm(row: StoredBusiness): SettingsForm {
 }
 
 const stored = {
+  name: businesses.name,
+  timezone: businesses.timezone,
+  currency: businesses.currency,
+  defaultCountry: businesses.defaultCountry,
+  ticketPrefix: businesses.ticketPrefix,
   settings: businesses.settings,
   branding: businesses.branding,
   featureFlags: businesses.featureFlags,
@@ -260,11 +290,20 @@ const stored = {
 
 export async function getSettings(actor: ActorContext): Promise<SettingsForm> {
   assertCan(actor, 'business.settings.manage');
-  const [row] = await withActor(actor, (tx) =>
-    tx.select(stored).from(businesses).where(eq(businesses.id, actor.businessId)),
-  );
-  if (!row) throw new NotFoundError();
-  return toForm(row);
+  return withActor(actor, async (tx) => {
+    const [row] = await tx.select(stored).from(businesses).where(eq(businesses.id, actor.businessId));
+    if (!row) throw new NotFoundError();
+    return { ...toForm(row), prefixLocked: await hasTickets(tx, actor) };
+  });
+}
+
+async function hasTickets(tx: Tx, actor: ActorContext): Promise<boolean> {
+  const rows = await tx
+    .select({ id: tickets.id })
+    .from(tickets)
+    .where(eq(tickets.businessId, actor.businessId))
+    .limit(1);
+  return rows.length > 0;
 }
 
 export async function updateSettings(actor: ActorContext, raw: unknown): Promise<void> {
@@ -274,8 +313,16 @@ export async function updateSettings(actor: ActorContext, raw: unknown): Promise
     const where = eq(businesses.id, actor.businessId);
     const [row] = await tx.select(stored).from(businesses).where(where).for('update');
     if (!row) throw new NotFoundError();
+    if (input.ticketPrefix !== row.ticketPrefix && (await hasTickets(tx, actor))) {
+      throw new ConflictError('QZ_PREFIX_LOCKED', STRINGS.errors.QZ_PREFIX_LOCKED);
+    }
     const settings = BusinessSettingsSchema.parse(row.settings);
     const next: StoredBusiness = {
+      name: input.name,
+      timezone: input.timezone,
+      currency: input.currency,
+      defaultCountry: input.defaultCountry,
+      ticketPrefix: input.ticketPrefix,
       settings: {
         photo: { ...settings.photo, maxPerTicket: input.maxPerTicket },
         statusPage: {
@@ -306,5 +353,6 @@ export async function updateSettings(actor: ActorContext, raw: unknown): Promise
       { ...toForm(row) },
       { ...toForm(next) },
     );
+    await events.emit(tx, actor, 'business.updated', 'business', actor.businessId, {});
   });
 }

@@ -40,22 +40,22 @@ computer can open it.
 
 ## Commands
 
-| command | does |
-|---|---|
-| `pnpm dev` | development server |
-| `pnpm build`, `pnpm start` | production build and serve |
-| `pnpm lint`, `pnpm typecheck`, `pnpm format` | ESLint, TypeScript, Prettier |
-| `pnpm test` | unit and architecture tests (no database) |
-| `pnpm test:int` | integration and acceptance tests (needs `pnpm db:start`) |
-| `pnpm test:e2e` | browser tests (needs `pnpm db:start`; run `pnpm exec playwright install chromium` once) |
-| `pnpm check` | lint, typecheck, test, test:int |
-| `pnpm db:start`, `pnpm db:stop` | local Supabase |
-| `pnpm db:generate`, `pnpm db:custom <name>` | new migration from the schema, or an empty SQL one |
-| `pnpm db:migrate` | apply migrations |
-| `pnpm db:reset` | wipe the **local** database and migrate |
-| `pnpm provision:business` | create a business and its first admin |
-| `pnpm user:create` | create a staff user |
-| `pnpm workflow:check` | check that stored workflows make sense |
+| command                                      | does                                                                                    |
+| -------------------------------------------- | --------------------------------------------------------------------------------------- |
+| `pnpm dev`                                   | development server                                                                      |
+| `pnpm build`, `pnpm start`                   | production build and serve                                                              |
+| `pnpm lint`, `pnpm typecheck`, `pnpm format` | ESLint, TypeScript, Prettier                                                            |
+| `pnpm test`                                  | unit and architecture tests (no database)                                               |
+| `pnpm test:int`                              | integration and acceptance tests (needs `pnpm db:start`)                                |
+| `pnpm test:e2e`                              | browser tests (needs `pnpm db:start`; run `pnpm exec playwright install chromium` once) |
+| `pnpm check`                                 | lint, typecheck, test, test:int                                                         |
+| `pnpm db:start`, `pnpm db:stop`              | local Supabase                                                                          |
+| `pnpm db:generate`, `pnpm db:custom <name>`  | new migration from the schema, or an empty SQL one                                      |
+| `pnpm db:migrate`                            | apply migrations                                                                        |
+| `pnpm db:reset`                              | wipe the **local** database and migrate                                                 |
+| `pnpm provision:business`                    | create a business and its first admin                                                   |
+| `pnpm user:create`                           | create a staff user                                                                     |
+| `pnpm workflow:check`                        | check that stored workflows make sense                                                  |
 
 ## How it is built
 

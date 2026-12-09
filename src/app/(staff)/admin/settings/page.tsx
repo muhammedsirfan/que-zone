@@ -1,3 +1,4 @@
+import { getCountries } from 'libphonenumber-js';
 import type { Metadata } from 'next';
 import { PageTitle } from '@/components/app/panel';
 import { requireSession } from '@/server/auth/actor';
@@ -8,13 +9,25 @@ import { SettingsForm } from './settings-form';
 
 export const metadata: Metadata = { title: STRINGS.settings.title };
 
+const countryNames = new Intl.DisplayNames(['en'], { type: 'region' });
+
 export default async function SettingsPage() {
   const { actor } = await requireSession();
   const settings = await orNotFound(getSettings(actor));
   return (
     <>
       <PageTitle>{STRINGS.settings.title}</PageTitle>
-      <SettingsForm settings={settings} />
+      <SettingsForm
+        settings={settings}
+        options={{
+          // The saved value stays selectable even when the list spells it differently ("UTC").
+          timezones: [...new Set([settings.timezone, ...Intl.supportedValuesOf('timeZone')])],
+          currencies: [...new Set([settings.currency, ...Intl.supportedValuesOf('currency')])],
+          countries: getCountries()
+            .map((code) => ({ code: code as string, name: countryNames.of(code) ?? code }))
+            .sort((a, b) => a.name.localeCompare(b.name)),
+        }}
+      />
     </>
   );
 }

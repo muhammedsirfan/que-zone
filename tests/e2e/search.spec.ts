@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { closeDb } from '@/server/db/system';
+import { setHold } from '@/server/services/workflow';
 import { STRINGS } from '@/shared/strings/en';
 import { makeBusiness, makeUser, type TestUser } from '../fixtures';
 import { makeTicket } from '../fixtures/data';
@@ -50,4 +51,23 @@ test('a dashboard card opens the matching list, and search narrows it', async ({
   const response = await page.goto('/tickets?technician=nobody&from=never');
   expect(response?.status()).toBe(200);
   await expect(link(waiting)).toBeVisible();
+});
+
+test('home lists a ticket once, even when it is both on hold and mine', async ({ page }) => {
+  const businessId = await makeBusiness();
+  const owner = await makeUser(businessId, 'admin');
+  const { id } = await makeTicket(businessId, { technicianId: owner.userId });
+  const moved = await move(owner.actor, id, 'intake', 'inspection');
+  await setHold(owner.actor, {
+    ticketId: id,
+    expectedVersion: moved.ticket.version,
+    reason: 'waiting_parts',
+  });
+
+  await signIn(page, owner);
+  await expect(page.getByRole('heading', { name: STRINGS.dashboard.needsNow })).toBeVisible();
+  await expect(page.getByRole('heading', { name: STRINGS.dashboard.onHold, level: 3 })).toBeVisible();
+  await expect(page.getByRole('heading', { name: STRINGS.dashboard.mine, level: 3 })).toHaveCount(0);
+  await expect(page.locator(`a[href="/tickets/${id}"]`)).toHaveCount(1);
+  await noSidewaysScroll(page);
 });

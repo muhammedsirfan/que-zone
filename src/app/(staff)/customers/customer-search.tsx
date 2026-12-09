@@ -53,7 +53,7 @@ export function CustomerSearch({ initial }: { initial: Customer[] }) {
             <li key={customer.id}>
               <Link
                 href={`/customers/${customer.id}`}
-                className="block rounded-2xl border bg-card p-4 transition-colors hover:border-primary"
+                className="block rounded-xl border bg-card p-4 transition-colors hover:border-primary"
               >
                 <span className="block font-semibold">{customer.fullName}</span>
                 <span className="block text-sm text-muted-foreground">{customer.phone}</span>

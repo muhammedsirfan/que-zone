@@ -1,87 +1,91 @@
-import { PlusCircle, Ticket } from 'lucide-react';
+import { Plus } from 'lucide-react';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { PageTitle } from '@/components/app/panel';
 import { TicketList } from '@/components/app/ticket-list';
+import { buttonVariants } from '@/components/ui/button';
 import { requireSession } from '@/server/auth/actor';
-import { dashboardCounts } from '@/server/services/search';
-import { listTickets } from '@/server/services/tickets';
+import { dashboardCounts, searchTickets } from '@/server/services/search';
+import { listTickets, type TicketSummary } from '@/server/services/tickets';
 import { listStages } from '@/server/services/workflow';
 import { can, scopeOf } from '@/shared/permissions/can';
-import { fmt, STRINGS } from '@/shared/strings/en';
-import { Counts } from './counts';
+import { STRINGS } from '@/shared/strings/en';
+import { ByStep, Totals } from './counts';
 
 export const metadata: Metadata = { title: STRINGS.dashboard.title };
 
-function Action({
-  href,
-  title,
-  hint,
-  icon,
-  primary,
-}: {
-  href: string;
-  title: string;
-  hint: string;
-  icon: React.ReactNode;
-  primary?: boolean;
-}) {
-  return (
-    <Link
-      href={href}
-      className={
-        primary
-          ? 'flex items-center gap-4 rounded-2xl bg-primary p-5 text-primary-foreground'
-          : 'flex items-center gap-4 rounded-2xl border bg-card p-5 hover:border-primary'
-      }
-    >
-      {icon}
-      <span>
-        <span className="block text-lg font-semibold">{title}</span>
-        <span className={primary ? 'block text-sm' : 'block text-sm text-muted-foreground'}>{hint}</span>
-      </span>
-    </Link>
-  );
-}
+const PER_GROUP = 5;
+const LATEST = 4;
+const text = STRINGS.dashboard;
 
 export default async function DashboardPage() {
-  const { actor, member, roleNames } = await requireSession();
+  const { actor } = await requireSession();
   const reads = !!scopeOf(actor, 'ticket.read');
-  const latest = reads ? (await listTickets(actor)).slice(0, 4) : [];
   const counts = reads && scopeOf(actor, 'dashboard.view') ? await dashboardCounts(actor) : null;
+
+  // Most urgent first, and a ticket appears only once on the page.
+  const shown = new Set<string>();
+  const take = (tickets: TicketSummary[], most: number) => {
+    const fresh = tickets.filter((t) => !shown.has(t.id)).slice(0, most);
+    for (const t of fresh) shown.add(t.id);
+    return fresh;
+  };
+  const waiting = async (filter: Record<string, string>) =>
+    take((await searchTickets(actor, { ...filter, open: '1' })).tickets, PER_GROUP);
+
+  const groups =
+    reads && actor.userId
+      ? [
+          { title: text.overdue, tickets: await waiting({ overdue: '1' }) },
+          { title: text.onHold, tickets: await waiting({ hold: '1' }) },
+          { title: text.mine, tickets: await waiting({ technician: actor.userId }) },
+        ].filter((group) => group.tickets.length > 0)
+      : [];
+  const latest = reads ? take(await listTickets(actor), LATEST) : [];
+  const stages = reads ? await listStages(actor) : [];
+
   return (
     <>
-      <PageTitle>{STRINGS.dashboard.title}</PageTitle>
-      <p>{fmt(STRINGS.dashboard.welcome, { name: member.displayName })}</p>
-      <p className="text-sm text-muted-foreground">
-        {fmt(STRINGS.dashboard.roles, { roles: roleNames.join(', ') })}
-      </p>
-      <div className="mt-5 grid gap-3 sm:grid-cols-2">
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <PageTitle>{text.title}</PageTitle>
         {can(actor, 'ticket.create') ? (
-          <Action
-            primary
-            href="/tickets/new"
-            title={STRINGS.dashboard.newTicket}
-            hint={STRINGS.dashboard.newTicketHint}
-            icon={<PlusCircle aria-hidden className="size-8 shrink-0" />}
-          />
-        ) : null}
-        {reads ? (
-          <Action
-            href="/tickets"
-            title={STRINGS.dashboard.allTickets}
-            hint={STRINGS.dashboard.allTicketsHint}
-            icon={<Ticket aria-hidden className="size-8 shrink-0 text-primary" />}
-          />
+          <Link href="/tickets/new" className={buttonVariants({ className: 'h-11 gap-2 px-4' })}>
+            <Plus aria-hidden className="size-4" />
+            {STRINGS.nav.newTicket}
+          </Link>
         ) : null}
       </div>
-      {counts && actor.userId ? <Counts counts={counts} userId={actor.userId} /> : null}
-      {reads ? (
-        <>
-          <h2 className="mt-8 mb-3 text-lg font-semibold">{STRINGS.dashboard.latest}</h2>
-          <TicketList tickets={latest} stages={await listStages(actor)} empty={STRINGS.tickets.empty} />
-        </>
-      ) : null}
+
+      <div className="flex flex-col gap-6">
+        {counts && actor.userId ? <Totals counts={counts} userId={actor.userId} /> : null}
+
+        {reads ? (
+          <section>
+            <h2 className="mb-3 font-semibold">{text.needsNow}</h2>
+            {groups.length === 0 ? (
+              <p className="rounded-xl border border-dashed p-4 text-muted-foreground">{text.nothingNow}</p>
+            ) : (
+              <div className="flex flex-col gap-4">
+                {groups.map((group) => (
+                  <div key={group.title}>
+                    <h3 className="mb-2 text-sm text-muted-foreground">{group.title}</h3>
+                    <TicketList tickets={group.tickets} stages={stages} empty={STRINGS.tickets.empty} />
+                  </div>
+                ))}
+              </div>
+            )}
+          </section>
+        ) : null}
+
+        {counts ? <ByStep stages={counts.stages} /> : null}
+
+        {reads && (latest.length > 0 || shown.size === 0) ? (
+          <section>
+            <h2 className="mb-3 font-semibold">{text.latest}</h2>
+            <TicketList tickets={latest} stages={stages} empty={STRINGS.tickets.empty} />
+          </section>
+        ) : null}
+      </div>
     </>
   );
 }

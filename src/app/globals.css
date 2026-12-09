@@ -57,23 +57,23 @@
   --success: #166534;
   --warning: #92400e;
   --warning-surface: #fef3c7;
-  --background: #f3f5f8;
-  --foreground: #18213a;
+  --background: #f6f6f7;
+  --foreground: #18181b;
   --card: #ffffff;
-  --card-foreground: #18213a;
+  --card-foreground: #18181b;
   --popover: #ffffff;
-  --popover-foreground: #18213a;
+  --popover-foreground: #18181b;
   --primary: var(--brand-primary);
   --primary-foreground: #ffffff;
-  --secondary: #e8ecf3;
-  --secondary-foreground: #18213a;
-  --muted: #eef1f6;
-  --muted-foreground: #525c75;
-  --accent: #e8eefc;
-  --accent-foreground: #18213a;
+  --secondary: #ececef;
+  --secondary-foreground: #18181b;
+  --muted: #f4f4f5;
+  --muted-foreground: #55565e;
+  --accent: #ececef;
+  --accent-foreground: #18181b;
   --destructive: #b4231c;
-  --border: #d9dfe9;
-  --input: #c3cbda;
+  --border: #e3e3e7;
+  --input: #c8c8ce;
   --ring: var(--brand-primary);
   --chart-1: oklch(0.87 0 0);
   --chart-2: oklch(0.556 0 0);
@@ -181,6 +181,11 @@
   font-weight: 700;
 }
 
+/* One line weight for every icon. */
+.lucide {
+  stroke-width: 1.5;
+}
+
 @media print {
   html,
   body {
@@ -189,8 +194,6 @@
     background: #fff !important;
   }
   /* Only the labels are printed. */
-  body > header,
-  body > nav,
   .no-print {
     display: none !important;
   }

@@ -39,12 +39,17 @@ test('reception takes in an item with a photo, adds and corrects a note', async 
   await page
     .getByLabel(STRINGS.intake.photos)
     .setInputFiles({ name: 'item.png', mimeType: 'image/png', buffer: photo });
+  // With two kinds of service neither is assumed, so leaving it out is refused.
+  await page.getByRole('button', { name: STRINGS.intake.submit }).click();
+  await expect(page.getByRole('alert').filter({ hasText: STRINGS.validation.required })).toBeVisible();
+  await expect(page).toHaveURL(/\/tickets\/new$/);
+  await page.getByLabel('Laptop & electronics repair').check();
   await page.getByRole('button', { name: STRINGS.intake.submit }).click();
 
   await expect(page).toHaveURL(/\/tickets\/[0-9a-f-]{36}$/);
   await expect(page.getByRole('heading', { level: 1 })).toHaveText(/-\d{6}$/);
   const ticketUrl = page.url();
-  await expect(page.getByText('+971507654321')).toBeVisible();
+  await expect(page.getByRole('link', { name: '+971 50 765 4321' })).toBeVisible();
   const image = page.getByRole('img', { name: fmt(STRINGS.photos.alt, { n: 1 }) });
   await expect(image).toBeVisible();
   await expect.poll(() => image.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBeGreaterThan(0);

@@ -19,7 +19,7 @@ export default async function UsersPage() {
       <PageTitle>{STRINGS.users.title}</PageTitle>
       <ul className="flex flex-col gap-2">
         {staff.map((member) => (
-          <li key={member.membershipId} className="rounded-2xl border bg-card p-4">
+          <li key={member.membershipId} className="rounded-xl border bg-card p-4">
             <p className="flex flex-wrap items-center gap-2">
               <span className="font-semibold">{member.displayName}</span>
               <Badge variant="secondary">{member.roleName}</Badge>

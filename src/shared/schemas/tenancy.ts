@@ -1,4 +1,6 @@
+import { isSupportedCountry } from 'libphonenumber-js';
 import { z } from 'zod';
+import { isReadableOnWhite } from '@/shared/domain/colour';
 import { emptyAsUndefined, optionalText } from './common';
 
 /** `z.url()` alone would also accept `javascript:` addresses. */
@@ -57,11 +59,33 @@ export const FeatureFlagsSchema = z
   .object({ customerStatusPage: z.boolean().default(true), photoUpload: z.boolean().default(true) })
   .prefault({});
 
+const CURRENCIES = new Set(Intl.supportedValuesOf('currency'));
+
+function isTimeZone(value: string): boolean {
+  try {
+    new Intl.DateTimeFormat('en', { timeZone: value });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+const ticketPrefix = z.string().regex(/^[A-Z]{1,5}$/);
+
 /** The settings screen, as one flat form. */
 export const SettingsFormSchema = z.object({
+  name: z.string().trim().min(2).max(120),
+  timezone: z.string().refine(isTimeZone, 'timezone'),
+  currency: z
+    .string()
+    .trim()
+    .toUpperCase()
+    .refine((c) => CURRENCIES.has(c), 'currency'),
+  defaultCountry: z.string().trim().toUpperCase().refine(isSupportedCountry, 'country'),
+  ticketPrefix: z.string().trim().toUpperCase().pipe(ticketPrefix),
   displayName: optionalText(120),
   logoUrl: emptyAsUndefined(logoUrl),
-  color: colour,
+  color: colour.refine(isReadableOnWhite, 'colour_too_pale'),
   phone: optionalText(40),
   email: emptyAsUndefined(z.email()),
   address: optionalText(300),
@@ -79,10 +103,7 @@ export const ProvisionBusinessSchema = z.object({
     .string()
     .regex(/^[a-z0-9]+(-[a-z0-9]+)*$/)
     .max(60),
-  ticketPrefix: z
-    .string()
-    .regex(/^[A-Z]{1,5}$/)
-    .default('QZ'),
+  ticketPrefix: ticketPrefix.default('QZ'),
   timezone: z.string().min(1).default('Asia/Dubai'),
   currency: z
     .string()
