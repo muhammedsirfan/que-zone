@@ -55,3 +55,24 @@ test('assign, start inspection, hold, release and cancel from the ticket page', 
   );
   expect(overflow).toBeLessThanOrEqual(0);
 });
+
+test('arrowing through the technician list saves only where the person stops', async ({ page }, info) => {
+  test.skip(info.project.name !== 'desktop', 'a keyboard behaviour');
+  const own = await makeBusiness();
+  const owner = await makeUser(own, 'admin');
+  await makeUser(own, 'technician');
+  await makeUser(own, 'technician');
+  const { id } = await makeTicket(own);
+  await signIn(page, owner);
+  await page.goto(`/tickets/${id}`);
+
+  const select = page.getByLabel(STRINGS.nextStep.technician);
+  await select.focus();
+  await page.keyboard.press('ArrowDown');
+  await page.keyboard.press('ArrowDown');
+  const chosen = await select.locator('option').nth(2).getAttribute('value');
+  await expect(page.getByRole('button', { name: 'Start inspection' })).toBeEnabled();
+  await expect(select).toHaveValue(chosen!);
+  await expect(select).toBeFocused();
+  await expect(page.getByText(/^Assigned to /)).toHaveCount(1);
+});

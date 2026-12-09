@@ -1,7 +1,7 @@
 'use client';
 
 import { PauseCircle } from 'lucide-react';
-import { useState, useTransition } from 'react';
+import { useRef, useState, useTransition } from 'react';
 import { ErrorText, FormRow, NativeSelect } from '@/components/app/form';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
@@ -31,7 +31,7 @@ interface Props {
 const newKey = () =>
   globalThis.crypto.randomUUID?.() ?? `${Date.now()}-${Math.random().toString(36).slice(2)}`;
 
-type Run = (work: () => Promise<{ ok: boolean; error?: string }>, onDone?: () => void) => void;
+type Run = (work: () => Promise<{ ok: boolean; error?: string }>, onDone?: (ok: boolean) => void) => void;
 
 export function NextStep(props: Props) {
   const { ticketId, stageKey, version, closed, hold, transitions, canHold, assignment, form } = props;
@@ -43,7 +43,7 @@ export function NextStep(props: Props) {
     start(async () => {
       const result = await work();
       setError(result.ok ? undefined : result.error);
-      onDone?.();
+      onDone?.(result.ok);
     });
 
   const move = (to: AvailableTransition, reason?: string) =>
@@ -95,11 +95,10 @@ export function NextStep(props: Props) {
 
       {showAssignment ? (
         <Assignment
-          key={assignment.current ?? 'none'}
           {...assignment}
           pending={pending}
-          onSave={(technicianId) =>
-            run(() => assignAction({ ticketId, technicianId, expectedVersion: version }))
+          onSave={(technicianId, done) =>
+            run(() => assignAction({ ticketId, technicianId, expectedVersion: version }), done)
           }
         />
       ) : null}
@@ -174,6 +173,9 @@ export function NextStep(props: Props) {
   );
 }
 
+/** Keyboards report every name passed over, so wait this long for the person to stop. */
+const SETTLE_MS = 600;
+
 function Assignment({
   current,
   technicians,
@@ -183,22 +185,44 @@ function Assignment({
   current: string | null;
   technicians: { userId: string; displayName: string }[];
   pending: boolean;
-  onSave: (technicianId: string | null) => void;
+  onSave: (technicianId: string | null, done: (ok: boolean) => void) => void;
 }) {
-  const [selected, setSelected] = useState(current ?? '');
+  const saved = current ?? '';
+  const [selected, setSelected] = useState(saved);
+  const [seen, setSeen] = useState(saved);
+  // Follow the server without remounting the select, which would drop keyboard focus.
+  if (seen !== saved) {
+    setSeen(saved);
+    setSelected(saved);
+  }
+  const waiting = useRef<{ timer: number; value: string }>(null);
+
+  function save() {
+    const next = waiting.current;
+    if (!next) return;
+    window.clearTimeout(next.timer);
+    waiting.current = null;
+    if (next.value === saved) return;
+    onSave(next.value || null, (ok) => {
+      if (!ok) setSelected(saved);
+    });
+  }
+
   return (
     <div className="mt-3 max-w-sm">
       <FormRow id="technician" label={STRINGS.nextStep.technician}>
         <NativeSelect
           id="technician"
-          // While saving, show the choice; afterwards show what the server holds.
-          value={pending ? selected : (current ?? '')}
-          disabled={pending}
+          value={selected}
+          aria-busy={pending}
           aria-describedby="technician-hint"
           onChange={(e) => {
-            setSelected(e.target.value);
-            onSave(e.target.value || null);
+            const value = e.target.value;
+            setSelected(value);
+            window.clearTimeout(waiting.current?.timer);
+            waiting.current = { value, timer: window.setTimeout(save, SETTLE_MS) };
           }}
+          onBlur={save}
         >
           <option value="">{STRINGS.tickets.unassigned}</option>
           {technicians.map((t) => (
