@@ -50,6 +50,13 @@
       "when": 1796778937693,
       "tag": "0006_woozy_loki",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1796793761127,
+      "tag": "0007_hard_corsair",
+      "breakpoints": true
     }
   ]
 }

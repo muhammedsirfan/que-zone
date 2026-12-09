@@ -171,6 +171,8 @@ export const customFieldDefinitions = pgTable(
     type: customFieldType('type').notNull(),
     options: jsonb('options').notNull().default([]),
     isRequired: boolean('is_required').notNull().default(false),
+    /** Shown on the customer status page. */
+    isPublic: boolean('is_public').notNull().default(false),
     position: integer('position').notNull().default(0),
     isActive: boolean('is_active').notNull().default(true),
     createdAt: createdAt(),

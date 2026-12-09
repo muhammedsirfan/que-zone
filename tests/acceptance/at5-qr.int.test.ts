@@ -96,7 +96,7 @@ describe('AT5: what the customer sees', () => {
     const token = await tagOf((await secretiveTicket()).id);
     const status = await getPublicStatus(token);
 
-    expect(Object.keys(status!).sort()).toEqual(['business', 'ticket']);
+    expect(Object.keys(status!).sort()).toEqual(['business', 'ticket', 'vocabulary']);
     expect(Object.keys(status!.business).sort()).toEqual(
       ['address', 'color', 'email', 'logoUrl', 'name', 'phone', 'website'].sort(),
     );
