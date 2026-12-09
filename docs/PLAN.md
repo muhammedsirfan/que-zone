@@ -834,7 +834,7 @@ Architecture tests (`tests/architecture/rules.test.ts`):
 | Full per-company theming | `branding` JSONB, `getBranding()`, CSS variable | extend `BrandingSchema` (palette, fonts); map to CSS variables in the root layout |
 | Label designer and printers | `LabelRenderer` interface, `label_presets.fields` | add a `layout jsonb` column; `ZplLabelRenderer` / `EscPosLabelRenderer`; a print agent |
 | Voice agent and agent API | `ActorContext.kind = 'agent'`, services take an actor, `author_type 'ai'`, `preferred_language`, `recording_consent`, `/api/v1` pattern | `agent_api_keys(business_id, name, key_hash, role_id, last_used_at, revoked_at)`; `Authorization: Bearer` → actor with that role's permissions; `calls(business_id, customer_id, ticket_id, direction, started_at, ended_at, recording_path, consent_snapshot, transcript, summary)`; AI notes = `notes.author_type='ai'`, always internal until staff publish them; verification rules: the caller's phone must equal the customer's E.164 **and** the caller must state the ticket number before any status is disclosed |
-| Custom stages and fields UI | `workflow_*` data per service type; `custom_field_definitions`; `tickets.custom_fields` | admin screens editing those rows plus `check-workflow` validation before saving |
+| Custom stages and fields UI | `workflow_*` data per service type; `custom_field_definitions`; `tickets.custom_fields` | **Fields and step renaming built in M11.** Still LATER: adding, removing and reordering steps, and a form builder per step |
 | Reports | events, history, audit | read models built from `ticket_history` |
 | Billing | estimates in minor units | `invoices`, `payments` subscribed to `ticket.handed_over` |
 
@@ -914,6 +914,9 @@ Acceptance checks: everything green; app installable in Chrome (manual check lis
 ### M10: Staff app redesign and branding (asked for by the user after M9)
 Build: sidebar on computers and tab bar on phones; the business's name, logo and colour in the staff app (§10.3); the missing §10.1 settings; Home with a work list; the ticket list as a table when there is room; a redrawn ticket page with one-tap assignment; a shorter new-ticket form. No new data tables. Done when the earlier browser tests pass (updated only where the screen deliberately changed) and new ones cover the brand colour and the Home list.
 
+### M11: Generic and customisable businesses (asked for by the user after M10)
+Design: `docs/superpowers/specs/2026-12-09-generic-business-design.md`; plan: `docs/superpowers/plans/2026-12-09-m11-generic-business.md`. Build: industry templates (electronics, vehicles, appliances, other) copied at provisioning; add and switch off service types; custom intake fields (`services/fields`, one new column `custom_field_definitions.is_public`); a business's own words for item, technician, repair and ticket; rename steps and their labels. No new tables, no new permission keys. Done when the earlier tests pass and new ones cover each of these.
+
 ---
 
 ## 16. Open questions (each has a default that is used unless the user says otherwise)
@@ -959,14 +962,14 @@ Build: sidebar on computers and tab bar on phones; the business's name, logo and
 | Q37 | Who may correct a stage record? | Anyone who may record that type on the ticket (so a manager can fix a technician's estimate). Only the current record can be changed; earlier versions stay visible. |
 | Q38 | After a reopen, do the earlier inspection, estimate and approval still count? | Yes, as the guards in §7.3 are written. Changing the estimate makes the old approval stop counting, so the customer is asked again. |
 | Q39 | Are repair entries and test results one record or several? | Several: each is its own record, and each visit to Repair or Testing starts fresh. Records from an earlier visit cannot be changed. |
-| Q40 | What if a business renames a stage or adds its own? | The record forms are tied to the six default stage keys (§10.1). Renaming a stage's name is fine; a new stage gets move buttons but no record form. |
+| Q40 | What if a business renames a stage or adds its own? | The record forms are tied to the six default stage keys (§10.1). **M11:** an admin can rename a step, what the customer reads and the buttons (`/admin/steps`); keys, order and rules never change. Adding a step is still not built; a new one would get move buttons but no record form. |
 | Q41 | The search box takes a number or a phone: what do plain digits mean? | Both: the ticket with that number and, from four digits, phones ending in them. |
 | Q42 | Do the dashboard cards include closed tickets? | No. They count open tickets, and their links add an "Only open tickets" filter so the list matches the count. |
 | Q43 | A phone search puts the number in the page address (§15 asks for URL search params). Is that acceptable for logs? | Accepted for the MVP. The dev server does not print searches; a hosting provider's access logs will contain them. Review before going live (M9). |
 | Q44 | Where is the status page limit applied, and whose address is counted? A page cannot answer 429. | In `src/proxy.ts`, before the page runs. The address is the first `x-forwarded-for` entry, so the host must set or replace that header; otherwise visitors can avoid the limits, or all share one (DEPLOYMENT.md §5). |
 | Q45 | Can a switched-off tag be replaced? | Yes. "Make a new tag" switches the ticket's tag back on with a new code. Old codes stay dead. |
 | Q46 | Who may see a ticket's tag address? | Anyone with `label.print` or `qr.manage` for the ticket. |
-| Q47 | Can admins add or remove service types and label sizes? | They can edit service types, and add and edit label sizes. No new service type (it would also need a workflow) and no deleting, in the MVP. |
+| Q47 | Can admins add or remove service types and label sizes? | **M11 (replaces the MVP answer):** admins can add a service type (it gets the default steps, and optionally a template type's custom fields) and switch one off or on; never delete. The last active type cannot be switched off. Label sizes: add and edit, no deleting. |
 | Q48 | What can an admin change on the settings screen? | Everything §10.1 lists (business name, time zone, currency, country, ticket prefix until the first ticket exists) plus branding, contact details, what the status page shows and the photo limits. |
 | Q49 | How strict is the content security policy? | Scripts need a per-request nonce. Inline styles are allowed (label sizes and brand colour use them). Images may come from any https host, for business logos. |
 | Q50 | Lighthouse (§12, target ≥ 80 mobile) | **Not run yet.** A manual check in DEPLOYMENT.md §6. |
@@ -975,6 +978,11 @@ Build: sidebar on computers and tab bar on phones; the business's name, logo and
 | Q53 | Which service type is preselected on a new ticket? | The only one, when there is one. With several, none: staff must choose. |
 | Q54 | How far does white-labelling go? | The staff app, labels and status page carry the business name, logo and colour. Own web address, own app icon and branded sign-in are listed on the settings screen as "Not available yet" and are not built. |
 | Q55 | What does Home show under "Needs doing now"? | Open tickets that are overdue, then on hold, then assigned to you, at most 5 of each, each ticket once. |
+| Q56 | Do templates change a business that already exists? | No. A template is code copied once at provisioning (D7). Without `--template`, a business gets today's two service types, no fields and the default words. |
+| Q57 | Can custom field values be changed after intake? | Not in M11 (the same gap as item details). Values are never written to audit, events or logs, only the field keys. |
+| Q58 | Which words can a business change, and where do the new words show? | Item, technician, repair and ticket, each singular and plural, English only. They appear on every staff screen, error messages in the app and the customer status page. The `/api/v1` answers and the page title of the status page use the default words. |
+| Q59 | Do custom fields appear on labels, in search or on the dashboard? | No. The ticket page shows them; the status page shows only fields marked public. |
+| Q60 | Can a field's type or key, or a service type's key, change? | No. Archive instead of delete. A field switched off still shows on tickets that have a value for it. |
 
 ---
 
