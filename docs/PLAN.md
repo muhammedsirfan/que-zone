@@ -994,6 +994,12 @@ Design (binding, and it overrides the §2 decisions and §16 answers it lists in
 | Q74 | Who may remove a photo? (M15) | Staff with `ticket.update` (admin, manager, reception). Technicians may add photos but not remove them. Removal hides the photo (soft delete); the file stays for the audit trail. |
 | Q75 | Until when can custom field values change? (M15, answers Q57) | The same window as items: while the ticket is open and before the Repair step. Audit records the changed keys only. |
 | Q76 | How is the intake signature stored? (M15) | A PNG as photo kind `signature` in the private bucket. It does not count toward the photo limit, is shown apart from the photos, a new one replaces the old one, and it follows the photo upload switch. |
+| Q77 | What happens to `/t/{token}` once the QR holds the staff address `/s/{token}`? (M16) | Until M18 the same token still opens the customer status page at `/t/`, so labels printed before M16 keep working. M18 gives customers their own tracking token. |
+| Q78 | Which font does the label PDF use? (M16) | The built-in Helvetica. Letters it cannot draw (Arabic, Hindi) print as `?`; the browser quick print draws them. Embedding a font is deferred. |
+| Q79 | What happens when someone signed out scans a sticker? (M16) | Sign-in, then straight on to the ticket (`/login?next=`, accepted only for paths on this site). |
+| Q80 | What does staff see for a sticker they may not open? (M16) | The same "This tag does not open here" page for another business's sticker, a technician's unassigned ticket, and a switched-off or made-up tag. |
+| Q81 | What is the default label? (M16) | The one new service types start with. At most one per business (unique index); making another the default moves it. |
+| Q82 | How is the business name shown on a label, and when does the USB scanner listener act? (M16) | The `business_name` field (no separate switch); the field list stays in the `fields` column. The listener acts only when the focus is not in a text field, and not on `/scan`, which has its own input. |
 
 ---
 

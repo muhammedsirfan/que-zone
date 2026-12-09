@@ -17,7 +17,10 @@ import { decodeToken, encodeToken } from './token';
 const ticketIs = (actor: ActorContext, ticketId: string) =>
   and(eq(tickets.id, ticketId), eq(tickets.businessId, actor.businessId), isNull(tickets.deletedAt));
 
-/** The address to put in the ticket's QR code, or null if the tag is switched off. */
+/**
+ * The address to put in the ticket's QR code, or null if the tag is switched off. It is the staff scan
+ * address (spec §3): opening it needs a staff sign-in.
+ */
 export async function getTagUrl(actor: ActorContext, ticketId: string): Promise<string | null> {
   const [ticket] = await withActor(actor, (tx) =>
     tx
@@ -36,7 +39,7 @@ export async function getTagUrl(actor: ActorContext, ticketId: string): Promise<
 
   const env = getEnv();
   const token = encodeToken(ticketId, ticket.version, env.QR_SECRETS, env.QR_ACTIVE_KID);
-  return `${env.APP_BASE_URL}/t/${token}`;
+  return `${env.APP_BASE_URL}/s/${token}`;
 }
 
 /** Raising the version is what makes printed codes stop working. */
@@ -72,6 +75,23 @@ export const regenerateTag = (actor: ActorContext, ticketId: string) =>
   changeTag(actor, ticketId, 'regenerate');
 
 export const revokeTag = (actor: ActorContext, ticketId: string) => changeTag(actor, ticketId, 'revoke');
+
+/**
+ * Staff scan (spec §5.2): the ticket a sticker belongs to, read **through RLS**, so a sticker of another
+ * business, or a ticket the person may not open, answers null like a switched-off or made-up one.
+ */
+export async function resolveScan(actor: ActorContext, token: string): Promise<{ ticketId: string } | null> {
+  const decoded = decodeToken(token, getEnv().QR_SECRETS);
+  if (!decoded) return null;
+  const [row] = await withActor(actor, (tx) =>
+    tx
+      .select({ version: tickets.qrTokenVersion, revokedAt: tickets.qrRevokedAt })
+      .from(tickets)
+      .where(ticketIs(actor, decoded.ticketId)),
+  );
+  if (!row || row.revokedAt || !decoded.verify(row.version)) return null;
+  return { ticketId: decoded.ticketId };
+}
 
 /**
  * Public: whoever holds a valid token may learn which ticket it is. Privileged, because the visitor has

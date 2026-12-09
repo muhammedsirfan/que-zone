@@ -1,11 +1,18 @@
 'use client';
 
-import { Home, PlusCircle, Ticket, UserCog, Users } from 'lucide-react';
+import { Home, PlusCircle, ScanLine, Ticket, UserCog, Users } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useStrings } from '@/components/app/vocabulary';
 
-const ICONS = { home: Home, tickets: Ticket, new: PlusCircle, customers: Users, admin: UserCog };
+const ICONS = {
+  home: Home,
+  tickets: Ticket,
+  new: PlusCircle,
+  scan: ScanLine,
+  customers: Users,
+  admin: UserCog,
+};
 
 export interface NavLink {
   href: string;

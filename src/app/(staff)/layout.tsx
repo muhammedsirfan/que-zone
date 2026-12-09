@@ -1,6 +1,7 @@
 import { AppHeader } from '@/components/app/app-header';
 import { requireSession } from '@/server/auth/actor';
 import { getVocabulary } from '@/server/auth/words';
+import { ScanListener } from '@/components/app/scan-listener';
 import { VocabularyProvider } from '@/components/app/vocabulary';
 import { getBranding } from '@/server/services/tenancy';
 import type { Metadata } from 'next';
@@ -25,6 +26,7 @@ export default async function StaffLayout({ children }: LayoutProps<'/'>) {
       {/* The business's colour for the whole app, dialogs included. `getBranding` only returns a checked
           #rrggbb value. */}
       <style>{theme}</style>
+      <ScanListener />
       <AppHeader
         subject={{ userId: actor.userId, permissions: actor.permissions }}
         brand={{ name: brand.name, logoUrl: brand.logoUrl }}

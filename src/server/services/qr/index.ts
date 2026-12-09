@@ -2,6 +2,7 @@ export {
   getPublicStatus,
   getTagUrl,
   regenerateTag,
+  resolveScan,
   resolveToken,
   revokeTag,
   type PublicTicketStatus,

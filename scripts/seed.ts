@@ -92,8 +92,9 @@ const COMPANIES: CompanySpec[] = [
       name: 'Laptop sticker 50 × 50 mm',
       widthMm: 50,
       heightMm: 50,
-      qrSizeMm: 30,
-      fields: ['ticket_number', 'item_summary', 'received_date', 'business_name'],
+      qrSizeMm: 25,
+      fields: ['ticket_number', 'item_index', 'item_summary'],
+      layout: { qrPosition: 'top', showLogo: true, fontScale: 0.8, align: 'center' },
     },
   },
   {
@@ -117,12 +118,13 @@ const COMPANIES: CompanySpec[] = [
       qrSizeMm: 50,
       fields: [
         'ticket_number',
+        'item_index',
         'item_identifier',
         'item_summary',
         'received_date',
-        'business_name',
         'business_phone',
       ],
+      layout: { qrPosition: 'left', showLogo: true, border: 'thin', fontScale: 0.8, marginMm: 3 },
     },
   },
   {
@@ -143,8 +145,9 @@ const COMPANIES: CompanySpec[] = [
       name: 'Phone sticker 40 × 30 mm',
       widthMm: 40,
       heightMm: 30,
-      qrSizeMm: 22,
-      fields: ['ticket_number', 'item_summary'],
+      qrSizeMm: 20,
+      fields: ['ticket_number', 'item_index', 'item_summary'],
+      layout: { qrPosition: 'left', fontScale: 0.8, marginMm: 1 },
     },
   },
   {
@@ -166,7 +169,7 @@ const COMPANIES: CompanySpec[] = [
       widthMm: 60,
       heightMm: 40,
       qrSizeMm: 30,
-      fields: ['ticket_number', 'item_summary', 'business_phone'],
+      fields: ['ticket_number', 'item_index', 'item_summary', 'business_phone'],
     },
   },
 ];

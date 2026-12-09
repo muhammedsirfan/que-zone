@@ -32,6 +32,8 @@ export const labelPresets = pgTable(
     heightMm: mm('height_mm'),
     qrSizeMm: mm('qr_size_mm'),
     fields: text('fields').array().notNull(),
+    /** `LabelLayoutSchema` (M16); `{}` reads as the defaults. */
+    layout: jsonb('layout').notNull().default({}),
     isDefault: boolean('is_default').notNull().default(false),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
@@ -41,6 +43,10 @@ export const labelPresets = pgTable(
   (t) => [
     unique('label_presets_id_business').on(t.id, t.businessId),
     index('label_presets_business').on(t.businessId),
+    // One default label size per business (PLAN Q81).
+    uniqueIndex('label_presets_one_default')
+      .on(t.businessId)
+      .where(sql`${t.isDefault}`),
     check('label_presets_positive', sql`${t.widthMm} > 0 and ${t.heightMm} > 0 and ${t.qrSizeMm} > 0`),
     check('label_presets_qr_fits', sql`${t.qrSizeMm} <= least(${t.widthMm}, ${t.heightMm})`),
     check('label_presets_known_fields', sql`${t.fields} <@ ${textArray(LABEL_FIELDS)}`),

@@ -1,6 +1,6 @@
 'use client';
 
-import { Printer } from 'lucide-react';
+import { FileDown, Printer } from 'lucide-react';
 import Link from 'next/link';
 import { useState, useTransition } from 'react';
 import { ErrorText } from '@/components/app/form';
@@ -53,13 +53,24 @@ export function TagPanel({
     <Panel title={text.title}>
       {off ? <p className="mb-2 text-sm">{text.off}</p> : null}
       {canPrint && !off ? (
-        <Link
-          href={`/tickets/${ticketId}/label`}
-          className={buttonVariants({ variant: 'outline', className: 'h-11 gap-2' })}
-        >
-          <Printer aria-hidden className="size-4" />
-          {text.print}
-        </Link>
+        <div className="flex flex-wrap gap-2">
+          <Link
+            href={`/tickets/${ticketId}/label`}
+            className={buttonVariants({ variant: 'outline', className: 'h-11 gap-2' })}
+          >
+            <Printer aria-hidden className="size-4" />
+            {text.print}
+          </Link>
+          <a
+            href={`/tickets/${ticketId}/label/pdf`}
+            target="_blank"
+            rel="noopener"
+            className={buttonVariants({ variant: 'outline', className: 'h-11 gap-2' })}
+          >
+            <FileDown aria-hidden className="size-4" />
+            {STRINGS.labels.pdf}
+          </a>
+        </div>
       ) : null}
       {canManage ? (
         <div className="mt-1">

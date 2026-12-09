@@ -19,8 +19,9 @@ describe('labels', () => {
     const ticket = await makeTicket(businessId);
     const before = await getLabelData(admin.actor, ticket.id);
     expect(before.preset).toMatchObject({ widthMm: 50, heightMm: 25, qrSizeMm: 20 });
-    expect(before.data.tagUrl).toContain('/t/');
-    expect(before.data.qrSvg).toMatch(/^<svg/);
+    expect(before.labels).toHaveLength(1);
+    expect(before.labels[0]!.tagUrl).toContain('/s/');
+    expect(before.labels[0]!.qrSvg).toMatch(/^<svg/);
 
     const { id } = await upsertPreset(admin.actor, custom);
     await setServiceTypePreset(admin.actor, { serviceTypeId: ticket.serviceTypeId, labelPresetId: id });

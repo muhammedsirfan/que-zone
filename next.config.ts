@@ -23,6 +23,8 @@ const nextConfig: NextConfig = {
     },
     // The tag in a status page address is what grants access, so it must not leak to other sites.
     { source: '/t/:token*', headers: [{ key: 'Referrer-Policy', value: 'no-referrer' }] },
+    // The staff scan address carries the same token (PLAN Q77).
+    { source: '/s/:token*', headers: [{ key: 'Referrer-Policy', value: 'no-referrer' }] },
     { source: '/sw.js', headers: [{ key: 'Cache-Control', value: 'no-cache' }] },
   ],
 };

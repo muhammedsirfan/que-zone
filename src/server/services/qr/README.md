@@ -1,13 +1,16 @@
 # qr
 
-**Purpose:** the signed tag printed on a ticket's label, and what a customer sees when they scan it
-(PLAN D16, D17, §11).
+**Purpose:** the signed tag printed on a ticket's label (PLAN D16, §11). Since M16 the QR is for staff:
+it encodes `/s/{token}`, which needs a staff sign-in. Until M18 the same token still opens the customer
+status page at `/t/{token}` (PLAN Q77).
 
 **Public functions** (`index.ts`)
 
 - `getTagUrl(actor, ticketId)`: the address for the QR code, or null if switched off. `label.print` or
   `qr.manage`.
 - `regenerateTag(actor, ticketId)`, `revokeTag(actor, ticketId)`: `qr.manage`.
+- `resolveScan(actor, token)`: staff, `{ ticketId }` or null. Reads the ticket through RLS, so another
+  business's sticker or a ticket the person may not open answers null.
 - `resolveToken(token)`: public, `{ ticketId, businessId }` or null.
 - `getPublicStatus(token)`: public, the `PublicTicketStatus` list of facts or null.
 

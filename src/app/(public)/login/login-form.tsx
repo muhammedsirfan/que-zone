@@ -7,10 +7,11 @@ import { Label } from '@/components/ui/label';
 import { STRINGS } from '@/shared/strings/en';
 import { signIn, type LoginState } from './actions';
 
-export function LoginForm({ initialError }: { initialError?: string }) {
+export function LoginForm({ initialError, next }: { initialError?: string; next?: string | null }) {
   const [state, action, pending] = useActionState<LoginState, FormData>(signIn, { error: initialError });
   return (
     <form action={action} className="flex flex-col gap-4">
+      {next ? <input type="hidden" name="next" value={next} /> : null}
       <div className="flex flex-col gap-2">
         <Label htmlFor="email">{STRINGS.auth.email}</Label>
         <Input

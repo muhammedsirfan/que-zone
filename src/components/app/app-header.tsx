@@ -41,6 +41,7 @@ export async function AppHeader({
       show: !!scopeOf(subject, 'ticket.read'),
     },
     { href: '/tickets/new', icon: 'new', label: STRINGS.nav.newTicket, show: can(subject, 'ticket.create') },
+    { href: '/scan', icon: 'scan', label: STRINGS.nav.scan, show: !!scopeOf(subject, 'ticket.read') },
     {
       href: '/customers',
       icon: 'customers',

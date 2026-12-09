@@ -1,0 +1,4 @@
+ALTER TABLE "label_presets" DROP CONSTRAINT "label_presets_known_fields";--> statement-breakpoint
+ALTER TABLE "label_presets" ADD COLUMN "layout" jsonb DEFAULT '{}'::jsonb NOT NULL;--> statement-breakpoint
+CREATE UNIQUE INDEX "label_presets_one_default" ON "label_presets" USING btree ("business_id") WHERE "label_presets"."is_default";--> statement-breakpoint
+ALTER TABLE "label_presets" ADD CONSTRAINT "label_presets_known_fields" CHECK ("label_presets"."fields" <@ array['ticket_number','item_index','item_summary','item_identifier','received_date','expected_date','business_name','business_phone','customer_name','technician_name']::text[]);

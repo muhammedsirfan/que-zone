@@ -10,7 +10,10 @@ import { makeBusiness, makeUser, rawSql, sql, type TestUser } from '../fixtures'
 import { makeTicket } from '../fixtures/data';
 import { move } from '../fixtures/records';
 
-/** AT5: a tag opens the right ticket, can be switched off, and shows a customer nothing internal. */
+/**
+ * AT5: a tag opens the right ticket, can be switched off, and shows a customer nothing internal. Since M16
+ * the QR holds the staff address `/s/`; until M18 the same token still opens the status page (PLAN Q77).
+ */
 let businessId: string;
 let reception: TestUser;
 let manager: TestUser;
@@ -21,7 +24,7 @@ beforeAll(async () => {
   manager = await makeUser(businessId, 'manager');
 });
 
-const tokenOf = (url: string | null) => url!.split('/t/')[1]!;
+const tokenOf = (url: string | null) => url!.split('/s/')[1]!;
 const tagOf = async (ticketId: string) => tokenOf(await getTagUrl(reception.actor, ticketId));
 
 const MARKERS = ['MARK-NOTE', 'MARK-HOLD', 'MARK-FINDINGS', 'MARK-SERIAL', 'MARK-PROBLEM', 'MARK-CUSTOMER'];
@@ -51,7 +54,7 @@ describe('AT5: QR tags', () => {
   it('resolves to the ticket it was printed for', async () => {
     const ticket = await makeTicket(businessId);
     const url = await getTagUrl(reception.actor, ticket.id);
-    expect(url).toMatch(/^https?:\/\/[^/]+\/t\/[A-Za-z0-9_-]{39}$/);
+    expect(url).toMatch(/^https?:\/\/[^/]+\/s\/[A-Za-z0-9_-]{39}$/);
     expect(await resolveToken(tokenOf(url))).toEqual({ ticketId: ticket.id, businessId });
   });
 

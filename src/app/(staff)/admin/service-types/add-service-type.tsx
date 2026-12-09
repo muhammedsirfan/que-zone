@@ -18,7 +18,7 @@ export function AddServiceType({
   presets,
   templates,
 }: {
-  presets: { id: string; name: string }[];
+  presets: { id: string; name: string; isDefault: boolean }[];
   templates: TemplateChoice[];
 }) {
   const STRINGS = useStrings();
@@ -98,7 +98,11 @@ export function AddServiceType({
         />
       </FormRow>
       <FormRow id="new-preset" label={text.preset}>
-        <NativeSelect id="new-preset" name="labelPresetId" defaultValue={presets[0]?.id}>
+        <NativeSelect
+          id="new-preset"
+          name="labelPresetId"
+          defaultValue={(presets.find((preset) => preset.isDefault) ?? presets[0])?.id}
+        >
           {presets.map((preset) => (
             <option key={preset.id} value={preset.id}>
               {preset.name}

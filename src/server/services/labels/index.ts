@@ -1,2 +1,12 @@
-export { getLabelData, listPresets, setServiceTypePreset, upsertPreset } from './labels.service';
-export { HtmlPrintLabelRenderer, type LabelData, type LabelPreset, type LabelRenderer } from './renderer';
+export {
+  getDesignerSample,
+  getLabelData,
+  listPresets,
+  renderLabelPdf,
+  setDefaultPreset,
+  setServiceTypePreset,
+  upsertPreset,
+  type TicketLabels,
+} from './labels.service';
+export { BrowserPdfAdapter, type LabelJob, type PrinterAdapter, type PrintResult } from './printer';
+export type { LabelData, LabelPreset } from './types';

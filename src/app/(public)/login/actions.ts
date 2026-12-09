@@ -8,6 +8,7 @@ import { createSupabaseServerClient } from '@/server/auth/supabase';
 import { RateLimitError } from '@/server/lib/errors';
 import { hitLogin } from '@/server/services/ratelimit';
 import { loadSession } from '@/server/services/users';
+import { safeNext } from '@/shared/domain/safe-next';
 import { LoginSchema } from '@/shared/schemas/auth';
 import { STRINGS } from '@/shared/strings/en';
 
@@ -36,7 +37,9 @@ export async function signIn(_previous: LoginState, formData: FormData): Promise
     await supabase.auth.signOut();
     return { error: STRINGS.auth.noAccess, email };
   }
-  redirect(session.member.mustChangePassword ? '/account/password' : '/dashboard');
+  if (session.member.mustChangePassword) redirect('/account/password');
+  // A scanned sticker brings a signed-out person here first, then on to the ticket (PLAN Q79).
+  redirect(safeNext(formData.get('next')) ?? '/dashboard');
 }
 
 export async function signOut(): Promise<void> {

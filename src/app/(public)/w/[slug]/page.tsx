@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import Image from 'next/image';
 import { notFound } from 'next/navigation';
 import { getPublicBrandingBySlug } from '@/server/services/tenancy';
+import { safeNext } from '@/shared/domain/safe-next';
 import { fmt, STRINGS } from '@/shared/strings/en';
 import { LoginForm } from '../../login/login-form';
 
@@ -15,7 +16,7 @@ export async function generateMetadata({ params }: PageProps<'/w/[slug]'>): Prom
 }
 
 /** A company's own sign-in page: its name, logo and colour, then the normal sign-in. */
-export default async function BrandedLoginPage({ params }: PageProps<'/w/[slug]'>) {
+export default async function BrandedLoginPage({ params, searchParams }: PageProps<'/w/[slug]'>) {
   const brand = await getPublicBrandingBySlug((await params).slug);
   if (!brand) notFound();
   // At the root, where --primary is computed. `getPublicBrandingBySlug` returns a checked #rrggbb only.
@@ -46,7 +47,7 @@ export default async function BrandedLoginPage({ params }: PageProps<'/w/[slug]'
         </div>
         <section className="rounded-2xl border border-t-4 border-t-primary bg-card p-6 shadow-lg sm:p-8">
           <h1 className="mb-5 text-xl font-semibold">{STRINGS.auth.brandedHeading}</h1>
-          <LoginForm />
+          <LoginForm next={safeNext((await searchParams).next)} />
         </section>
         <p className="mt-6 text-center text-xs text-muted-foreground">{STRINGS.auth.poweredBy}</p>
       </div>

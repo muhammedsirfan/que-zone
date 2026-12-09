@@ -1,12 +1,13 @@
 import { Ticket } from 'lucide-react';
 import type { Metadata } from 'next';
+import { safeNext } from '@/shared/domain/safe-next';
 import { STRINGS } from '@/shared/strings/en';
 import { LoginForm } from './login-form';
 
 export const metadata: Metadata = { title: STRINGS.auth.title };
 
 export default async function LoginPage({ searchParams }: PageProps<'/login'>) {
-  const { error } = await searchParams;
+  const { error, next } = await searchParams;
   return (
     <main className="flex flex-1 items-center justify-center bg-background p-4">
       <div className="w-full max-w-sm">
@@ -21,7 +22,10 @@ export default async function LoginPage({ searchParams }: PageProps<'/login'>) {
         </div>
         <section className="rounded-2xl border bg-card p-6 shadow-lg sm:p-8">
           <h1 className="mb-5 text-xl font-semibold">{STRINGS.auth.title}</h1>
-          <LoginForm initialError={error === 'no_access' ? STRINGS.auth.noAccess : undefined} />
+          <LoginForm
+            initialError={error === 'no_access' ? STRINGS.auth.noAccess : undefined}
+            next={safeNext(next)}
+          />
         </section>
       </div>
     </main>

@@ -12,6 +12,8 @@ export interface StorageProvider {
   uploadPublic(bucket: string, path: string, bytes: Uint8Array, contentType: string): Promise<void>;
   removePublic(bucket: string, path: string): Promise<void>;
   publicUrl(bucket: string, path: string): string;
+  /** A public asset's bytes, or null if it cannot be read. */
+  downloadPublic(bucket: string, path: string): Promise<Uint8Array | null>;
 }
 
 const BUCKET = 'ticket-photos';
@@ -38,6 +40,12 @@ class SupabaseStorageProvider implements StorageProvider {
 
   async removePublic(bucket: string, path: string) {
     await this.bucket(bucket).remove([path]);
+  }
+
+  async downloadPublic(bucket: string, path: string) {
+    const { data, error } = await this.bucket(bucket).download(path);
+    if (error || !data) return null;
+    return new Uint8Array(await data.arrayBuffer());
   }
 
   /** Built by hand: the same address the storage client returns, without a network call. */

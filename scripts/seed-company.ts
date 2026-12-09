@@ -9,7 +9,8 @@ import path from 'node:path';
 import { eq } from 'drizzle-orm';
 import { businesses } from '@/server/db/schema';
 import { withSystem } from '@/server/db/system';
-import { setServiceTypePreset, upsertPreset } from '@/server/services/labels';
+import { setDefaultPreset, setServiceTypePreset, upsertPreset } from '@/server/services/labels';
+import type { LabelLayout } from '@/shared/schemas/labels';
 import { addNote } from '@/server/services/notes';
 import {
   createEstimate,
@@ -92,7 +93,14 @@ export interface CompanySpec {
   contact: { phone: string; email: string; address: string; website?: string };
   team: readonly Person[];
   jobs: Job[];
-  label: { name: string; widthMm: number; heightMm: number; qrSizeMm: number; fields: LabelField[] };
+  label: {
+    name: string;
+    widthMm: number;
+    heightMm: number;
+    qrSizeMm: number;
+    fields: LabelField[];
+    layout?: Partial<LabelLayout>;
+  };
 }
 
 const ORDER: Stop[] = ['intake', 'inspection', 'estimate', 'approval', 'repair', 'testing', 'ready'];
@@ -166,6 +174,7 @@ export async function seedCompany(spec: CompanySpec, password: string): Promise<
   if (!serviceType) throw new Error('The template has no service type');
   const preset = await upsertPreset(admin, spec.label);
   await setServiceTypePreset(admin, { serviceTypeId: serviceType.id, labelPresetId: preset.id });
+  await setDefaultPreset(admin, preset.id);
 
   // Oldest first, so ticket numbers rise with time as they would in real life.
   const planned = spec.jobs.map((job, index) => ({ job, ...timing(job, index) }));

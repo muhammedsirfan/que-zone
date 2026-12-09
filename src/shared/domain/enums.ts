@@ -23,6 +23,7 @@ export const HISTORY_EVENTS = [
 ] as const;
 export const LABEL_FIELDS = [
   'ticket_number',
+  'item_index',
   'item_summary',
   'item_identifier',
   'received_date',
@@ -30,6 +31,7 @@ export const LABEL_FIELDS = [
   'business_name',
   'business_phone',
   'customer_name',
+  'technician_name',
 ] as const;
 
 export type TemplateKey = (typeof TEMPLATE_KEYS)[number];

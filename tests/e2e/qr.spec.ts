@@ -32,8 +32,9 @@ async function taggedTicket() {
     where id = ${ticket.id}`);
   await rawSql(sql`update customers set full_name = 'MARK-CUSTOMER' where id = ${ticket.customerId}`);
   await addNote(admin.actor, { ticketId: ticket.id, body: 'MARK-NOTE' });
-  const path = new URL((await getTagUrl(admin.actor, ticket.id))!).pathname;
-  return { ...ticket, path };
+  // The QR holds the staff address; until M18 the same token opens the customer page (PLAN Q77).
+  const staffPath = new URL((await getTagUrl(admin.actor, ticket.id))!).pathname;
+  return { ...ticket, staffPath, path: staffPath.replace('/s/', '/t/') };
 }
 
 test('a customer who scans the tag sees the status and nothing internal', async ({ page }) => {
@@ -54,14 +55,15 @@ test('a customer who scans the tag sees the status and nothing internal', async 
 
 test('staff who scan the tag land on the ticket, if they may see it', async ({ page }) => {
   const ticket = await taggedTicket();
+  await page.goto(ticket.staffPath);
+  await expect(page).toHaveURL(/\/login\?next=\/s\//);
   await signIn(page, admin);
-  await page.goto(ticket.path);
+  await page.goto(ticket.staffPath);
   await expect(page).toHaveURL(new RegExp(`/tickets/${ticket.id}$`));
 
   await signIn(page, technician);
-  await page.goto(ticket.path);
-  await expect(page).toHaveURL(new RegExp(`${ticket.path}$`));
-  await expect(page.getByText(STRINGS.publicStatus.status)).toBeVisible();
+  await page.goto(ticket.staffPath);
+  await expect(page.getByRole('heading', { name: STRINGS.scan.notHereTitle })).toBeVisible();
 });
 
 test('a switched-off tag and a made-up one look the same', async ({ page }) => {

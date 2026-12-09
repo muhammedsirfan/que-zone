@@ -65,3 +65,20 @@ async function setLogoPath(actor: ActorContext, path: string | undefined): Promi
     return branding.logoPath;
   });
 }
+
+/**
+ * The uploaded logo's bytes, for PDFs. Only a logo in our own bucket is read: a logo address typed in
+ * by the business is never fetched by the server.
+ */
+export async function getLogoImage(
+  actor: ActorContext,
+): Promise<{ bytes: Uint8Array; type: 'png' | 'jpg' } | null> {
+  const [row] = await withActor(actor, (tx) =>
+    tx.select({ branding: businesses.branding }).from(businesses).where(eq(businesses.id, actor.businessId)),
+  );
+  const path = row && BrandingSchema.safeParse(row.branding).data?.logoPath;
+  if (!path || !path.startsWith(`${actor.businessId}/`)) return null;
+  const bytes = await getStorage().downloadPublic(BRAND_BUCKET, path);
+  const type = bytes && detectImageType(bytes);
+  return bytes && type ? { bytes, type } : null;
+}
