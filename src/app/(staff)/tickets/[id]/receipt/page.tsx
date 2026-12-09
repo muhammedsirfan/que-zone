@@ -1,0 +1,80 @@
+import type { Metadata } from 'next';
+import { Fact, PrintSheet, printFormat } from '@/components/app/print-sheet';
+import { getStrings } from '@/server/auth/words';
+import { requireSession } from '@/server/auth/actor';
+import { orNotFound } from '@/server/lib/or-not-found';
+import { getBusiness, getBranding } from '@/server/services/tenancy';
+import { getTicket } from '@/server/services/tickets';
+import { formatDate, formatDateTime } from '@/shared/domain/dates';
+import { fmt } from '@/shared/strings/en';
+
+export async function generateMetadata(): Promise<Metadata> {
+  const STRINGS = await getStrings();
+  return { title: STRINGS.print.receipt };
+}
+
+/** What the customer takes home when they leave the item (spec §8). */
+export default async function ReceiptPage({ params, searchParams }: PageProps<'/tickets/[id]/receipt'>) {
+  const STRINGS = await getStrings();
+  const { actor } = await requireSession();
+  const { id } = await params;
+  const format = printFormat((await searchParams).format);
+  const ticket = await orNotFound(getTicket(actor, id));
+  const [business, brand] = await Promise.all([getBusiness(actor), getBranding(actor.businessId)]);
+
+  return (
+    <PrintSheet
+      format={format}
+      backHref={`/tickets/${id}`}
+      formatHref={(f) => `/tickets/${id}/receipt?format=${f}`}
+      brand={brand}
+      title={fmt(STRINGS.print.receiptTitle, { number: ticket.ticketNumber })}
+    >
+      <h1 className="mb-2 text-lg font-bold">
+        {STRINGS.print.receipt} {ticket.ticketNumber}
+      </h1>
+      <Fact label={STRINGS.print.received}>{formatDateTime(ticket.createdAt, business.timezone)}</Fact>
+      {ticket.expectedDate ? (
+        <Fact label={STRINGS.print.expected}>{formatDate(ticket.expectedDate)}</Fact>
+      ) : null}
+      {ticket.customerName ? <Fact label={STRINGS.print.customer}>{ticket.customerName}</Fact> : null}
+
+      <h2 className="mt-3 mb-1 font-semibold">{STRINGS.print.itemsReceived}</h2>
+      <ol className="flex flex-col gap-2">
+        {ticket.items.map((item) => (
+          <li key={item.id} className="border-t border-black/30 pt-1">
+            <p className="font-medium">
+              {fmt(STRINGS.common.numbered, {
+                n: item.position,
+                text:
+                  [item.brand, item.model, item.itemType].filter(Boolean).join(' ') +
+                  (item.identifier ? ` (${item.identifier})` : ''),
+              })}
+            </p>
+            {item.accessories.length ? (
+              <p>
+                {fmt(STRINGS.common.labelValue, {
+                  label: STRINGS.print.accessories,
+                  value: item.accessories.join(', '),
+                })}
+              </p>
+            ) : null}
+            {item.conditionNotes ? (
+              <p>
+                {fmt(STRINGS.common.labelValue, {
+                  label: STRINGS.print.condition,
+                  value: item.conditionNotes,
+                })}
+              </p>
+            ) : null}
+            {item.problem ? (
+              <p>{fmt(STRINGS.common.labelValue, { label: STRINGS.print.problem, value: item.problem })}</p>
+            ) : null}
+          </li>
+        ))}
+      </ol>
+      <p className="mt-4">{STRINGS.print.keep}</p>
+      <p className="mt-2 font-medium">{STRINGS.print.thanks}</p>
+    </PrintSheet>
+  );
+}

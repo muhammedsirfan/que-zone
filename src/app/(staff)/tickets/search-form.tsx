@@ -18,12 +18,13 @@ export async function SearchForm({
   technicians: { userId: string; displayName: string }[] | null;
 }) {
   const STRINGS = await getStrings();
-  const { q, before: _page, ...rest } = filter;
+  const { q, before: _page, view, ...rest } = filter;
   const filtering = Object.keys(rest).length > 0;
 
   return (
     // The key resets the fields when the address changes, for example through "Show all".
     <Form key={JSON.stringify(filter)} action="/tickets" className="mb-4 flex flex-col gap-3">
+      {view ? <input type="hidden" name="view" value={view} /> : null}
       <div className="flex items-end gap-2">
         <div className="min-w-0 flex-1">
           <FormRow id="q" label={STRINGS.search.label}>
@@ -69,6 +70,7 @@ export async function SearchForm({
           <div className="sm:col-span-2 sm:flex sm:gap-6">
             <CheckboxRow name="open" label={STRINGS.search.open} defaultChecked={filter.open} />
             <CheckboxRow name="hold" label={STRINGS.search.onHold} defaultChecked={filter.hold} />
+            <CheckboxRow name="parts" label={STRINGS.search.parts} defaultChecked={filter.parts} />
             <CheckboxRow name="overdue" label={STRINGS.search.overdue} defaultChecked={filter.overdue} />
           </div>
         </div>

@@ -146,6 +146,7 @@ export const ticketItems = pgTable(
   },
   (t) => [
     unique('ticket_items_id_business').on(t.id, t.businessId),
+    unique('ticket_items_id_ticket_business').on(t.id, t.ticketId, t.businessId),
     index('ticket_items_ticket').on(t.businessId, t.ticketId, t.position),
     index('ticket_items_identifier').on(t.businessId, sql`upper(${t.identifier})`),
     foreignKey({

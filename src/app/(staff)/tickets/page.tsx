@@ -10,7 +10,9 @@ import { listStages } from '@/server/services/workflow';
 import { scopeOf } from '@/shared/permissions/can';
 import { TicketFilterSchema, type TicketFilter } from '@/shared/schemas/search';
 import { getStrings } from '@/server/auth/words';
+import { fmt } from '@/shared/strings/en';
 import { SearchForm } from './search-form';
+import { TicketBoard, type BoardTicket } from './ticket-board';
 
 export async function generateMetadata(): Promise<Metadata> {
   const STRINGS = await getStrings();
@@ -24,6 +26,8 @@ const address = (filter: TicketFilter) => {
   return query ? `/tickets?${query}` : '/tickets';
 };
 
+const BOARD_SIZE = 100;
+
 const pageLink = 'min-h-11 content-center rounded-xl border bg-card shadow-sm px-4 text-primary';
 
 export default async function TicketsPage({ searchParams }: PageProps<'/tickets'>) {
@@ -31,26 +35,66 @@ export default async function TicketsPage({ searchParams }: PageProps<'/tickets'
   const { actor } = await requireSession();
   // A hand-typed address with nonsense in it shows the unfiltered list.
   const filter = TicketFilterSchema.safeParse(await searchParams).data ?? {};
-  const { tickets, nextBefore } = await orNotFound(searchTickets(actor, filter));
+  const board = filter.view === 'board';
+  // The board shows every open ticket at once, so it asks for more than one page of the list.
+  const { tickets, nextBefore } = await orNotFound(
+    board ? searchTickets(actor, { ...filter, open: true }, BOARD_SIZE) : searchTickets(actor, filter),
+  );
   const stages = await listStages(actor);
   const steps = [...new Map(stages.map((s) => [s.key, s])).values()];
-  const { before, ...criteria } = filter;
+  const { before, view: _view, ...criteria } = filter;
   const filtered = Object.keys(criteria).length > 0;
+  const withView = (next?: 'board') => address({ ...criteria, ...(next ? { view: next } : {}) });
+  const cards: BoardTicket[] = tickets.map((t) => ({
+    id: t.id,
+    ticketNumber: t.ticketNumber,
+    stageKey: t.stageKey,
+    title: [t.itemBrand, t.itemModel, t.itemType].filter(Boolean).join(' '),
+    customerName: t.customerName,
+    technicianName: t.technicianName,
+    priority: t.priority,
+    onHold: t.onHold,
+    awaitingParts: t.holdReason === 'waiting_parts',
+    expectedDate: t.expectedDate,
+  }));
+  const toggle = (active: boolean) =>
+    `inline-flex min-h-11 items-center rounded-lg border px-4 text-sm font-medium ${
+      active ? 'bg-primary text-primary-foreground' : 'bg-card'
+    }`;
 
   return (
     <>
       <PageTitle>{STRINGS.tickets.title}</PageTitle>
+      <nav aria-label={STRINGS.tickets.views} className="mb-3 flex gap-2">
+        <Link href={withView()} aria-current={board ? undefined : 'page'} className={toggle(!board)}>
+          {STRINGS.tickets.viewList}
+        </Link>
+        <Link href={withView('board')} aria-current={board ? 'page' : undefined} className={toggle(board)}>
+          {STRINGS.tickets.viewBoard}
+        </Link>
+      </nav>
       <SearchForm
         filter={filter}
         stages={steps}
         technicians={scopeOf(actor, 'ticket.read') === 'all' ? await listTechnicians(actor) : null}
       />
-      <TicketList
-        tickets={tickets}
-        stages={stages}
-        empty={filtered ? STRINGS.search.noMatch : STRINGS.tickets.empty}
-      />
-      <div className="mt-4 flex justify-between gap-3">
+      {board ? (
+        <>
+          <TicketBoard steps={steps.filter((s) => !s.closesOnEnter)} tickets={cards} />
+          {nextBefore ? (
+            <p className="text-sm text-muted-foreground">
+              {fmt(STRINGS.tickets.boardMore, { n: BOARD_SIZE })}
+            </p>
+          ) : null}
+        </>
+      ) : (
+        <TicketList
+          tickets={tickets}
+          stages={stages}
+          empty={filtered ? STRINGS.search.noMatch : STRINGS.tickets.empty}
+        />
+      )}
+      <div className={board ? 'hidden' : 'mt-4 flex justify-between gap-3'}>
         {before ? (
           <Link href={address(criteria)} className={pageLink}>
             {STRINGS.search.newest}

@@ -24,6 +24,7 @@ describe('business settings', () => {
       showExpectedDate: false,
       photoUpload: false,
       maxPerTicket: '8',
+      taxPercent: '7.5',
     });
 
     expect(await getBranding(businessId)).toMatchObject({
@@ -36,6 +37,7 @@ describe('business settings', () => {
     const business = await getBusiness(admin.actor);
     expect(business.settings.statusPage).toEqual({ showExpectedDate: false, showItemSummary: true });
     expect(business.settings.photo).toMatchObject({ maxPerTicket: 8, maxLongEdgePx: 1600 });
+    expect(business.settings.tax.rateBp).toBe(750);
     expect(business.featureFlags).toEqual({ customerStatusPage: true, photoUpload: false });
 
     const audit = await rawSql(sql`select before, after from audit_log

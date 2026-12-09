@@ -52,6 +52,8 @@ function matches(q: string, country: string): SQL {
 export async function searchTickets(
   actor: ActorContext,
   raw: unknown,
+  /** The board shows more at once than a page of the list does. */
+  pageSize = PAGE_SIZE,
 ): Promise<{ tickets: TicketSummary[]; nextBefore: number | null }> {
   const filter = TicketFilterSchema.parse(raw);
   const base = visible(actor);
@@ -72,6 +74,7 @@ export async function searchTickets(
           filter.from ? gte(tickets.createdAt, startOfDay(filter.from, timezone)) : undefined,
           filter.to ? lt(tickets.createdAt, startOfDay(dayAfter(filter.to), timezone)) : undefined,
           filter.hold ? eq(tickets.onHold, true) : undefined,
+          filter.parts ? and(eq(tickets.onHold, true), eq(tickets.holdReason, 'waiting_parts')) : undefined,
           filter.open ? isNull(tickets.closedAt) : undefined,
           filter.overdue ? overdue(timezone) : undefined,
           filter.before ? lt(tickets.seq, filter.before) : undefined,
@@ -79,15 +82,15 @@ export async function searchTickets(
       )
       // The number is unique per business and grows with time, so pages never overlap.
       .orderBy(desc(tickets.seq))
-      .limit(PAGE_SIZE + 1),
+      .limit(pageSize + 1),
   );
 
-  const page = rows.slice(0, PAGE_SIZE);
+  const page = rows.slice(0, pageSize);
   const found = await listTickets(actor, { ids: page.map((r) => r.id) });
   const byId = new Map(found.map((t) => [t.id, t]));
   return {
     tickets: page.flatMap((r) => byId.get(r.id) ?? []),
-    nextBefore: rows.length > PAGE_SIZE ? page[page.length - 1]!.seq : null,
+    nextBefore: rows.length > pageSize ? page[page.length - 1]!.seq : null,
   };
 }
 

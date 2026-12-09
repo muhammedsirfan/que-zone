@@ -15,7 +15,9 @@ import { addNote } from '@/server/services/notes';
 import {
   createEstimate,
   recordApproval,
+  listRecords,
   recordHandover,
+  setHandoverCheck,
   recordInspection,
   recordRepair,
   recordTestResult,
@@ -101,6 +103,16 @@ export interface CompanySpec {
     fields: LabelField[];
     layout?: Partial<LabelLayout>;
   };
+}
+
+/** 60% as a part, the rest as labour. Whole amounts only, as the seed data has. */
+function splitPrice(amount: string) {
+  const total = Number(amount);
+  const part = Math.floor(total * 0.6);
+  return [
+    { kind: 'part' as const, description: 'Replacement part', quantity: '1', unitPrice: String(part) },
+    { kind: 'labour' as const, description: 'Repair work', quantity: '1', unitPrice: String(total - part) },
+  ];
 }
 
 const ORDER: Stop[] = ['intake', 'inspection', 'estimate', 'approval', 'repair', 'testing', 'ready'];
@@ -227,6 +239,11 @@ export async function seedCompany(spec: CompanySpec, password: string): Promise<
       await transition(actor, { ticketId, expectedFromStageKey: from, toStageKey: to, reason });
     };
     const asTech = tech ? as(tech) : manager;
+    /** Every item is handed back before the ticket can close. */
+    const tickAll = async (id: string) => {
+      for (const item of (await listRecords(front, id)).handoverItems)
+        await setHandoverCheck(front, { ticketId: id, itemId: item.id, checked: true });
+    };
 
     if (job.note) await addNote(front, { ticketId, body: job.note, isInternal: true });
     if (job.publicNote) await addNote(front, { ticketId, body: job.publicNote, isInternal: false });
@@ -249,7 +266,8 @@ export async function seedCompany(spec: CompanySpec, password: string): Promise<
       estimateId = (
         await createEstimate(asTech, {
           ticketId,
-          amount: job.amount ?? '150',
+          // The price is split into a part and the labour, so the screens show real lines and VAT.
+          lines: splitPrice(job.amount ?? '150'),
           currency: spec.currency,
           notes: 'Parts and labour, 3 months warranty on the repair.',
         })
@@ -268,6 +286,7 @@ export async function seedCompany(spec: CompanySpec, password: string): Promise<
       });
     }
     if (job.stop === 'declined') {
+      await tickAll(ticketId);
       await recordHandover(front, {
         ticketId,
         collectedByName: job.customer,
@@ -299,6 +318,7 @@ export async function seedCompany(spec: CompanySpec, password: string): Promise<
       });
     }
     if (job.stop === 'collected') {
+      await tickAll(ticketId);
       await recordHandover(front, { ticketId, collectedByName: job.customer, collectedAt: localNow() });
     }
     if (job.hold) {

@@ -1,13 +1,15 @@
-import { and, desc, eq, gt, inArray, notExists, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, gt, inArray, isNull, notExists, sql } from 'drizzle-orm';
 import { alias, type PgColumn } from 'drizzle-orm/pg-core';
 import {
   approvals,
   estimates,
+  handoverItemChecks,
   handovers,
   inspections,
   repairEntries,
   testResults,
   ticketHistory,
+  ticketItems,
   workflowStages,
 } from '@/server/db/schema';
 import type { Tx } from '@/server/db/with-actor';
@@ -147,6 +149,34 @@ export const GUARDS: Record<GuardKey, Guard> = {
       .where(and(current(tx, handovers, ticket), sinceEntering(tx, handovers.createdAt, ticket, 'handover')))
       .limit(1);
     return rows.length ? null : failure('handover_recorded');
+  },
+
+  /** Every live item's newest tick since the ticket entered Handover says "ticked" (Q84). */
+  all_items_checked: async ({ tx, ticket }) => {
+    const items = await tx
+      .select({ id: ticketItems.id })
+      .from(ticketItems)
+      .where(
+        and(
+          eq(ticketItems.businessId, ticket.businessId),
+          eq(ticketItems.ticketId, ticket.id),
+          isNull(ticketItems.deletedAt),
+        ),
+      );
+    const checks = await tx
+      .select({ itemId: handoverItemChecks.itemId, checked: handoverItemChecks.checked })
+      .from(handoverItemChecks)
+      .where(
+        and(
+          eq(handoverItemChecks.businessId, ticket.businessId),
+          eq(handoverItemChecks.ticketId, ticket.id),
+          sinceEntering(tx, handoverItemChecks.createdAt, ticket, 'handover'),
+        ),
+      )
+      .orderBy(asc(handoverItemChecks.createdAt));
+    // Later rows overwrite earlier ones.
+    const state = new Map(checks.map((c) => [c.itemId, c.checked]));
+    return items.every((i) => state.get(i.id) === true) ? null : failure('all_items_checked');
   },
 
   ticket_closed: async ({ ticket }) => (ticket.closedAt ? null : failure('ticket_closed')),

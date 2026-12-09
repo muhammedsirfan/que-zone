@@ -15,6 +15,7 @@ export const GUARD_PARAMS = {
   repair_recorded: none,
   latest_test_is: z.object({ outcome: z.enum(TEST_OUTCOMES) }).strict(),
   handover_recorded: none,
+  all_items_checked: none,
   ticket_closed: none,
 } as const;
 

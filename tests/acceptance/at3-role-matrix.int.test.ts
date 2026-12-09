@@ -14,6 +14,7 @@ import {
   listRecords,
   recordApproval,
   recordHandover,
+  setHandoverCheck,
   recordInspection,
   recordRepair,
   recordTestResult,
@@ -269,12 +270,13 @@ describe('AT3: services', () => {
     [
       'handover.record',
       ['admin', 'manager', 'reception'],
-      async (u) =>
-        recordHandover(u.actor, {
-          ticketId: await at('handover'),
-          collectedByName: 'Customer',
-          collectedAt: when,
-        }),
+      async (u) => {
+        const ticketId = await at('handover');
+        // The ticket only closes once every item is ticked; the roles are compared on the handover itself.
+        for (const item of (await listRecords(users.admin.actor, ticketId)).handoverItems)
+          await setHandoverCheck(users.admin.actor, { ticketId, itemId: item.id, checked: true });
+        return recordHandover(u.actor, { ticketId, collectedByName: 'Customer', collectedAt: when });
+      },
     ],
     [
       'customer.create',

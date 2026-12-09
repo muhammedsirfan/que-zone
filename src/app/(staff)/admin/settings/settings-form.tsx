@@ -189,6 +189,22 @@ export function SettingsForm({
           </FormRow>
         </div>
       </Panel>
+      <Panel title={text.prices}>
+        <FormRow id="taxPercent" label={text.taxPercent}>
+          <Input
+            id="taxPercent"
+            name="taxPercent"
+            type="number"
+            min={0}
+            max={100}
+            step="0.01"
+            required
+            defaultValue={settings.taxPercent}
+            className="h-11 w-28"
+          />
+          <p className="text-sm text-muted-foreground">{text.taxHint}</p>
+        </FormRow>
+      </Panel>
 
       <Panel title={text.words}>
         <div className="flex flex-col gap-4">

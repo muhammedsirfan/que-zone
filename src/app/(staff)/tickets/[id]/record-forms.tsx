@@ -3,7 +3,15 @@
 /** One form per record type, used both to record something and to change it. */
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useState } from 'react';
-import { useForm, useWatch, type FieldValues, type Path, type UseFormReturn } from 'react-hook-form';
+import { Plus, Trash2 } from 'lucide-react';
+import {
+  useFieldArray,
+  useForm,
+  useWatch,
+  type FieldValues,
+  type Path,
+  type UseFormReturn,
+} from 'react-hook-form';
 import type { z } from 'zod';
 import { describedBy, ErrorText, FormRow, NativeSelect } from '@/components/app/form';
 import { Button } from '@/components/ui/button';
@@ -13,13 +21,18 @@ import type { ActionError } from '@/server/lib/action-result';
 import type { AvailableTransition } from '@/server/services/workflow';
 import {
   ApprovalFields,
+  ESTIMATE_LINE_KINDS,
   EstimateFields,
+  type EstimateLineFields,
   HandoverFields,
   InspectionFields,
   RepairFields,
   TestFields,
 } from '@/shared/schemas/records';
-import { useStrings } from '@/components/app/vocabulary';
+import { useFill, useStrings } from '@/components/app/vocabulary';
+import { computeEstimate } from '@/shared/domain/estimate';
+import { formatMoney } from '@/shared/domain/money';
+import { fmt } from '@/shared/strings/en';
 import {
   approvalAction,
   correctRecordAction,
@@ -58,10 +71,10 @@ function useSave<T extends FieldValues, O>(form: UseFormReturn<T, unknown, O>, o
   return { error, save };
 }
 
-function Submit({ busy, label }: { busy: boolean; label: string }) {
+function Submit({ busy, label, disabled = false }: { busy: boolean; label: string; disabled?: boolean }) {
   const STRINGS = useStrings();
   return (
-    <Button type="submit" className="h-12 self-start px-6 text-base" disabled={busy}>
+    <Button type="submit" className="h-12 self-start px-6 text-base" disabled={busy || disabled}>
       {busy ? STRINGS.common.saving : label}
     </Button>
   );
@@ -93,21 +106,57 @@ export function InspectionForm({ target, onSaved, findings = '' }: Props & { fin
   );
 }
 
+const BLANK_LINE = { kind: 'labour' as const, description: '', quantity: '1', unitPrice: '' };
+
 export function EstimateForm({
   target,
   onSaved,
+  lines,
   amount = '',
   currency,
   notes = '',
-}: Props & { amount?: string; currency: string; notes?: string }) {
+  taxRateBp,
+}: Props & {
+  /** The lines of the estimate being changed. */
+  lines?: EstimateLineFields[];
+  /** An older estimate had one price and no lines; it becomes one line. */
+  amount?: string;
+  currency: string;
+  notes?: string;
+  taxRateBp: number;
+}) {
   const STRINGS = useStrings();
+  const fill = useFill();
+  const start = lines?.length
+    ? lines
+    : [
+        amount
+          ? {
+              kind: 'other' as const,
+              description: STRINGS.records.estimate,
+              quantity: '1',
+              unitPrice: amount,
+            }
+          : BLANK_LINE,
+      ];
   const form = useForm({
     resolver: zodResolver(EstimateFields),
-    defaultValues: { amount, currency, notes },
+    defaultValues: { lines: start, currency, notes },
   });
+  const rows = useFieldArray({ control: form.control, name: 'lines' });
   const { error, save } = useSave(form, onSaved);
   const errors = form.formState.errors;
   const { ticketId, recordId } = target;
+  const watched = useWatch({ control: form.control });
+  // Only for showing the total while typing; the server works the real numbers out again.
+  const code = (watched.currency ?? currency).toUpperCase();
+  const totals = Intl.supportedValuesOf('currency').includes(code)
+    ? computeEstimate(
+        (watched.lines ?? []).map((l) => ({ quantity: l?.quantity ?? '', unitPrice: l?.unitPrice ?? '' })),
+        taxRateBp,
+        code,
+      )
+    : null;
 
   const submit = form.handleSubmit((data) =>
     save(() =>
@@ -119,16 +168,95 @@ export function EstimateForm({
 
   return (
     <form onSubmit={submit} noValidate className="flex flex-col gap-3">
-      <div className="grid grid-cols-[1fr_6rem] items-start gap-2">
-        <FormRow id="amount" label={STRINGS.records.amount} error={errors.amount?.message}>
-          <Input
-            {...describedBy('amount', errors.amount?.message)}
-            {...form.register('amount')}
-            inputMode="decimal"
-            autoComplete="off"
-            className="h-11"
-          />
-        </FormRow>
+      <ul className="flex flex-col gap-3">
+        {rows.fields.map((row, i) => {
+          const e = errors.lines?.[i];
+          return (
+            <li key={row.id} className="flex flex-col gap-2 rounded-xl border p-3">
+              <div className="grid grid-cols-[8rem_1fr] items-start gap-2">
+                <FormRow id={`line-${i}-kind`} label={STRINGS.records.lineKind} error={e?.kind?.message}>
+                  <NativeSelect id={`line-${i}-kind`} {...form.register(`lines.${i}.kind`)}>
+                    {ESTIMATE_LINE_KINDS.map((kind) => (
+                      <option key={kind} value={kind}>
+                        {STRINGS.records[kind]}
+                      </option>
+                    ))}
+                  </NativeSelect>
+                </FormRow>
+                <FormRow
+                  id={`line-${i}-description`}
+                  label={STRINGS.records.lineDescription}
+                  error={e?.description?.message}
+                >
+                  <Input
+                    {...describedBy(`line-${i}-description`, e?.description?.message)}
+                    {...form.register(`lines.${i}.description`)}
+                    autoComplete="off"
+                    className="h-11"
+                  />
+                </FormRow>
+              </div>
+              <div className="grid grid-cols-[6rem_1fr_auto] items-start gap-2">
+                <FormRow
+                  id={`line-${i}-quantity`}
+                  label={STRINGS.records.lineQuantity}
+                  error={e?.quantity?.message}
+                >
+                  <Input
+                    {...describedBy(`line-${i}-quantity`, e?.quantity?.message)}
+                    {...form.register(`lines.${i}.quantity`)}
+                    inputMode="decimal"
+                    autoComplete="off"
+                    className="h-11"
+                  />
+                </FormRow>
+                <FormRow
+                  id={`line-${i}-unitPrice`}
+                  label={STRINGS.records.lineUnitPrice}
+                  error={e?.unitPrice?.message}
+                >
+                  <Input
+                    {...describedBy(`line-${i}-unitPrice`, e?.unitPrice?.message)}
+                    {...form.register(`lines.${i}.unitPrice`)}
+                    inputMode="decimal"
+                    autoComplete="off"
+                    className="h-11"
+                  />
+                </FormRow>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  className="mt-6 h-11"
+                  disabled={rows.fields.length === 1}
+                  aria-label={fill(fmt(STRINGS.records.removeLine, { n: i + 1 }))}
+                  onClick={() => rows.remove(i)}
+                >
+                  <Trash2 aria-hidden />
+                </Button>
+              </div>
+              {totals && totals.lineTotals[i] ? (
+                <p className="text-right text-sm text-muted-foreground tabular-nums">
+                  {fmt(STRINGS.common.labelValue, {
+                    label: STRINGS.records.lineTotal,
+                    value: formatMoney(totals.lineTotals[i]!, code),
+                  })}
+                </p>
+              ) : null}
+            </li>
+          );
+        })}
+      </ul>
+      <ErrorText message={errors.lines?.message ?? errors.lines?.root?.message} />
+      <Button
+        type="button"
+        variant="outline"
+        className="h-11 self-start"
+        onClick={() => rows.append(BLANK_LINE)}
+      >
+        <Plus aria-hidden />
+        {STRINGS.records.addLine}
+      </Button>
+      <div className="grid grid-cols-[6rem_1fr] items-start gap-2">
         <FormRow id="currency" label={STRINGS.records.currency} error={errors.currency?.message}>
           <Input
             {...describedBy('currency', errors.currency?.message)}
@@ -138,10 +266,20 @@ export function EstimateForm({
             className="h-11 uppercase"
           />
         </FormRow>
+        <FormRow id="estimateNotes" label={STRINGS.records.estimateNotes}>
+          <Textarea id="estimateNotes" {...form.register('notes')} />
+        </FormRow>
       </div>
-      <FormRow id="estimateNotes" label={STRINGS.records.estimateNotes}>
-        <Textarea id="estimateNotes" {...form.register('notes')} />
-      </FormRow>
+      {totals ? (
+        <dl className="grid grid-cols-[1fr_auto] gap-x-4 gap-y-1 rounded-xl bg-muted p-3 tabular-nums">
+          <dt>{STRINGS.records.subtotal}</dt>
+          <dd className="text-right">{formatMoney(totals.subtotalMinor, code)}</dd>
+          <dt>{fmt(STRINGS.records.taxLine, { rate: String(taxRateBp / 100) })}</dt>
+          <dd className="text-right">{formatMoney(totals.taxMinor, code)}</dd>
+          <dt className="font-semibold">{STRINGS.records.total}</dt>
+          <dd className="text-right text-lg font-semibold">{formatMoney(totals.totalMinor, code)}</dd>
+        </dl>
+      ) : null}
       <ErrorText message={error} />
       <Submit busy={form.formState.isSubmitting} label={STRINGS.records.saveEstimate} />
     </form>
@@ -361,11 +499,15 @@ export function TestForm({
 export function HandoverForm({
   target,
   defaults,
+  blocked = false,
 }: {
   target: Target;
   defaults: { collectedByName: string; collectedAt: string };
+  /** Some item is not ticked yet, so the ticket cannot close. */
+  blocked?: boolean;
 }) {
   const STRINGS = useStrings();
+  const fill = useFill();
   const form = useForm({ resolver: zodResolver(HandoverFields), defaultValues: { ...defaults, notes: '' } });
   const { error, save } = useSave(form);
   const errors = form.formState.errors;
@@ -399,7 +541,10 @@ export function HandoverForm({
         <Textarea id="handoverNotes" {...form.register('notes')} />
       </FormRow>
       <ErrorText message={error} />
-      <Submit busy={form.formState.isSubmitting} label={STRINGS.records.saveHandover} />
+      {blocked ? (
+        <p className="text-sm font-medium text-warning">{fill(STRINGS.records.mustTickFirst)}</p>
+      ) : null}
+      <Submit busy={form.formState.isSubmitting} disabled={blocked} label={STRINGS.records.saveHandover} />
     </form>
   );
 }

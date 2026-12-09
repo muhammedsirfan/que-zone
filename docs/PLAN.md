@@ -1000,6 +1000,10 @@ Design (binding, and it overrides the §2 decisions and §16 answers it lists in
 | Q80 | What does staff see for a sticker they may not open? (M16) | The same "This tag does not open here" page for another business's sticker, a technician's unassigned ticket, and a switched-off or made-up tag. |
 | Q81 | What is the default label? (M16) | The one new service types start with. At most one per business (unique index); making another the default moves it. |
 | Q82 | How is the business name shown on a label, and when does the USB scanner listener act? (M16) | The `business_name` field (no separate switch); the field list stays in the `fields` column. The listener acts only when the focus is not in a text field, and not on `/scan`, which has its own input. |
+| Q83 | Which permission ticks a handover item? (M17) | The existing `handover.record` (admin, manager, reception), not a new `handover.check` key. |
+| Q84 | How is a handover tick stored and read? (M17) | Append-only `handover_item_checks`; unticking is a new row with `checked = false`. An item is ticked when its newest row since the ticket entered Handover says so. Close guard `all_items_checked`. |
+| Q85 | Estimate lines, VAT and the old single price (M17) | `estimate_lines` per estimate version; the server works out totals; the rate is `settings.tax.rateBp` (default 500) copied onto the estimate. The single `amount` input still works with no lines and no VAT. |
+| Q86 | What does dropping a board card do? (M17) | It calls the normal `transition`; if the engine refuses, the ticket opens so the next-step box can ask for what is missing. A "Move to" select on each card replaces drag on touch and keyboard. The board shows up to 100 newest open tickets. |
 
 ---
 

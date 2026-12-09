@@ -1,8 +1,11 @@
 import { sql } from 'drizzle-orm';
 import {
   bigint,
+  boolean,
   char,
   check,
+  integer,
+  numeric,
   foreignKey,
   index,
   pgTable,
@@ -15,7 +18,7 @@ import {
 import { businessId } from './business-id';
 import { createdAt, createdBy, id } from './columns';
 import { approvalDecision, testOutcome } from './enums';
-import { tickets } from './tickets';
+import { ticketItems, tickets } from './tickets';
 
 /** Stage records are append-only (PLAN D12): a correction is a new row that supersedes the old one. */
 export const inspections = pgTable(
@@ -57,6 +60,11 @@ export const estimates = pgTable(
     ticketId: uuid('ticket_id').notNull(),
     amountMinor: bigint('amount_minor', { mode: 'number' }).notNull(),
     currency: char('currency', { length: 3 }).notNull(),
+    /** M17: before tax. `amountMinor` stays the total (subtotal + tax). */
+    subtotalMinor: bigint('subtotal_minor', { mode: 'number' }).notNull().default(0),
+    /** Basis points (500 = 5%), copied from the business settings when the estimate is made. */
+    taxRateBp: integer('tax_rate_bp').notNull().default(0),
+    taxMinor: bigint('tax_minor', { mode: 'number' }).notNull().default(0),
     notes: text('notes'),
     supersedesId: uuid('supersedes_id'),
     createdAt: createdAt(),
@@ -80,6 +88,67 @@ export const estimates = pgTable(
       foreignColumns: [t.id, t.ticketId, t.businessId],
     }),
     check('estimates_amount_positive', sql`${t.amountMinor} >= 0`),
+    check('estimates_total_adds_up', sql`${t.amountMinor} = ${t.subtotalMinor} + ${t.taxMinor}`),
+  ],
+);
+
+/** The lines of one estimate version (M17). Append-only: a changed price is a new estimate with new lines. */
+export const estimateLines = pgTable(
+  'estimate_lines',
+  {
+    id: id(),
+    businessId: businessId(),
+    ticketId: uuid('ticket_id').notNull(),
+    estimateId: uuid('estimate_id').notNull(),
+    position: integer('position').notNull(),
+    kind: text('kind').notNull(),
+    description: text('description').notNull(),
+    quantity: numeric('quantity', { precision: 10, scale: 2 }).notNull(),
+    unitPriceMinor: bigint('unit_price_minor', { mode: 'number' }).notNull(),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    index('estimate_lines_estimate').on(t.businessId, t.estimateId, t.position),
+    foreignKey({
+      name: 'estimate_lines_estimate_same_ticket',
+      columns: [t.estimateId, t.ticketId, t.businessId],
+      foreignColumns: [estimates.id, estimates.ticketId, estimates.businessId],
+    }),
+    check('estimate_lines_kind', sql`${t.kind} in ('part', 'labour', 'other')`),
+    check('estimate_lines_quantity_positive', sql`${t.quantity} > 0`),
+    check('estimate_lines_price_not_negative', sql`${t.unitPriceMinor} >= 0`),
+  ],
+);
+
+/**
+ * Which items were handed back (M17, Q84). Append-only: unticking is a new row with `checked = false`; an
+ * item counts as ticked when its newest row since the ticket entered Handover says so.
+ */
+export const handoverItemChecks = pgTable(
+  'handover_item_checks',
+  {
+    id: id(),
+    businessId: businessId(),
+    ticketId: uuid('ticket_id').notNull(),
+    itemId: uuid('item_id').notNull(),
+    method: text('method').notNull(),
+    checked: boolean('checked').notNull().default(true),
+    createdAt: createdAt(),
+    createdBy: createdBy(),
+  },
+  (t) => [
+    index('handover_item_checks_ticket').on(t.businessId, t.ticketId, t.createdAt),
+    foreignKey({
+      name: 'handover_item_checks_ticket_same_business',
+      columns: [t.ticketId, t.businessId],
+      foreignColumns: [tickets.id, tickets.businessId],
+    }),
+    foreignKey({
+      name: 'handover_item_checks_item_same_ticket',
+      columns: [t.itemId, t.ticketId, t.businessId],
+      foreignColumns: [ticketItems.id, ticketItems.ticketId, ticketItems.businessId],
+    }),
+    check('handover_item_checks_method', sql`${t.method} in ('scan', 'manual')`),
   ],
 );
 

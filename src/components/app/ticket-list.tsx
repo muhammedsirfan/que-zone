@@ -54,7 +54,7 @@ export async function TicketList({
                   {ticket.onHold ? (
                     <Badge variant="outline" className="text-warning">
                       <PauseCircle aria-hidden />
-                      {STRINGS.nextStep.hold}
+                      {ticket.holdReason === 'waiting_parts' ? text.awaitingParts : STRINGS.search.onHold}
                     </Badge>
                   ) : null}
                   {ticket.priority === 'normal' ? null : (

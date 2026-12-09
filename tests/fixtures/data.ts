@@ -104,8 +104,17 @@ export async function fillTables(businessId: string, user: TestUser) {
     await tx.insert(s.inspections).values({ ...base, findings: 'ok' });
     const [estimate] = await tx
       .insert(s.estimates)
-      .values({ ...base, amountMinor: 100, currency: 'AED' })
+      .values({ ...base, amountMinor: 100, subtotalMinor: 100, currency: 'AED' })
       .returning({ id: s.estimates.id });
+    await tx.insert(s.estimateLines).values({
+      ...base,
+      estimateId: estimate!.id,
+      position: 0,
+      kind: 'other',
+      description: 'Work',
+      quantity: '1',
+      unitPriceMinor: 100,
+    });
     await tx.insert(s.approvals).values({
       ...base,
       estimateId: estimate!.id,
@@ -115,6 +124,11 @@ export async function fillTables(businessId: string, user: TestUser) {
     });
     await tx.insert(s.repairEntries).values({ ...base, notes: 'fixed' });
     await tx.insert(s.testResults).values({ ...base, outcome: 'passed' });
+    const [item] = await tx
+      .select({ id: s.ticketItems.id })
+      .from(s.ticketItems)
+      .where(eq(s.ticketItems.ticketId, ticket.id));
+    await tx.insert(s.handoverItemChecks).values({ ...base, itemId: item!.id, method: 'manual' });
     await tx.insert(s.handovers).values({ ...base, collectedByName: 'C', collectedAt: new Date() });
     await tx.insert(s.notes).values({ ...base, body: 'note', authorType: 'staff' });
     await tx.insert(s.ticketHistory).values({ ...base, ...actor, event: 'created' });

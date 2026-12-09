@@ -21,6 +21,8 @@ const TABLES: [table: string, ticketColumn: string, columns: string[]][] = [
   ['ticket_history', 'ticket_id', ['occurred_at']],
   ['inspections', 'ticket_id', ['created_at']],
   ['estimates', 'ticket_id', ['created_at']],
+  ['estimate_lines', 'ticket_id', ['created_at']],
+  ['handover_item_checks', 'ticket_id', ['created_at']],
   ['approvals', 'ticket_id', ['created_at', 'decided_at']],
   ['repair_entries', 'ticket_id', ['created_at']],
   ['test_results', 'ticket_id', ['created_at']],

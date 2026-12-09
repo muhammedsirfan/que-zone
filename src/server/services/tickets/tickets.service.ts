@@ -148,6 +148,7 @@ const summaryColumns = {
   stageName: workflowStages.name,
   stageAllowsHold: workflowStages.allowsHold,
   onHold: tickets.onHold,
+  holdReason: tickets.holdReason,
   closedAt: tickets.closedAt,
   resolution: tickets.resolution,
   customerName: customers.fullName,

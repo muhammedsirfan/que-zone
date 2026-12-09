@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { parseQuantity } from '@/shared/domain/estimate';
 import { toMinor } from '@/shared/domain/money';
 import { STRINGS } from '@/shared/strings/en';
 import { optionalText } from './common';
@@ -18,16 +19,51 @@ const localDateTime = z.iso.datetime({ local: true, precision: -1, error: STRING
 
 export const InspectionFields = z.object({ findings: requiredText(5000) });
 
+export const ESTIMATE_LINE_KINDS = ['part', 'labour', 'other'] as const;
+
+const lineShape = z.object({
+  kind: z.enum(ESTIMATE_LINE_KINDS, { error: STRINGS.validation.required }),
+  description: requiredText(200),
+  /** Up to two decimals, as typed. */
+  quantity: requiredText(10),
+  /** In major units, as typed. */
+  unitPrice: requiredText(20),
+});
+export type EstimateLineFields = z.output<typeof lineShape>;
+
+/**
+ * Lines (M17), or the older single `amount` with no lines and no tax. The server works out line totals,
+ * tax and the total; nothing the client adds up is trusted.
+ */
 const estimateShape = z.object({
-  amount: requiredText(20),
+  amount: optionalText(20),
+  lines: z.array(lineShape).max(50).optional(),
   currency,
   notes: optionalText(2000),
 });
-// Zod runs this even when the currency already failed, and an unknown code would make toMinor throw.
-const amountFits = (value: { amount: string; currency: string }) =>
-  !CURRENCIES.has(value.currency) || toMinor(value.amount, value.currency) !== null;
-const amountIssue = { path: ['amount'], message: STRINGS.validation.amount };
-export const EstimateFields = estimateShape.refine(amountFits, amountIssue);
+type EstimateValue = z.output<typeof estimateShape>;
+
+// Zod runs these even when the currency already failed, and an unknown code would make toMinor throw.
+function checkEstimate(value: EstimateValue, ctx: z.RefinementCtx) {
+  const known = CURRENCIES.has(value.currency);
+  if (value.lines?.length) {
+    value.lines.forEach((line, i) => {
+      if (parseQuantity(line.quantity) === null)
+        ctx.addIssue({
+          code: 'custom',
+          path: ['lines', i, 'quantity'],
+          message: STRINGS.validation.quantity,
+        });
+      if (known && toMinor(line.unitPrice, value.currency) === null)
+        ctx.addIssue({ code: 'custom', path: ['lines', i, 'unitPrice'], message: STRINGS.validation.amount });
+    });
+  } else if (value.amount === undefined) {
+    ctx.addIssue({ code: 'custom', path: ['lines'], message: STRINGS.validation.estimateEmpty });
+  } else if (known && toMinor(value.amount, value.currency) === null) {
+    ctx.addIssue({ code: 'custom', path: ['amount'], message: STRINGS.validation.amount });
+  }
+}
+export const EstimateFields = estimateShape.superRefine(checkEstimate);
 
 export const ApprovalFields = z.object({
   decision: z.enum(['approved', 'rejected'], { error: STRINGS.validation.required }),
@@ -59,7 +95,7 @@ const Then = z.object({
 });
 
 export const InspectionSchema = InspectionFields.extend({ ticketId });
-export const EstimateSchema = estimateShape.extend({ ticketId }).refine(amountFits, amountIssue);
+export const EstimateSchema = estimateShape.extend({ ticketId }).superRefine(checkEstimate);
 export const ApprovalSchema = ApprovalFields.extend({
   ticketId,
   estimateId: z.uuid(),
@@ -68,3 +104,7 @@ export const ApprovalSchema = ApprovalFields.extend({
 export const RepairSchema = RepairFields.extend({ ticketId });
 export const TestSchema = TestFields.extend({ ticketId, then: Then.optional() });
 export const HandoverSchema = HandoverFields.extend({ ticketId });
+
+export const HandoverCheckSchema = z.object({ ticketId, itemId: z.uuid(), checked: z.boolean() });
+/** What a scanner read: the token of a sticker, already taken out of its address. */
+export const HandoverScanSchema = z.object({ ticketId, token: z.string().min(1).max(100) });

@@ -141,7 +141,7 @@ describe('references cannot leave the business, service type or ticket', () => {
     const [estimate] = await withSystem((tx) =>
       tx
         .insert(estimates)
-        .values({ businessId, ticketId: second.id, amountMinor: 1, currency: 'AED' })
+        .values({ businessId, ticketId: second.id, amountMinor: 1, subtotalMinor: 1, currency: 'AED' })
         .returning(),
     );
     expect(

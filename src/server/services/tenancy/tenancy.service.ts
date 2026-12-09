@@ -415,6 +415,8 @@ export interface SettingsForm {
   showExpectedDate: boolean;
   photoUpload: boolean;
   maxPerTicket: number;
+  /** For example 5 for 5%. */
+  taxPercent: number;
   vocabulary: Vocabulary;
 }
 
@@ -430,7 +432,7 @@ type StoredBusiness = {
 };
 
 function toForm(row: StoredBusiness): Omit<SettingsForm, 'prefixLocked'> {
-  const { photo, statusPage, vocabulary } = BusinessSettingsSchema.parse(row.settings);
+  const { photo, statusPage, vocabulary, tax } = BusinessSettingsSchema.parse(row.settings);
   const { displayName, logoUrl, colors, contact } = BrandingSchema.parse(row.branding);
   return {
     name: row.name,
@@ -448,6 +450,7 @@ function toForm(row: StoredBusiness): Omit<SettingsForm, 'prefixLocked'> {
     ...FeatureFlagsSchema.parse(row.featureFlags),
     ...statusPage,
     maxPerTicket: photo.maxPerTicket,
+    taxPercent: tax.rateBp / 100,
     vocabulary,
   };
 }
@@ -506,6 +509,7 @@ export async function updateSettings(actor: ActorContext, raw: unknown): Promise
           showExpectedDate: input.showExpectedDate,
         },
         vocabulary: input.vocabulary,
+        tax: { rateBp: Math.round(input.taxPercent * 100) },
       },
       branding: BrandingSchema.parse({
         displayName: input.displayName,

@@ -3,8 +3,10 @@ import type { TicketDetail } from '@/server/services/tickets';
 import type { AvailableTransition } from '@/server/services/workflow';
 import { formatDateTime, toZonedInput } from '@/shared/domain/dates';
 import { formatMoney, minorDigits } from '@/shared/domain/money';
+import { fmt } from '@/shared/strings/en';
 import { getStrings } from '@/server/auth/words';
 import { AddRepair } from './add-repair';
+import { HandoverChecklist } from './handover-checklist';
 import {
   ApprovalForm,
   EstimateForm,
@@ -13,13 +15,37 @@ import {
   RepairForm,
   TestForm,
 } from './record-forms';
-import type { RecordView } from './records-panel';
+import { EstimateRows } from '@/components/app/estimate-rows';
+import type { RecordRow, RecordView } from './records-panel';
 
 type Strings = Awaited<ReturnType<typeof getStrings>>;
 
+interface EstimateLike {
+  amountMinor: number;
+  subtotalMinor: number;
+  taxMinor: number;
+  taxRateBp: number;
+  currency: string;
+  lines: { description: string; quantity: string; unitPriceMinor: number }[];
+}
+
+/** The lines, then subtotal, VAT and total. An older estimate with no lines shows only its total. */
+function estimateRows(e: EstimateLike, STRINGS: Strings) {
+  if (e.lines.length === 0) return [];
+  const money = (minor: number) => formatMoney(minor, e.currency);
+  return [
+    ...e.lines.map((l) => ({
+      label: `${Number(l.quantity)} × ${l.description}`,
+      value: money(Math.round((Number(l.quantity) * 100 * l.unitPriceMinor) / 100)),
+    })),
+    { label: STRINGS.records.subtotal, value: money(e.subtotalMinor) },
+    { label: fmt(STRINGS.records.taxLine, { rate: String(e.taxRateBp / 100) }), value: money(e.taxMinor) },
+  ];
+}
+
 interface Input {
   ticket: TicketDetail;
-  business: { timezone: string; currency: string };
+  business: { timezone: string; currency: string; settings: { tax: { rateBp: number } } };
   records: TicketRecords;
   transitions: AvailableTransition[];
 }
@@ -45,7 +71,12 @@ function stepForm({ ticket, business, records, transitions }: Input, STRINGS: St
     return { form: <InspectionForm target={target} />, moves: transitions };
   }
   if (canAdd.estimate && !estimate.current) {
-    return { form: <EstimateForm target={target} currency={business.currency} />, moves: transitions };
+    return {
+      form: (
+        <EstimateForm target={target} currency={business.currency} taxRateBp={business.settings.tax.rateBp} />
+      ),
+      moves: transitions,
+    };
   }
   const asked = estimate.current;
   if (canAdd.approval && asked && approval.current?.estimateId !== asked.id) {
@@ -57,6 +88,7 @@ function stepForm({ ticket, business, records, transitions }: Input, STRINGS: St
             {formatMoney(asked.amountMinor, asked.currency)}
           </p>
           {asked.notes ? <p className="whitespace-pre-wrap">{asked.notes}</p> : null}
+          <EstimateRows rows={estimateRows(asked, STRINGS)} />
         </div>
         <ApprovalForm
           key={asked.id}
@@ -83,8 +115,24 @@ function stepForm({ ticket, business, records, transitions }: Input, STRINGS: St
             {STRINGS.records.returnUnrepaired}
           </p>
         ) : null}
+        <HandoverChecklist
+          ticketId={ticket.id}
+          items={records.handoverItems.map((item) => ({
+            id: item.id,
+            label: [
+              [item.brand, item.model, item.itemType].filter(Boolean).join(' '),
+              item.identifier ? `(${item.identifier})` : null,
+            ]
+              .filter(Boolean)
+              .join(' '),
+            position: item.position,
+            checked: item.checked,
+            method: item.method === 'scan' ? 'scan' : item.method === 'manual' ? 'manual' : null,
+          }))}
+        />
         <HandoverForm
           target={target}
+          blocked={records.handoverItems.some((item) => !item.checked)}
           defaults={{ collectedByName: ticket.customerName ?? '', collectedAt: now() }}
         />
       </div>
@@ -105,7 +153,7 @@ function recordViews({ business, records }: Input, STRINGS: Strings): RecordView
     heading: string,
     current: R,
     previous: R[],
-    show: (row: R) => { title: string; text: string | null; meta: string },
+    show: (row: R) => { title: string; text: string | null; meta: string; rows?: RecordRow[] },
     edit: RecordView['edit'],
   ): RecordView => {
     const version = (row: R) => ({ id: row.id, ...show(row) });
@@ -126,16 +174,29 @@ function recordViews({ business, records }: Input, STRINGS: Strings): RecordView
     );
   }
   if (estimate.current) {
-    const { amountMinor, currency, notes } = estimate.current;
+    const { amountMinor, currency, notes, lines, taxRateBp } = estimate.current;
     const digits = minorDigits(currency);
     const amount = (amountMinor / 10 ** digits).toFixed(digits);
+    const editLines = lines.map((l) => ({
+      kind: l.kind as 'part' | 'labour' | 'other',
+      description: l.description,
+      quantity: String(Number(l.quantity)),
+      unitPrice: (l.unitPriceMinor / 10 ** digits).toFixed(digits),
+    }));
     views.push(
       view(
         STRINGS.records.estimate,
         estimate.current,
         estimate.previous,
-        (r) => ({ title: formatMoney(r.amountMinor, r.currency), text: r.notes, meta: by(r) }),
-        estimate.canChange ? { kind: 'estimate', amount, currency, notes: notes ?? '' } : null,
+        (r) => ({
+          title: formatMoney(r.amountMinor, r.currency),
+          text: r.notes,
+          meta: by(r),
+          rows: estimateRows(r, STRINGS),
+        }),
+        estimate.canChange
+          ? { kind: 'estimate', lines: editLines, amount, currency, notes: notes ?? '', taxRateBp }
+          : null,
       ),
     );
   }

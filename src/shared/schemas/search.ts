@@ -16,8 +16,12 @@ const filters = z.object({
   from: day,
   to: day,
   hold: flag,
+  /** Only tickets on hold because they wait for parts (M17). */
+  parts: flag,
   overdue: flag,
   open: flag,
+  /** How the page shows the result; the search itself ignores it. */
+  view: emptyAsUndefined(z.enum(['board'])),
   /** Paging: show tickets numbered below this one. */
   before: emptyAsUndefined(z.coerce.number().int().positive()),
 });

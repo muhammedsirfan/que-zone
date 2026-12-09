@@ -12,6 +12,8 @@ import {
   recordInspection,
   recordRepair,
   recordTestResult,
+  scanHandoverItem,
+  setHandoverCheck,
   type RecordTable,
 } from '@/server/services/records';
 import { assignTechnician } from '@/server/services/tickets';
@@ -97,6 +99,19 @@ export async function testAction(input: { ticketId: string } & Record<string, un
 export async function handoverAction(input: { ticketId: string } & Record<string, unknown>) {
   const actor = await getActorContext();
   return onRecord(input.ticketId, () => recordHandover(actor, input));
+}
+
+export async function handoverCheckAction(input: { ticketId: string } & Record<string, unknown>) {
+  const actor = await getActorContext();
+  return onRecord(input.ticketId, () => setHandoverCheck(actor, input));
+}
+
+/** Answers which item was ticked (null: every item already was), so the screen can say so. */
+export async function handoverScanAction(input: { ticketId: string } & Record<string, unknown>) {
+  const actor = await getActorContext();
+  const result = await toActionResult(() => scanHandoverItem(actor, input));
+  revalidatePath(`/tickets/${input.ticketId}`);
+  return result;
 }
 
 export async function correctRecordAction(input: {

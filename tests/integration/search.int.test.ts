@@ -68,6 +68,10 @@ describe('searching tickets', () => {
     expect(await ids(admin, { stage: 'inspection' })).toEqual([held]);
     expect(await ids(admin, { technician: technician.userId })).toEqual([held]);
     expect(await ids(admin, { hold: true })).toEqual([held]);
+    // Awaiting parts is a hold with that reason, and the summary says why it is held (M17).
+    expect(await ids(admin, { parts: true })).toEqual([held]);
+    expect((await searchTickets(admin.actor, { parts: true })).tickets[0]?.holdReason).toBe('waiting_parts');
+    expect(await ids(admin, { parts: true, stage: 'intake' })).toEqual([]);
     expect(await ids(admin, { open: true })).toEqual([plain, held]);
     // A cancelled ticket is closed, so it is never overdue.
     expect(await ids(admin, { overdue: true })).toEqual([held]);

@@ -7,6 +7,8 @@ export {
   recordInspection,
   recordRepair,
   recordTestResult,
+  scanHandoverItem,
+  setHandoverCheck,
   type RecordTable,
   type TicketRecords,
 } from './records.service';

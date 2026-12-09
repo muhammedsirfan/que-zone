@@ -8,6 +8,7 @@ import {
   recordInspection,
   recordRepair,
   recordTestResult,
+  setHandoverCheck,
 } from '@/server/services/records';
 import { getTimeline } from '@/server/services/tickets';
 import { getAvailableTransitions } from '@/server/services/workflow';
@@ -28,6 +29,12 @@ beforeAll(async () => {
   reception = await makeUser(businessId, 'reception');
   technician = await makeUser(businessId, 'technician');
 });
+
+/** Every item is handed back before the ticket can close (M17). */
+async function tickAll(ticketId: string) {
+  for (const item of (await listRecords(reception.actor, ticketId)).handoverItems)
+    await setHandoverCheck(reception.actor, { ticketId, itemId: item.id, checked: true });
+}
 
 const decidedAt = '2026-03-05T10:00';
 const newTicket = () => makeTicket(businessId, { technicianId: technician.userId });
@@ -335,6 +342,7 @@ describe('repair, testing and handover', () => {
   it('closes the ticket at handover and delivers the events', async () => {
     const ticketId = await atTesting();
     await recordTestResult(technician.actor, { ticketId, outcome: 'passed', then: toHandover });
+    await tickAll(ticketId);
     await recordHandover(reception.actor, { ticketId, ...collected, notes: 'Charger returned' });
 
     const [row] = await rawSql<{ closed: boolean; resolution: string }>(
@@ -367,6 +375,7 @@ describe('repair, testing and handover', () => {
         then: { toStageKey: 'handover', expectedFromStageKey: 'approval' },
       }),
     );
+    await tickAll(ticketId);
     await recordHandover(reception.actor, { ticketId, ...collected });
     const [row] = await rawSql<{ resolution: string }>(
       sql`select resolution from tickets where id = ${ticketId} and closed_at is not null`,

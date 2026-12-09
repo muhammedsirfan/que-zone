@@ -1,6 +1,6 @@
 'use client';
 
-import { FileDown, Printer } from 'lucide-react';
+import { FileDown, Printer, Receipt } from 'lucide-react';
 import Link from 'next/link';
 import { useState, useTransition } from 'react';
 import { ErrorText } from '@/components/app/form';
@@ -69,6 +69,24 @@ export function TagPanel({
             <FileDown aria-hidden className="size-4" />
             {STRINGS.labels.pdf}
           </a>
+        </div>
+      ) : null}
+      {canPrint ? (
+        <div className="mt-2 flex flex-wrap gap-2">
+          <Link
+            href={`/tickets/${ticketId}/receipt`}
+            className={buttonVariants({ variant: 'outline', className: 'h-11 gap-2' })}
+          >
+            <Receipt aria-hidden className="size-4" />
+            {STRINGS.print.receiptButton}
+          </Link>
+          <Link
+            href={`/tickets/${ticketId}/handover-note`}
+            className={buttonVariants({ variant: 'outline', className: 'h-11 gap-2' })}
+          >
+            <Receipt aria-hidden className="size-4" />
+            {STRINGS.print.handoverNoteButton}
+          </Link>
         </div>
       ) : null}
       {canManage ? (

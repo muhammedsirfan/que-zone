@@ -43,6 +43,8 @@ export const BusinessSettingsSchema = z
       })
       .prefault({}),
     vocabulary: VocabularySchema,
+    /** Basis points, 500 = 5% (Q67, Q85). Copied onto each estimate when it is made. */
+    tax: z.object({ rateBp: z.number().int().min(0).max(10_000).default(500) }).prefault({}),
   })
   .prefault({});
 
@@ -111,6 +113,8 @@ export const SettingsFormSchema = z.object({
   showExpectedDate: z.boolean(),
   photoUpload: z.boolean(),
   maxPerTicket: z.coerce.number().int().min(1).max(100),
+  /** A percentage as typed, for example 5 or 7.5. Stored as basis points. */
+  taxPercent: z.coerce.number().min(0).max(100),
   vocabulary: VocabularySchema,
 });
 

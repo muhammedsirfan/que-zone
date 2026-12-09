@@ -1,7 +1,9 @@
 'use client';
 
 import { useState } from 'react';
+import { EstimateRows } from '@/components/app/estimate-rows';
 import { Panel } from '@/components/app/panel';
+import type { EstimateLineFields } from '@/shared/schemas/records';
 import { Button } from '@/components/ui/button';
 import { fmt } from '@/shared/strings/en';
 import { useStrings } from '@/components/app/vocabulary';
@@ -13,11 +15,25 @@ interface Version {
   title: string;
   text: string | null;
   meta: string;
+  /** Estimate lines, subtotal and VAT. */
+  rows?: RecordRow[];
+}
+
+export interface RecordRow {
+  label: string;
+  value: string;
 }
 
 type Edit =
   | { kind: 'inspection'; findings: string }
-  | { kind: 'estimate'; amount: string; currency: string; notes: string }
+  | {
+      kind: 'estimate';
+      lines: EstimateLineFields[];
+      amount: string;
+      currency: string;
+      notes: string;
+      taxRateBp: number;
+    }
   | { kind: 'approval'; decision: 'approved' | 'rejected'; decidedByName: string; decidedAt: string }
   | { kind: 'repair'; notes: string }
   | { kind: 'test'; outcome: 'passed' | 'failed'; notes: string };
@@ -50,6 +66,7 @@ function Body({ version }: { version: Version }) {
     <>
       <p className="font-medium whitespace-pre-wrap">{version.title}</p>
       {version.text ? <p className="whitespace-pre-wrap">{version.text}</p> : null}
+      <EstimateRows rows={version.rows ?? []} />
       <p className="text-sm text-muted-foreground">{version.meta}</p>
     </>
   );
@@ -67,7 +84,16 @@ function EditForm({
     case 'inspection':
       return <InspectionForm {...props} findings={edit.findings} />;
     case 'estimate':
-      return <EstimateForm {...props} amount={edit.amount} currency={edit.currency} notes={edit.notes} />;
+      return (
+        <EstimateForm
+          {...props}
+          lines={edit.lines}
+          amount={edit.amount}
+          currency={edit.currency}
+          notes={edit.notes}
+          taxRateBp={edit.taxRateBp}
+        />
+      );
     case 'approval':
       return <ApprovalForm {...props} defaults={edit} />;
     case 'repair':

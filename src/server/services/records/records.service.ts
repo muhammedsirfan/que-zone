@@ -1,13 +1,16 @@
-import { and, desc, eq, isNull, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, gt, inArray, isNull, sql } from 'drizzle-orm';
 import { z } from 'zod';
 import {
   approvals,
+  estimateLines,
   estimates,
+  handoverItemChecks,
   handovers,
   inspections,
   memberships,
   repairEntries,
   testResults,
+  ticketItems,
   tickets,
 } from '@/server/db/schema';
 import { currentTx, withActor, type Tx } from '@/server/db/with-actor';
@@ -22,16 +25,21 @@ import {
   type ActorContext,
   type PermissionKey,
 } from '@/server/services/permissions';
+import { resolveScan } from '@/server/services/qr';
 import { getBusiness } from '@/server/services/tenancy';
 import { completeTicket, getCurrentStep, transition } from '@/server/services/workflow';
 import { fromZonedInput } from '@/shared/domain/dates';
+import { computeEstimate } from '@/shared/domain/estimate';
 import { toMinor } from '@/shared/domain/money';
 import {
+  type EstimateLineFields,
   ApprovalFields,
   ApprovalSchema,
   EstimateFields,
   EstimateSchema,
+  HandoverCheckSchema,
   HandoverFields,
+  HandoverScanSchema,
   HandoverSchema,
   InspectionFields,
   InspectionSchema,
@@ -198,20 +206,53 @@ async function insertEstimate(
   tx: Tx,
   actor: ActorContext,
   at: Base,
-  input: { amount: string; currency: string; notes?: string },
+  input: {
+    lines?: EstimateLineFields[];
+    amount?: string;
+    currency: string;
+    notes?: string;
+  },
+  taxRateBp: number,
 ) {
+  // The schema has already checked that every amount fits the currency.
+  const lines = input.lines ?? [];
+  const totals =
+    lines.length > 0
+      ? computeEstimate(lines, taxRateBp, input.currency)
+      : (() => {
+          // The older single price: no lines, no tax.
+          const amount = toMinor(input.amount ?? '0', input.currency)!;
+          return { lineTotals: [], subtotalMinor: amount, taxMinor: 0, totalMinor: amount };
+        })();
   const row = onlyRow(
     await tx
       .insert(estimates)
       .values({
         ...at,
-        // The schema has already checked that the amount fits the currency.
-        amountMinor: toMinor(input.amount, input.currency)!,
+        amountMinor: totals.totalMinor,
+        subtotalMinor: totals.subtotalMinor,
+        taxRateBp: lines.length > 0 ? taxRateBp : 0,
+        taxMinor: totals.taxMinor,
         currency: input.currency,
         notes: input.notes,
       })
       .returning({ id: estimates.id }),
   );
+  if (lines.length > 0) {
+    // Not `.returning()`: nothing here needs the rows back.
+    await tx.insert(estimateLines).values(
+      lines.map((line, position) => ({
+        businessId: actor.businessId,
+        ticketId: at.ticketId,
+        estimateId: row.id,
+        position,
+        kind: line.kind,
+        description: line.description,
+        quantity: line.quantity,
+        unitPriceMinor: toMinor(line.unitPrice, input.currency)!,
+      })),
+    );
+  }
   await announce(tx, actor, 'estimate.created', at.ticketId, row.id, at.supersedesId);
   return row;
 }
@@ -276,9 +317,10 @@ export async function recordInspection(actor: ActorContext, raw: unknown): Promi
 
 export async function createEstimate(actor: ActorContext, raw: unknown): Promise<{ id: string }> {
   const input = EstimateSchema.parse(raw);
+  const { settings } = await getBusiness(actor);
   return write(actor, async (tx) => {
     await lockForRecord(tx, actor, input.ticketId, 'estimates');
-    return insertEstimate(tx, actor, base(actor, input.ticketId), input);
+    return insertEstimate(tx, actor, base(actor, input.ticketId), input, settings.tax.rateBp);
   });
 }
 
@@ -359,7 +401,7 @@ export async function correctRecord(
   // The table and id come from the caller; anything unknown or malformed does not exist.
   if (!Object.hasOwn(KINDS, table) || !z.uuid().safeParse(recordId).success) throw new NotFoundError();
   const { source, perVisit } = kindOf(table);
-  const { timezone } = await getBusiness(actor);
+  const { timezone, settings } = await getBusiness(actor);
   return write(actor, async (tx) => {
     const [original] = await tx
       .select({ ticketId: source.ticketId, createdAt: source.createdAt })
@@ -382,7 +424,7 @@ export async function correctRecord(
         case 'inspections':
           return insertInspection(tx, actor, at, InspectionFields.parse(raw));
         case 'estimates':
-          return insertEstimate(tx, actor, at, EstimateFields.parse(raw));
+          return insertEstimate(tx, actor, at, EstimateFields.parse(raw), settings.tax.rateBp);
         case 'repair_entries':
           return insertRepair(tx, actor, at, RepairFields.parse(raw));
         case 'test_results':
@@ -407,6 +449,115 @@ export async function correctRecord(
       if (isUniqueViolation(error, `${table}_one_correction`)) throw superseded();
       throw error;
     });
+  });
+}
+
+/** Each live item with whether it is ticked for this handover (Q84). Rows from before the step do not count. */
+async function itemChecks(tx: Tx, actor: ActorContext, ticketId: string, since: Date) {
+  const items = await tx
+    .select({
+      id: ticketItems.id,
+      position: ticketItems.position,
+      itemType: ticketItems.itemType,
+      brand: ticketItems.brand,
+      model: ticketItems.model,
+      identifier: ticketItems.identifier,
+    })
+    .from(ticketItems)
+    .where(
+      and(
+        eq(ticketItems.businessId, actor.businessId),
+        eq(ticketItems.ticketId, ticketId),
+        isNull(ticketItems.deletedAt),
+      ),
+    )
+    .orderBy(asc(ticketItems.position));
+  const checks = await tx
+    .select({
+      itemId: handoverItemChecks.itemId,
+      checked: handoverItemChecks.checked,
+      method: handoverItemChecks.method,
+      at: handoverItemChecks.createdAt,
+    })
+    .from(handoverItemChecks)
+    .where(
+      and(
+        eq(handoverItemChecks.businessId, actor.businessId),
+        eq(handoverItemChecks.ticketId, ticketId),
+        gt(handoverItemChecks.createdAt, since),
+      ),
+    )
+    .orderBy(asc(handoverItemChecks.createdAt));
+  const newest = new Map(checks.map((c) => [c.itemId, c]));
+  return items.map((item) => {
+    const check = newest.get(item.id);
+    return { ...item, checked: check?.checked === true, method: check?.checked ? check.method : null };
+  });
+}
+
+/** Ticks or unticks one item at the handover desk. The row is appended; nothing is changed (Q84). */
+export async function setHandoverCheck(actor: ActorContext, raw: unknown): Promise<void> {
+  const input = HandoverCheckSchema.parse(raw);
+  await write(actor, async (tx) => {
+    await lockForRecord(tx, actor, input.ticketId, 'handovers');
+    await insertCheck(tx, actor, input.ticketId, input.itemId, input.checked, 'manual');
+  });
+}
+
+async function insertCheck(
+  tx: Tx,
+  actor: ActorContext,
+  ticketId: string,
+  itemId: string,
+  checked: boolean,
+  method: 'scan' | 'manual',
+) {
+  const [item] = await tx
+    .select({ id: ticketItems.id })
+    .from(ticketItems)
+    .where(
+      and(
+        eq(ticketItems.id, itemId),
+        eq(ticketItems.ticketId, ticketId),
+        eq(ticketItems.businessId, actor.businessId),
+        isNull(ticketItems.deletedAt),
+      ),
+    );
+  if (!item) throw new NotFoundError();
+  await tx
+    .insert(handoverItemChecks)
+    .values({ businessId: actor.businessId, ticketId, itemId, checked, method, createdBy: actor.userId });
+  await audit.record(
+    tx,
+    actor,
+    checked ? 'handover.item_checked' : 'handover.item_unchecked',
+    'ticket',
+    ticketId,
+    undefined,
+    { itemId, method },
+  );
+}
+
+/**
+ * A sticker was scanned at the handover desk: this ticket's next unticked item is ticked (Q65). A sticker of
+ * another ticket, or one that is not valid, ticks nothing and says so. `itemId` is null when every item was
+ * already ticked.
+ */
+export async function scanHandoverItem(
+  actor: ActorContext,
+  raw: unknown,
+): Promise<{ itemId: string | null }> {
+  const input = HandoverScanSchema.parse(raw);
+  const found = await resolveScan(actor, input.token);
+  if (found?.ticketId !== input.ticketId) {
+    throw new WorkflowError('QZ_WRONG_TICKET_SCAN', undefined, STRINGS.errors.QZ_WRONG_TICKET_SCAN);
+  }
+  return write(actor, async (tx) => {
+    const { step } = await lockForRecord(tx, actor, input.ticketId, 'handovers');
+    const next = (await itemChecks(tx, actor, input.ticketId, step.enteredAt)).find((i) => !i.checked);
+    if (!next) return { itemId: null };
+    await insertCheck(tx, actor, input.ticketId, next.id, true, 'scan');
+    return { itemId: next.id };
   });
 }
 
@@ -435,6 +586,23 @@ export async function listRecords(actor: ActorContext, ticketId: string) {
         return { ...chain, thisRound, canChange: allowed && thisRound };
       });
     };
+    // M17: each estimate version with its lines.
+    const estimate = await one('estimates');
+    const versions = [estimate.current, ...estimate.previous].flatMap((e) => (e ? [e.id] : []));
+    const lineRows = versions.length
+      ? await tx
+          .select()
+          .from(estimateLines)
+          .where(
+            and(eq(estimateLines.businessId, actor.businessId), inArray(estimateLines.estimateId, versions)),
+          )
+          .orderBy(asc(estimateLines.position))
+      : [];
+    const withLines = <E extends { id: string }>(e: E) => ({
+      ...e,
+      lines: lineRows.filter((l) => l.estimateId === e.id),
+    });
+    const handoverItems = await itemChecks(tx, actor, ticketId, step.enteredAt);
     return {
       canAdd: {
         inspection: may('inspections'),
@@ -445,7 +613,12 @@ export async function listRecords(actor: ActorContext, ticketId: string) {
         handover: may('handovers'),
       },
       inspection: await one('inspections'),
-      estimate: await one('estimates'),
+      estimate: {
+        current: estimate.current ? withLines(estimate.current) : null,
+        previous: estimate.previous.map(withLines),
+        canChange: estimate.canChange,
+      },
+      handoverItems,
       approval: await one('approvals'),
       repair: await many('repair_entries'),
       test: await many('test_results'),

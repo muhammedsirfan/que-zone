@@ -28,7 +28,7 @@ export const DEFAULT_STAGES: StageTemplate[] = [
     publicLabel: 'Ready for collection',
     isTerminal: true,
     closable: true,
-    closeGuards: [{ key: 'handover_recorded' }],
+    closeGuards: [{ key: 'handover_recorded' }, { key: 'all_items_checked' }],
   },
   { key: 'cancelled', name: 'Cancelled', publicLabel: 'Cancelled', isTerminal: true, closesOnEnter: true },
 ];
