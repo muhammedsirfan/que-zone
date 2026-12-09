@@ -59,6 +59,11 @@ describe('architecture rules', () => {
     expect(readFileSync(path.join(root, 'next.config.ts'), 'utf8')).toContain('serverFunctions: false');
   });
 
+  it('the dev server does not print searches, which can hold a phone number', () => {
+    const config = readFileSync(path.join(root, 'next.config.ts'), 'utf8');
+    expect(config).toContain('incomingRequests: { ignore: [/[?&]q=/] }');
+  });
+
   it('only the workflow engine updates stage, hold, resolution and closing (PLAN D9)', () => {
     // Inserts are allowed (a new ticket gets its initial stage); updates go through `.set({ ... })`.
     const engineColumn =

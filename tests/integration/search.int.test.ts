@@ -1,0 +1,144 @@
+import { beforeAll, describe, expect, it } from 'vitest';
+import { hit } from '@/server/services/ratelimit';
+import { dashboardCounts, searchTickets } from '@/server/services/search';
+import { toZonedInput } from '@/shared/domain/dates';
+import { makeBusiness, makeUser, rawSql, sql, type TestUser } from '../fixtures';
+import { makeTicket } from '../fixtures/data';
+import { move } from '../fixtures/records';
+
+let businessId: string;
+let admin: TestUser;
+let technician: TestUser;
+/** Assigned to the technician, in inspection, on hold, overdue, created 5 March 23:30 in Dubai. */
+let held: string;
+/** Unassigned, at intake, created in January. */
+let plain: string;
+/** Cancelled, with an expected date in the past. */
+let cancelled: string;
+
+const ids = async (user: TestUser, filter: Record<string, unknown>) =>
+  (await searchTickets(user.actor, filter)).tickets.map((t) => t.id);
+
+const created = (ticketId: string, at: string) =>
+  rawSql(sql`update tickets set created_at = ${at}::timestamptz where id = ${ticketId}`);
+
+beforeAll(async () => {
+  businessId = await makeBusiness();
+  admin = await makeUser(businessId, 'admin');
+  technician = await makeUser(businessId, 'technician');
+
+  held = (await makeTicket(businessId, { technicianId: technician.userId })).id;
+  plain = (await makeTicket(businessId)).id;
+  cancelled = (await makeTicket(businessId)).id;
+
+  await move(admin.actor, held, 'intake', 'inspection');
+  await rawSql(sql`update tickets set expected_date = '2026-01-10' where id in (${held}, ${cancelled})`);
+  await move(admin.actor, cancelled, 'intake', 'cancelled', { reason: 'x' });
+  const { setHold } = await import('@/server/services/workflow');
+  const [row] = await rawSql<{ version: number }>(sql`select version from tickets where id = ${held}`);
+  await setHold(admin.actor, { ticketId: held, reason: 'waiting_parts', expectedVersion: row!.version });
+
+  await created(held, '2026-03-05T19:30:00Z');
+  await created(plain, '2026-01-15T08:00:00Z');
+  await created(cancelled, '2026-01-15T08:00:00Z');
+  await rawSql(sql`update customers set phone_e164 = '+971501234567'
+                   where id = (select customer_id from tickets where id = ${plain})`);
+});
+
+describe('searching tickets', () => {
+  it('lists the newest first', async () => {
+    expect(await ids(admin, {})).toEqual([cancelled, plain, held]);
+  });
+
+  it('finds by ticket number in any of its forms', async () => {
+    for (const q of ['T-1', 't1', '000001', '1']) {
+      expect(await ids(admin, { q }), q).toContain(held);
+      expect(await ids(admin, { q }), q).not.toContain(plain);
+    }
+  });
+
+  it('finds by phone, written locally, internationally or by its last digits', async () => {
+    for (const q of ['050 123 4567', '+971501234567', '4567']) {
+      expect(await ids(admin, { q }), q).toEqual([plain]);
+    }
+    expect(await ids(admin, { q: 'laptop' })).toEqual([]);
+  });
+
+  it('filters by stage, technician, hold, open and overdue, alone and together', async () => {
+    expect(await ids(admin, { stage: 'inspection' })).toEqual([held]);
+    expect(await ids(admin, { technician: technician.userId })).toEqual([held]);
+    expect(await ids(admin, { hold: true })).toEqual([held]);
+    expect(await ids(admin, { open: true })).toEqual([plain, held]);
+    // A cancelled ticket is closed, so it is never overdue.
+    expect(await ids(admin, { overdue: true })).toEqual([held]);
+    expect(await ids(admin, { stage: 'intake', open: true })).toEqual([plain]);
+    expect(await ids(admin, { stage: 'intake', hold: true })).toEqual([]);
+  });
+
+  it('reads the date range as days of the business time zone', async () => {
+    // 23:30 on 5 March in Dubai.
+    expect(await ids(admin, { from: '2026-03-05', to: '2026-03-05' })).toEqual([held]);
+    expect(await ids(admin, { from: '2026-03-06' })).toEqual([]);
+    expect(await ids(admin, { to: '2026-03-04' })).toEqual([cancelled, plain]);
+  });
+
+  it('shows a technician only assigned tickets', async () => {
+    expect(await ids(technician, {})).toEqual([held]);
+    expect(await ids(technician, { q: '4567' })).toEqual([]);
+  });
+
+  it('pages by 25 without gaps or repeats, even for tickets created at the same moment', async () => {
+    const other = await makeBusiness();
+    const boss = await makeUser(other, 'admin');
+    for (let i = 0; i < 28; i += 1) await makeTicket(other);
+    await rawSql(sql`update tickets set created_at = now() where business_id = ${other}`);
+
+    const first = await searchTickets(boss.actor, {});
+    expect(first.tickets).toHaveLength(25);
+    const second = await searchTickets(boss.actor, { before: first.nextBefore! });
+    expect(second.tickets).toHaveLength(3);
+    expect(second.nextBefore).toBeNull();
+    expect(new Set([...first.tickets, ...second.tickets].map((t) => t.id)).size).toBe(28);
+  }, 60_000);
+});
+
+describe('dashboard counts', () => {
+  const stageCounts = (counts: Awaited<ReturnType<typeof dashboardCounts>>) =>
+    Object.fromEntries(counts.stages.filter((s) => s.count > 0).map((s) => [s.key, s.count]));
+
+  it('counts open tickets once per step, whatever their service type', async () => {
+    const counts = await dashboardCounts(admin.actor);
+    expect(stageCounts(counts)).toEqual({ intake: 1, inspection: 1 });
+    expect(counts.stages.map((s) => s.key)).toEqual([
+      'intake',
+      'inspection',
+      'estimate',
+      'approval',
+      'repair',
+      'testing',
+      'handover',
+    ]);
+    expect(counts).toMatchObject({ mine: 0, onHold: 1, overdue: 1 });
+  });
+
+  it('counts only assigned tickets for a technician', async () => {
+    const counts = await dashboardCounts(technician.actor);
+    expect(stageCounts(counts)).toEqual({ inspection: 1 });
+    expect(counts).toMatchObject({ mine: 1, onHold: 1, overdue: 1 });
+  });
+
+  it('is not overdue on the expected day itself', async () => {
+    const today = toZonedInput(new Date(), 'Asia/Dubai').slice(0, 10);
+    await rawSql(sql`update tickets set expected_date = ${today} where id = ${plain}`);
+    expect((await dashboardCounts(admin.actor)).overdue).toBe(1);
+  });
+});
+
+describe('rate limit', () => {
+  it('refuses calls over the limit', async () => {
+    const key = `test:${businessId}`;
+    await hit(key, { max: 2, windowSec: 60 });
+    await hit(key, { max: 2, windowSec: 60 });
+    await expect(hit(key, { max: 2, windowSec: 60 })).rejects.toMatchObject({ code: 'QZ_RATE_LIMIT' });
+  });
+});

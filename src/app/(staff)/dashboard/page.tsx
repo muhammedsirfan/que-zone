@@ -4,10 +4,12 @@ import Link from 'next/link';
 import { PageTitle } from '@/components/app/panel';
 import { TicketList } from '@/components/app/ticket-list';
 import { requireSession } from '@/server/auth/actor';
+import { dashboardCounts } from '@/server/services/search';
 import { listTickets } from '@/server/services/tickets';
 import { listStages } from '@/server/services/workflow';
 import { can, scopeOf } from '@/shared/permissions/can';
 import { fmt, STRINGS } from '@/shared/strings/en';
+import { Counts } from './counts';
 
 export const metadata: Metadata = { title: STRINGS.dashboard.title };
 
@@ -42,11 +44,11 @@ function Action({
   );
 }
 
-/** Counts per stage arrive in milestone M7. */
 export default async function DashboardPage() {
   const { actor, member, roleNames } = await requireSession();
   const reads = !!scopeOf(actor, 'ticket.read');
   const latest = reads ? (await listTickets(actor)).slice(0, 4) : [];
+  const counts = reads && scopeOf(actor, 'dashboard.view') ? await dashboardCounts(actor) : null;
   return (
     <>
       <PageTitle>{STRINGS.dashboard.title}</PageTitle>
@@ -73,6 +75,7 @@ export default async function DashboardPage() {
           />
         ) : null}
       </div>
+      {counts && actor.userId ? <Counts counts={counts} userId={actor.userId} /> : null}
       {reads ? (
         <>
           <h2 className="mt-8 mb-3 text-lg font-semibold">{STRINGS.dashboard.latest}</h2>

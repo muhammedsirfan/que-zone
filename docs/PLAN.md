@@ -957,6 +957,9 @@ Acceptance checks: everything green; app installable in Chrome (manual check lis
 | Q38 | After a reopen, do the earlier inspection, estimate and approval still count? | Yes, as the guards in §7.3 are written. Changing the estimate makes the old approval stop counting, so the customer is asked again. |
 | Q39 | Are repair entries and test results one record or several? | Several: each is its own record, and each visit to Repair or Testing starts fresh. Records from an earlier visit cannot be changed. |
 | Q40 | What if a business renames a stage or adds its own? | The record forms are tied to the six default stage keys (§10.1). Renaming a stage's name is fine; a new stage gets move buttons but no record form. |
+| Q41 | The search box takes a number or a phone: what do plain digits mean? | Both: the ticket with that number and, from four digits, phones ending in them. |
+| Q42 | Do the dashboard cards include closed tickets? | No. They count open tickets, and their links add an "Only open tickets" filter so the list matches the count. |
+| Q43 | A phone search puts the number in the page address (§15 asks for URL search params). Is that acceptable for logs? | Accepted for the MVP. The dev server does not print searches; a hosting provider's access logs will contain them. Review before going live (M9). |
 
 ---
 

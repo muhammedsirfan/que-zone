@@ -1,4 +1,4 @@
-import { and, desc, eq, isNull } from 'drizzle-orm';
+import { and, desc, eq, inArray, isNull } from 'drizzle-orm';
 import { z } from 'zod';
 import { customers, memberships, serviceTypes, tickets, workflowStages } from '@/server/db/schema';
 import { withActor } from '@/server/db/with-actor';
@@ -137,7 +137,10 @@ const technicianJoin = and(
   eq(memberships.businessId, tickets.businessId),
 );
 
-export async function listTickets(actor: ActorContext, options: { customerId?: string } = {}) {
+export async function listTickets(
+  actor: ActorContext,
+  options: { customerId?: string; ids?: string[] } = {},
+) {
   const scope = scopeOf(actor, 'ticket.read');
   if (!scope || !actor.userId) throw new ForbiddenError();
   const own = scope === 'assigned' ? eq(tickets.assignedTechnicianId, actor.userId) : undefined;
@@ -155,6 +158,7 @@ export async function listTickets(actor: ActorContext, options: { customerId?: s
           isNull(tickets.deletedAt),
           own,
           options.customerId ? eq(tickets.customerId, options.customerId) : undefined,
+          options.ids ? inArray(tickets.id, options.ids) : undefined,
         ),
       )
       .orderBy(desc(tickets.createdAt), desc(tickets.seq))
