@@ -107,7 +107,7 @@ Sign in as `admin|manager|reception|technician@demo.test` with `SEED_DEFAULT_PAS
 
 ## Current status
 - **Phase:** M10 complete (2026-12-09). All planned milestones plus the redesign are built. Nothing is pushed or deployed.
-- **Verified:** `pnpm lint`, `pnpm typecheck`, `pnpm test` (78), `pnpm test:int` (230), `pnpm test:e2e` (67 + 1 skipped by design), `pnpm db:reset && pnpm db:seed`, `pnpm workflow:check`. CI not yet run (nothing pushed).
+- **Verified:** `pnpm lint`, `pnpm typecheck`, `pnpm test` (78), `pnpm test:int` (230), `pnpm test:e2e` (65 + 1 skipped by design), `pnpm db:reset && pnpm db:seed`, `pnpm workflow:check`. CI not yet run (nothing pushed).
 - **Not verified:** Lighthouse (Q50), installing in Chrome by hand, printing on a real label printer, and `docs/DEPLOYMENT.md` against a cloud project.
 - **BYPASSRLS check:** local `postgres` role has `rolbypassrls = true`; FORCE RLS stays. Re-check on a cloud project (M9).
 - **UI conventions (user wants it easy to understand):** `components/app/{panel,stage-track,step,main-nav,app-header,ticket-list,ticket-tag}.tsx`; neutral greys plus the business colour (`--brand-primary`, set by the staff layout from `getBranding`, dark enough for white text); system font; controls at least 44px; one DOM for phone and computer (restyle with CSS, never duplicate a ticket link); a ticket number is always a `TicketTag`; the ticket page's focus is the step track and the "Next step" box (`tickets/[id]/next-step.tsx`). Plain words, no jargon.
