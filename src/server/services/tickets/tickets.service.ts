@@ -234,7 +234,7 @@ async function describeFields(
   const values = (stored ?? {}) as Record<string, FieldValue>;
   const definitions = await listFields(actor, serviceTypeId, { includeArchived: true });
   return definitions
-    .filter((definition) => values[definition.key] !== undefined)
+    .filter((definition) => Object.hasOwn(values, definition.key) && values[definition.key] !== undefined)
     .map((definition) => ({
       key: definition.key,
       label: definition.label,

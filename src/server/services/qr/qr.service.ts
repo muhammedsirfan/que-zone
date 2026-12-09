@@ -141,7 +141,7 @@ async function publicFields(
   );
   return definitions
     .filter((d) => d.serviceTypeId === null || d.serviceTypeId === serviceTypeId)
-    .filter((d) => values[d.key] !== undefined)
+    .filter((d) => Object.hasOwn(values, d.key) && values[d.key] !== undefined)
     .map((d) => {
       const value = values[d.key]!;
       return {

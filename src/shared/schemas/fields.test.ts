@@ -81,3 +81,18 @@ describe('FieldDefinitionSchema', () => {
     );
   });
 });
+
+describe('keys that are also names on every object', () => {
+  it('never uses one as a field key', () => {
+    expect(fieldKeyFromLabel('Constructor', new Set())).toBe('constructor_2');
+    expect(fieldKeyFromLabel('toString', new Set())).toBe('tostring');
+    expect(fieldKeyFromLabel('valueOf', new Set())).toBe('valueof');
+  });
+
+  it('does not see an inherited property as a given value', () => {
+    const schema = buildValuesSchema([def({ key: 'constructor', type: 'text' })]);
+    expect(schema.parse({})).toEqual({});
+    const required = buildValuesSchema([def({ key: 'constructor', type: 'text', isRequired: true })]);
+    expect(required.safeParse({}).success).toBe(false);
+  });
+});

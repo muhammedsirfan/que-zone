@@ -51,6 +51,9 @@ export const FieldUpdateSchema = z.object({
 export const formatFieldValue = (value: FieldValue): string =>
   typeof value === 'boolean' ? (value ? STRINGS.common.yes : STRINGS.common.no) : String(value);
 
+/** Names every object already has (`constructor`, `valueOf`, …): a value is looked up by key, so never use one. */
+const RESERVED = new Set(Object.getOwnPropertyNames(Object.prototype));
+
 /** A key made from the label: lower snake case, unique among `taken`. */
 export function fieldKeyFromLabel(text: string, taken: ReadonlySet<string>): string {
   const base =
@@ -59,7 +62,7 @@ export function fieldKeyFromLabel(text: string, taken: ReadonlySet<string>): str
       .replace(/[^a-z0-9]+/g, '_')
       .replace(/^_+|_+$/g, '')
       .slice(0, 40) || 'field';
-  if (!taken.has(base)) return base;
+  if (!taken.has(base) && !RESERVED.has(base)) return base;
   for (let n = 2; ; n++) {
     const candidate = `${base}_${n}`;
     if (!taken.has(candidate)) return candidate;
@@ -96,19 +99,25 @@ export function buildValuesSchema(definitions: FieldDefinition[]) {
   for (const definition of definitions) {
     shape[definition.key] = z.preprocess(blankAsMissing, valueSchema(definition).optional());
   }
-  return z
+  // Only the object's own keys count: `{}` must not look like it holds a value called `constructor`.
+  const ownKeysOnly = (input: unknown) =>
+    input && typeof input === 'object' ? Object.assign(Object.create(null), input) : input;
+  const checked = z
     .object(shape)
     .strict()
     .superRefine((values, context) => {
       // Checked here, not per key: an absent key is skipped by the object parser.
       for (const definition of definitions) {
-        if (definition.isRequired && values[definition.key] === undefined) {
+        const given = Object.hasOwn(values, definition.key) && values[definition.key] !== undefined;
+        if (definition.isRequired && !given) {
           context.addIssue({ code: 'custom', path: [definition.key], message: STRINGS.validation.required });
         }
       }
-    })
-    .transform((values): FieldValues => {
-      const given = Object.entries(values).filter(([, value]) => value !== undefined);
-      return Object.fromEntries(given) as FieldValues;
     });
+  return z.preprocess(ownKeysOnly, checked).transform((values): FieldValues => {
+    const given = Object.entries(values as Record<string, unknown>).filter(
+      ([, value]) => value !== undefined,
+    );
+    return Object.fromEntries(given) as FieldValues;
+  });
 }

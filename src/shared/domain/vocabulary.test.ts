@@ -41,3 +41,29 @@ describe('fillDeep', () => {
     expect(result).toEqual({ a: { b: 'Add vehicle {n}' }, c: 'Tickets' });
   });
 });
+
+describe('texts that name the words', () => {
+  it('leave no default word behind when a business uses its own', async () => {
+    const { STRINGS } = await import('@/shared/strings/en');
+    const own: Vocabulary = {
+      item: { one: 'gadget', many: 'gadgets' },
+      technician: { one: 'fixer', many: 'fixers' },
+      repair: { one: 'fix', many: 'fixes' },
+      ticket: { one: 'jobcard', many: 'jobcards' },
+    };
+    const text = fillDeep(STRINGS, own);
+    const sample = [
+      text.resolution.returned_unrepaired,
+      text.settings.region,
+      text.settings.ticketPrefix,
+      text.settings.prefixLocked,
+      text.settings.photoUpload,
+      text.tag.warn,
+      text.labels.back,
+      text.errors.QZ_PREFIX_LOCKED,
+      text.errors.QZ_PHOTO_LIMIT,
+    ];
+    for (const line of sample)
+      expect(line).not.toMatch(/(^|[^a-z])(ticket|item|technician|repair)s?([^a-z]|$)/i);
+  });
+});
