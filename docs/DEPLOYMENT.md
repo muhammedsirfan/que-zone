@@ -87,7 +87,8 @@ Build with `pnpm build` and start with `pnpm start`, using Node 24. Serve it ove
 **The host must pass the visitor's address.** The sign-in and tag-scan limits read the first entry of
 `x-forwarded-for`, then `x-real-ip`.
 
-- Vercel sets this header itself.
+- On a managed host, confirm in its documentation that it **replaces** `x-forwarded-for` with the real
+  address.
 - Behind your own proxy, make it **replace** the header, for example in nginx
   `proxy_set_header X-Forwarded-For $remote_addr;`. If visitors can set the header themselves, they can
   avoid the limits. If nobody sets it, all visitors share one limit.
@@ -118,8 +119,8 @@ into a second project before you rely on them.
 ### Free plan limits
 
 A free Supabase project pauses after a period without activity, and has limits (about 500 MB of database and
-1 GB of file storage). Check the current figures. An uptime monitor calling `/api/health` counts as database
-activity and also tells you when the site is down. Move to a paid plan when the business depends on it, or
+1 GB of file storage). Check the current figures. An uptime monitor calling `/api/health` tells you when the
+site is down. It also touches the database, which may delay pausing; check Supabase's current rules. Move to a paid plan when the business depends on it, or
 when storage approaches the limit.
 
 ### Updating
