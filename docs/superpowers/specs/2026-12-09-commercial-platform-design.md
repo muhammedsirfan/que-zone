@@ -1,6 +1,6 @@
 # QUE ZONE commercial platform: plan (M14 to M23)
 
-Status: **draft, waiting for the user's approval.** When approved, the decisions in §3 and the milestones in §10 are copied into `docs/PLAN.md` (new decisions D30+, milestones M14+, questions Q61+). Until then `docs/PLAN.md` stays binding.
+Status: **APPROVED by the user 2026-12-09** ("do the recommended": all three defaults in the reply were accepted, including the six dependencies in §16). This document is binding for M14 to M23 (PLAN §15 points here); where it conflicts with `docs/PLAN.md`, this document wins. §15 here = PLAN Q61 to Q71.
 
 Audience: the user (product owner), and the engineer who builds M14 to M23.
 

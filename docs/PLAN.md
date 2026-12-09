@@ -917,6 +917,9 @@ Build: sidebar on computers and tab bar on phones; the business's name, logo and
 ### M11: Generic and customisable businesses (asked for by the user after M10)
 Design: `docs/superpowers/specs/2026-12-09-generic-business-design.md`; plan: `docs/superpowers/plans/2026-12-09-m11-generic-business.md`. Build: industry templates (electronics, vehicles, appliances, other) copied at provisioning; add and switch off service types; custom intake fields (`services/fields`, one new column `custom_field_definitions.is_public`); a business's own words for item, technician, repair and ticket; rename steps and their labels. No new tables, no new permission keys. Done when the earlier tests pass and new ones cover each of these.
 
+### M14 to M23: Commercial platform (approved by the user 2026-12-09)
+Design (binding, and it overrides the §2 decisions and §16 answers it lists in its §3): `docs/superpowers/specs/2026-12-09-commercial-platform-design.md`. Its §15 assumptions are Q61 to Q71. One plan per milestone in `docs/superpowers/plans/` is written just before that milestone is built. **Process change (user, 2026-12-09):** milestones run back to back without waiting for "next"; each milestone runs typecheck, lint, `pnpm test` and its own new integration tests; the full suite (int + e2e) runs in M23. After each milestone, tell the user whether to clear the chat and start a new one.
+
 ---
 
 ## 16. Open questions (each has a default that is used unless the user says otherwise)
