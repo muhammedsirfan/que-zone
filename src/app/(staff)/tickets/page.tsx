@@ -24,7 +24,7 @@ const address = (filter: TicketFilter) => {
   return query ? `/tickets?${query}` : '/tickets';
 };
 
-const pageLink = 'min-h-11 content-center rounded-xl border bg-card px-4 text-primary';
+const pageLink = 'min-h-11 content-center rounded-xl border bg-card shadow-sm px-4 text-primary';
 
 export default async function TicketsPage({ searchParams }: PageProps<'/tickets'>) {
   const STRINGS = await getStrings();

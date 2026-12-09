@@ -104,10 +104,10 @@ export function IntakeForm({
   });
 
   return (
-    <form onSubmit={submit} noValidate className="flex max-w-2xl flex-col gap-4">
+    <form onSubmit={submit} noValidate className="mx-auto flex max-w-3xl flex-col gap-5">
       <Step n={1} title={STRINGS.intake.customerStep}>
         {found ? (
-          <div className="rounded-xl border p-3">
+          <div className="rounded-xl border bg-muted/40 p-4">
             <p className="text-sm text-muted-foreground">{STRINGS.intake.existing}</p>
             <p className="font-semibold">{found.fullName}</p>
             {found.tickets.length > 0 ? (
@@ -299,7 +299,7 @@ export function IntakeForm({
       ) : null}
 
       <ErrorText message={error} />
-      <Button type="submit" className="h-12 text-base" disabled={busy}>
+      <Button type="submit" className="h-12 text-base shadow-md" disabled={busy}>
         {status === 'uploading'
           ? STRINGS.intake.uploading
           : busy
