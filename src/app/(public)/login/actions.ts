@@ -1,8 +1,11 @@
 'use server';
 
 import { randomUUID } from 'node:crypto';
+import { headers } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { createSupabaseServerClient } from '@/server/auth/supabase';
+import { RateLimitError } from '@/server/lib/errors';
+import { hitLogin } from '@/server/services/ratelimit';
 import { loadSession } from '@/server/services/users';
 import { LoginSchema } from '@/shared/schemas/auth';
 import { STRINGS } from '@/shared/strings/en';
@@ -13,6 +16,13 @@ export async function signIn(_previous: LoginState, formData: FormData): Promise
   const email = String(formData.get('email') ?? '');
   const parsed = LoginSchema.safeParse(Object.fromEntries(formData));
   if (!parsed.success) return { error: STRINGS.auth.invalidCredentials, email };
+
+  try {
+    await hitLogin(await headers(), parsed.data.email);
+  } catch (error) {
+    if (error instanceof RateLimitError) return { error: error.message, email };
+    throw error;
+  }
 
   const supabase = await createSupabaseServerClient();
   const { data, error } = await supabase.auth.signInWithPassword(parsed.data);

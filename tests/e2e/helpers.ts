@@ -1,6 +1,6 @@
 import { expect, type Page } from '@playwright/test';
 import { STRINGS } from '@/shared/strings/en';
-import type { TestUser } from '../fixtures';
+import { rawSql, sql, type TestUser } from '../fixtures';
 
 /** Signs in as the user, signing out whoever was there before. */
 export async function signIn(page: Page, user: TestUser) {
@@ -17,4 +17,9 @@ export async function noSidewaysScroll(page: Page) {
     () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
   );
   expect(overflow).toBeLessThanOrEqual(0);
+}
+
+/** The whole suite scans tags from one address, so a test that opens one starts with an empty count. */
+export async function resetScanLimit() {
+  await rawSql(sql`delete from rate_limit_buckets where key like 't:%'`);
 }

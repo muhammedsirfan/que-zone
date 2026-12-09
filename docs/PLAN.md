@@ -960,11 +960,14 @@ Acceptance checks: everything green; app installable in Chrome (manual check lis
 | Q41 | The search box takes a number or a phone: what do plain digits mean? | Both: the ticket with that number and, from four digits, phones ending in them. |
 | Q42 | Do the dashboard cards include closed tickets? | No. They count open tickets, and their links add an "Only open tickets" filter so the list matches the count. |
 | Q43 | A phone search puts the number in the page address (§15 asks for URL search params). Is that acceptable for logs? | Accepted for the MVP. The dev server does not print searches; a hosting provider's access logs will contain them. Review before going live (M9). |
-| Q44 | Where is the status page limit applied? A page cannot answer 429. | In `src/proxy.ts`, before the page runs. The limit is `STATUS_PAGE_LIMIT` (default 30 a minute). The host must pass the caller's address in `x-forwarded-for`, or all callers share one count. |
+| Q44 | Where is the status page limit applied, and whose address is counted? A page cannot answer 429. | In `src/proxy.ts`, before the page runs. The address is the first `x-forwarded-for` entry, so the host must set or replace that header; otherwise visitors can avoid the limits, or all share one (DEPLOYMENT.md §5). |
 | Q45 | Can a switched-off tag be replaced? | Yes. "Make a new tag" switches the ticket's tag back on with a new code. Old codes stay dead. |
 | Q46 | Who may see a ticket's tag address? | Anyone with `label.print` or `qr.manage` for the ticket. |
 | Q47 | Can admins add or remove service types and label sizes? | They can edit service types, and add and edit label sizes. No new service type (it would also need a workflow) and no deleting, in the MVP. |
-| Q48 | Can admins edit the business name, logo and contact details on screen? | Not yet: no milestone lists that screen. They are stored in `businesses.branding` and set by the product owner. |
+| Q48 | What can an admin change on the settings screen? | Name to show, contact details, logo address (https), colour, what the status page shows, whether photos are allowed and how many. Time zone, currency, country and ticket prefix are set when the business is created. |
+| Q49 | How strict is the content security policy? | Scripts need a per-request nonce. Inline styles are allowed (label sizes and brand colour use them). Images may come from any https host, for business logos. |
+| Q50 | Lighthouse (§12, target ≥ 80 mobile) | **Not run yet.** A manual check in DEPLOYMENT.md §6. |
+| Q51 | What is the health check (R3)? | `GET /api/health`: answers ok when the app can reach the database; limited per address. |
 
 ---
 

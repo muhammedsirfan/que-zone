@@ -1,9 +1,15 @@
 # tenancy
 
-**Purpose:** businesses (tenants) and the defaults copied into a new one.
+**Purpose:** businesses (tenants), their settings and branding, and the defaults copied into a new one.
 
-**Public functions:** `provisionBusiness(input)` (system only).
+**Public functions** (`index.ts`)
 
-**Tables owned:** `businesses`, `business_counters`.
+- `provisionBusiness(input)`: system only.
+- `getBusiness(actor)`, `nextTicketNumber(tx, prefix)`.
+- `getBranding(businessId)`: the only source of a business's name, logo, colour and contact details.
+- `getSettings(actor)`, `updateSettings(actor, input)`: `business.settings.manage`.
+- `listServiceTypeSettings(actor)`, `updateServiceType(actor, input)`: `service_type.manage`.
 
-**Events:** none yet.
+**Tables owned:** `businesses`, `business_counters`; edits `service_types`.
+
+**Events:** none.

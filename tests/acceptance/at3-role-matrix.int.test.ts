@@ -19,7 +19,12 @@ import {
   recordTestResult,
 } from '@/server/services/records';
 import { dashboardCounts } from '@/server/services/search';
-import { listServiceTypeSettings, updateServiceType } from '@/server/services/tenancy';
+import {
+  getSettings,
+  listServiceTypeSettings,
+  updateServiceType,
+  updateSettings,
+} from '@/server/services/tenancy';
 import { assignTechnician, createTicket } from '@/server/services/tickets';
 import { listStaff } from '@/server/services/users';
 import { setHold, transition } from '@/server/services/workflow';
@@ -30,7 +35,7 @@ import { fillTables, initialStage, makeTicket, uploadPhoto, userClient } from '.
 /**
  * AT3: each role does only what PLAN §6 lists, in the permission data, the database and the services.
  * ticket.read and customer.read scopes are covered by the database cases below. No service exists yet for
- * ticket.update, audit.read, business.settings.manage or workflow.manage.
+ * ticket.update, audit.read or workflow.manage.
  */
 let businessId: string;
 let technician: TestUser;
@@ -305,6 +310,11 @@ describe('AT3: services', () => {
         requestUpload(u.actor, { ticketId: await at('intake'), contentType: 'image/jpeg', sizeBytes: 100 }),
     ],
     ['user.manage', ['admin'], (u) => listStaff(u.actor)],
+    [
+      'business.settings.manage',
+      ['admin'],
+      async (u) => updateSettings(u.actor, await getSettings(users.admin.actor)),
+    ],
     ['qr.manage', ['admin', 'manager', 'reception'], async (u) => regenerateTag(u.actor, await at('intake'))],
     [
       'label.print',

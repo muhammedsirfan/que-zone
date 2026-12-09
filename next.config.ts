@@ -6,9 +6,22 @@ const nextConfig: NextConfig = {
   // The dev server would otherwise print server action arguments and ticket searches, which can hold
   // phone numbers.
   logging: { serverFunctions: false, incomingRequests: { ignore: [/[?&]q=/] } },
-  // The tag in a status page address is what grants access, so it must not leak to other sites.
+  poweredByHeader: false,
+  // The content security policy is set per request in src/proxy.ts. Later rules win over earlier ones.
   headers: async () => [
+    {
+      source: '/:path*',
+      headers: [
+        { key: 'Strict-Transport-Security', value: 'max-age=31536000' },
+        { key: 'X-Content-Type-Options', value: 'nosniff' },
+        { key: 'X-Frame-Options', value: 'DENY' },
+        { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
+        { key: 'Permissions-Policy', value: 'camera=(self)' },
+      ],
+    },
+    // The tag in a status page address is what grants access, so it must not leak to other sites.
     { source: '/t/:token*', headers: [{ key: 'Referrer-Policy', value: 'no-referrer' }] },
+    { source: '/sw.js', headers: [{ key: 'Cache-Control', value: 'no-cache' }] },
   ],
 };
 

@@ -5,6 +5,12 @@ import { STRINGS } from '@/shared/strings/en';
 export function adminPages(subject: PermissionSubject) {
   const { admin } = STRINGS;
   return [
+    {
+      href: '/admin/settings',
+      title: admin.settings,
+      hint: admin.settingsHint,
+      show: can(subject, 'business.settings.manage'),
+    },
     { href: '/admin/users', title: admin.users, hint: admin.usersHint, show: can(subject, 'user.manage') },
     {
       href: '/admin/label-presets',

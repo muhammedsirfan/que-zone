@@ -1,8 +1,10 @@
 import { createServerClient } from '@supabase/ssr';
+import { randomUUID } from 'node:crypto';
 import { NextResponse, type NextRequest } from 'next/server';
 import { authCookieOptions } from '@/server/auth/cookie-options';
 import { getEnv } from '@/server/env';
 import { RateLimitError } from '@/server/lib/errors';
+import { contentSecurityPolicy } from '@/server/security/csp';
 import { hit, ipKey } from '@/server/services/ratelimit';
 import { STRINGS } from '@/shared/strings/en';
 
@@ -22,8 +24,8 @@ async function tooManyScans(request: NextRequest): Promise<NextResponse | null> 
 }
 
 /**
- * Refreshes the auth session cookie and limits tag scans. Access control happens in the pages and
- * services, not here.
+ * Refreshes the auth session cookie, limits tag scans and sets the content security policy. Access
+ * control happens in the pages and services, not here.
  */
 export async function proxy(request: NextRequest) {
   if (request.nextUrl.pathname.startsWith('/t/')) {
@@ -31,6 +33,13 @@ export async function proxy(request: NextRequest) {
     if (refused) return refused;
   }
   const env = getEnv();
+  const policy = contentSecurityPolicy({
+    nonce: Buffer.from(randomUUID()).toString('base64'),
+    supabaseUrl: env.NEXT_PUBLIC_SUPABASE_URL,
+    dev: process.env.NODE_ENV === 'development',
+  });
+  // Next reads the nonce from the request and puts it on its scripts.
+  request.headers.set('content-security-policy', policy);
   let response = NextResponse.next({ request });
   const supabase = createServerClient(
     env.NEXT_PUBLIC_SUPABASE_URL,
@@ -49,6 +58,7 @@ export async function proxy(request: NextRequest) {
     },
   );
   await supabase.auth.getUser();
+  response.headers.set('content-security-policy', policy);
   return response;
 }
 

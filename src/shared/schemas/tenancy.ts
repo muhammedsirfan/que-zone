@@ -1,4 +1,11 @@
 import { z } from 'zod';
+import { emptyAsUndefined, optionalText } from './common';
+
+/** `z.url()` alone would also accept `javascript:` addresses. */
+const webUrl = z.url({ protocol: /^https?$/ });
+/** The page loads logos over https only (see the content security policy). */
+const logoUrl = z.url({ protocol: /^https$/ });
+const colour = z.string().regex(/^#[0-9a-f]{6}$/i);
 
 /** `prefault` (not `default`) so that nested defaults are applied to a missing object. */
 export const ServiceTypeSchema = z.object({
@@ -29,13 +36,10 @@ export const BusinessSettingsSchema = z
 export const BrandingSchema = z
   .object({
     displayName: z.string().optional(),
-    logoUrl: z.url().optional(),
+    logoUrl: logoUrl.optional(),
     colors: z
       .object({
-        primary: z
-          .string()
-          .regex(/^#[0-9a-f]{6}$/i)
-          .default('#1d4ed8'),
+        primary: colour.default('#1d4ed8'),
       })
       .prefault({}),
     contact: z
@@ -43,7 +47,7 @@ export const BrandingSchema = z
         phone: z.string().optional(),
         email: z.email().optional(),
         address: z.string().optional(),
-        website: z.url().optional(),
+        website: webUrl.optional(),
       })
       .prefault({}),
   })
@@ -52,6 +56,22 @@ export const BrandingSchema = z
 export const FeatureFlagsSchema = z
   .object({ customerStatusPage: z.boolean().default(true), photoUpload: z.boolean().default(true) })
   .prefault({});
+
+/** The settings screen, as one flat form. */
+export const SettingsFormSchema = z.object({
+  displayName: optionalText(120),
+  logoUrl: emptyAsUndefined(logoUrl),
+  color: colour,
+  phone: optionalText(40),
+  email: emptyAsUndefined(z.email()),
+  address: optionalText(300),
+  website: emptyAsUndefined(webUrl),
+  customerStatusPage: z.boolean(),
+  showItemSummary: z.boolean(),
+  showExpectedDate: z.boolean(),
+  photoUpload: z.boolean(),
+  maxPerTicket: z.coerce.number().int().min(1).max(100),
+});
 
 export const ProvisionBusinessSchema = z.object({
   name: z.string().trim().min(2).max(120),

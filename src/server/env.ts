@@ -26,6 +26,9 @@ const EnvSchema = z.object({
   IP_HASH_SECRET: z.string().min(16),
   /** Customer status page requests allowed per address per minute. */
   STATUS_PAGE_LIMIT: z.coerce.number().int().positive().default(30),
+  /** Sign-in tries allowed per minute from one address, and for one email. */
+  LOGIN_IP_LIMIT: z.coerce.number().int().positive().default(10),
+  LOGIN_EMAIL_LIMIT: z.coerce.number().int().positive().default(5),
 });
 
 export type Env = z.infer<typeof EnvSchema>;

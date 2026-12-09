@@ -102,15 +102,17 @@ Sign in as `admin|manager|reception|technician@demo.test` with `SEED_DEFAULT_PAS
 - [x] M6: Repair, testing, handover screens
 - [x] M7: Dashboard, search, filter
 - [x] M8: QR token, label presets, print page, customer status page
-- [ ] M9: Installable PWA shell, hardening, README, deployment guide
+- [x] M9: Installable PWA shell, hardening, README, deployment guide
 
 ## Current status
-- **Phase:** M8 complete (2026-12-09). The user asked to go straight on to M9.
-- **Verified:** `pnpm lint`, `pnpm typecheck`, `pnpm test` (70), `pnpm test:int` (216), `pnpm test:e2e` (43 + 1 skipped by design), `pnpm db:reset && pnpm db:seed`, `pnpm workflow:check`. CI not yet run (nothing pushed).
+- **Phase:** M9 complete (2026-12-09). All planned milestones are built. Nothing is pushed or deployed.
+- **Verified:** `pnpm lint`, `pnpm typecheck`, `pnpm test` (73), `pnpm test:int` (227), `pnpm test:e2e` (61 + 1 skipped by design), `pnpm db:reset && pnpm db:seed`, `pnpm workflow:check`. CI not yet run (nothing pushed).
+- **Not verified:** Lighthouse (Q50), installing in Chrome by hand, printing on a real label printer, and `docs/DEPLOYMENT.md` against a cloud project.
 - **BYPASSRLS check:** local `postgres` role has `rolbypassrls = true`; FORCE RLS stays. Re-check on a cloud project (M9).
 - **UI conventions (user wants it easy to understand):** `components/app/{panel,stage-track,step,main-nav}.tsx`; one brand colour `--brand-primary`; system font; controls at least 44px; the ticket page's focus is the step track and the "Next step" box (`tickets/[id]/next-step.tsx`). Plain words, no jargon.
-- **Next step:** M9 (PLAN §15): installable PWA shell, hardening, README, `docs/DEPLOYMENT.md`.
-- **Open for M9:** review Q43 (phone numbers in search addresses and hosting logs); Q44 (the host must set `x-forwarded-for`); `APP_BASE_URL` is printed into every QR code, so it must be the final address before labels are printed.
+- **Next step:** none planned. New work is a new milestone the user approves (PLAN R12).
+- **Open before going live:** Q43 (phone numbers in search addresses and hosting logs), Q44 (the host must set `x-forwarded-for`), the BYPASSRLS check on the cloud project, and `APP_BASE_URL` must be final before labels are printed.
+- **Hardening:** the content security policy is built in `src/server/security/csp.ts` and set in `src/proxy.ts`; every page renders per request (`connection()` in the root layout) so scripts get the nonce. Browser tests raise the login limits and lower the scan limit in `playwright.config.ts`; a test that opens `/t/` calls `resetScanLimit`.
 - **Tags and labels:** the status page may show only what `qr.getPublicStatus` returns. `tenancy.getBranding` is the only source of business name and contact. Test the print layout with `page.pdf` after `emulateMedia({ media: null })`.
 - **Records:** `services/records` owns which step each record belongs to (`KINDS`); the screens read `canAdd`/`canChange` from `listRecords` and hold no stage rules. `tickets/[id]/stage-panel.tsx` picks the form.
 - **Reminders:** every ticket update adds 1 to `version`. Tests that change workflow rows must restore them (`workflow:check` reads every business). When verifying before a commit, use `set -o pipefail` and join checks and `git commit` with `&&` only.

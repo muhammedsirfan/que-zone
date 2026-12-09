@@ -21,6 +21,7 @@ import {
   FeatureFlagsSchema,
   ProvisionBusinessSchema,
   ServiceTypeSchema,
+  SettingsFormSchema,
   type ProvisionBusinessInput,
 } from '@/shared/schemas/tenancy';
 import { DEFAULT_LABEL_PRESETS, DEFAULT_SERVICE_TYPES } from './defaults/labels';
@@ -213,5 +214,97 @@ export async function updateServiceType(actor: ActorContext, raw: unknown): Prom
     if (!before) throw new NotFoundError();
     await tx.update(serviceTypes).set(values).where(where);
     await audit.record(tx, actor, 'service_type.update', 'service_type', id, before, values);
+  });
+}
+
+/** What the settings screen shows and saves. Empty text means "not given". */
+export interface SettingsForm {
+  displayName: string;
+  logoUrl: string;
+  color: string;
+  phone: string;
+  email: string;
+  address: string;
+  website: string;
+  customerStatusPage: boolean;
+  showItemSummary: boolean;
+  showExpectedDate: boolean;
+  photoUpload: boolean;
+  maxPerTicket: number;
+}
+
+type StoredBusiness = { settings: unknown; branding: unknown; featureFlags: unknown };
+
+function toForm(row: StoredBusiness): SettingsForm {
+  const { photo, statusPage } = BusinessSettingsSchema.parse(row.settings);
+  const { displayName, logoUrl, colors, contact } = BrandingSchema.parse(row.branding);
+  return {
+    displayName: displayName ?? '',
+    logoUrl: logoUrl ?? '',
+    color: colors.primary,
+    phone: contact.phone ?? '',
+    email: contact.email ?? '',
+    address: contact.address ?? '',
+    website: contact.website ?? '',
+    ...FeatureFlagsSchema.parse(row.featureFlags),
+    ...statusPage,
+    maxPerTicket: photo.maxPerTicket,
+  };
+}
+
+const stored = {
+  settings: businesses.settings,
+  branding: businesses.branding,
+  featureFlags: businesses.featureFlags,
+};
+
+export async function getSettings(actor: ActorContext): Promise<SettingsForm> {
+  assertCan(actor, 'business.settings.manage');
+  const [row] = await withActor(actor, (tx) =>
+    tx.select(stored).from(businesses).where(eq(businesses.id, actor.businessId)),
+  );
+  if (!row) throw new NotFoundError();
+  return toForm(row);
+}
+
+export async function updateSettings(actor: ActorContext, raw: unknown): Promise<void> {
+  const input = SettingsFormSchema.parse(raw);
+  assertCan(actor, 'business.settings.manage');
+  await withActor(actor, async (tx) => {
+    const where = eq(businesses.id, actor.businessId);
+    const [row] = await tx.select(stored).from(businesses).where(where).for('update');
+    if (!row) throw new NotFoundError();
+    const settings = BusinessSettingsSchema.parse(row.settings);
+    const next: StoredBusiness = {
+      settings: {
+        photo: { ...settings.photo, maxPerTicket: input.maxPerTicket },
+        statusPage: {
+          showItemSummary: input.showItemSummary,
+          showExpectedDate: input.showExpectedDate,
+        },
+      },
+      branding: BrandingSchema.parse({
+        displayName: input.displayName,
+        logoUrl: input.logoUrl,
+        colors: { primary: input.color },
+        contact: {
+          phone: input.phone,
+          email: input.email,
+          address: input.address,
+          website: input.website,
+        },
+      }),
+      featureFlags: { customerStatusPage: input.customerStatusPage, photoUpload: input.photoUpload },
+    };
+    await tx.update(businesses).set(next).where(where);
+    await audit.record(
+      tx,
+      actor,
+      'business.settings',
+      'business',
+      actor.businessId,
+      { ...toForm(row) },
+      { ...toForm(next) },
+    );
   });
 }

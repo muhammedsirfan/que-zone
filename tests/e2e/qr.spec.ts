@@ -5,7 +5,7 @@ import { getTagUrl } from '@/server/services/qr';
 import { STRINGS } from '@/shared/strings/en';
 import { makeBusiness, makeUser, rawSql, sql, type TestUser } from '../fixtures';
 import { makeTicket } from '../fixtures/data';
-import { noSidewaysScroll, signIn } from './helpers';
+import { noSidewaysScroll, resetScanLimit, signIn } from './helpers';
 
 let businessId: string;
 let admin: TestUser;
@@ -20,10 +20,7 @@ test.beforeAll(async () => {
     where id = ${businessId}`);
 });
 
-// Every request in this file comes from one address, so each test starts with an empty count.
-test.beforeEach(async () => {
-  await rawSql(sql`delete from rate_limit_buckets where key like 't:%'`);
-});
+test.beforeEach(resetScanLimit);
 
 test.afterAll(async () => {
   await closeDb();
