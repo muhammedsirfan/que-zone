@@ -1,6 +1,7 @@
 import { and, eq, isNull, sql } from 'drizzle-orm';
 import {
   businesses,
+  customFieldDefinitions,
   labelPresets,
   rolePermissions,
   roles,
@@ -29,7 +30,10 @@ import {
   SettingsFormSchema,
   type ProvisionBusinessInput,
 } from '@/shared/schemas/tenancy';
+import { VocabularySchema } from '@/shared/domain/vocabulary';
+import type { TemplateKey } from '@/shared/domain/enums';
 import { DEFAULT_LABEL_PRESETS, DEFAULT_SERVICE_TYPES } from './defaults/labels';
+import { TEMPLATES } from './defaults/templates';
 import { DEFAULT_ROLE_PERMISSIONS, DEFAULT_ROLES } from './defaults/roles';
 import { DEFAULT_STAGES, DEFAULT_TRANSITIONS } from './defaults/workflow';
 
@@ -59,7 +63,7 @@ async function copyRoles(tx: Tx, businessId: string) {
   );
 }
 
-async function copyServiceTypes(tx: Tx, businessId: string) {
+async function copyServiceTypes(tx: Tx, businessId: string, template?: TemplateKey) {
   const presetIds = new Map<string, string>();
   for (const { ref, fields, ...preset } of DEFAULT_LABEL_PRESETS) {
     const row = one(
@@ -71,7 +75,8 @@ async function copyServiceTypes(tx: Tx, businessId: string) {
     presetIds.set(ref, row.id);
   }
 
-  for (const { presetRef, ...type } of DEFAULT_SERVICE_TYPES) {
+  const types = template ? TEMPLATES[template].serviceTypes : DEFAULT_SERVICE_TYPES;
+  for (const { presetRef, fields, ...type } of types.map((t) => ({ fields: [], ...t }))) {
     const serviceType = one(
       await tx
         .insert(serviceTypes)
@@ -79,10 +84,21 @@ async function copyServiceTypes(tx: Tx, businessId: string) {
         .returning({ id: serviceTypes.id }),
     );
     await copyWorkflow(tx, businessId, serviceType.id);
+    if (fields.length > 0) {
+      await tx.insert(customFieldDefinitions).values(
+        fields.map((field, index) => ({
+          ...field,
+          options: field.options ?? [],
+          position: index + 1,
+          businessId,
+          serviceTypeId: serviceType.id,
+        })),
+      );
+    }
   }
 }
 
-async function copyWorkflow(tx: Tx, businessId: string, serviceTypeId: string) {
+export async function copyWorkflow(tx: Tx, businessId: string, serviceTypeId: string) {
   const stages = await tx
     .insert(workflowStages)
     .values(DEFAULT_STAGES.map((s, index) => ({ ...s, businessId, serviceTypeId, position: index + 1 })))
@@ -103,11 +119,20 @@ async function copyWorkflow(tx: Tx, businessId: string, serviceTypeId: string) {
 
 /** Creates a tenant and copies the product defaults into it. System only: no actor exists yet. */
 export async function provisionBusiness(input: ProvisionBusinessInput): Promise<{ businessId: string }> {
-  const data = ProvisionBusinessSchema.parse(input);
+  const { template, ...data } = ProvisionBusinessSchema.parse(input);
   return withSystem(async (tx) => {
-    const business = one(await tx.insert(businesses).values(data).returning({ id: businesses.id }));
+    // A template's words go into the business's settings; without one the settings start empty.
+    const settings = template
+      ? { vocabulary: VocabularySchema.parse(TEMPLATES[template].vocabulary) }
+      : undefined;
+    const business = one(
+      await tx
+        .insert(businesses)
+        .values({ ...data, settings })
+        .returning({ id: businesses.id }),
+    );
     await copyRoles(tx, business.id);
-    await copyServiceTypes(tx, business.id);
+    await copyServiceTypes(tx, business.id, template);
     return { businessId: business.id };
   });
 }

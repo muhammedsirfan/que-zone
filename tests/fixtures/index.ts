@@ -1,6 +1,7 @@
 import { randomBytes, randomUUID } from 'node:crypto';
 import { createClient } from '@supabase/supabase-js';
 import { sql, type SQL } from 'drizzle-orm';
+import type { TemplateKey } from '@/shared/domain/enums';
 import { withSystem } from '@/server/db/system';
 import { getEnv } from '@/server/env';
 import { provisionBusiness, type DefaultRoleKey } from '@/server/services/tenancy';
@@ -8,9 +9,9 @@ import { createAuthUser, insertMembership, loadSession } from '@/server/services
 import type { ActorContext } from '@/server/services/permissions';
 
 /** Every test creates its own business, so tests never share data and nothing needs truncating. */
-export async function makeBusiness(): Promise<string> {
+export async function makeBusiness(template?: TemplateKey): Promise<string> {
   const slug = `t-${randomUUID().slice(0, 12)}`;
-  const { businessId } = await provisionBusiness({ name: `Test ${slug}`, slug });
+  const { businessId } = await provisionBusiness({ name: `Test ${slug}`, slug, template });
   return businessId;
 }
 

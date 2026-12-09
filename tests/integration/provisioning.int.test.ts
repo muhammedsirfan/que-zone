@@ -1,7 +1,8 @@
 import { execSync } from 'node:child_process';
 import { describe, expect, it } from 'vitest';
-import { DEFAULT_ROLE_PERMISSIONS } from '@/server/services/tenancy';
-import { makeBusiness, rawSql, sql } from '../fixtures';
+import { DEFAULT_ROLE_PERMISSIONS, getBusiness } from '@/server/services/tenancy';
+import { DEFAULT_VOCABULARY } from '@/shared/domain/vocabulary';
+import { makeBusiness, makeUser, rawSql, sql } from '../fixtures';
 
 const count = async (table: string, businessId: string) =>
   (
@@ -9,6 +10,45 @@ const count = async (table: string, businessId: string) =>
       sql`select count(*)::int as n from ${sql.identifier(table)} where business_id = ${businessId}`,
     )
   )[0]!.n;
+
+const TEMPLATE_EXPECTED = {
+  electronics: { types: 1, fields: 2, technician: 'technician', item: 'device' },
+  vehicles: { types: 1, fields: 3, technician: 'mechanic', item: 'vehicle' },
+  appliances: { types: 1, fields: 3, technician: 'engineer', item: 'appliance' },
+  other: { types: 1, fields: 0, technician: 'technician', item: 'item' },
+} as const;
+
+describe('provisionBusiness with a template', () => {
+  it.each(Object.entries(TEMPLATE_EXPECTED))(
+    '%s copies its types, fields and words',
+    async (key, expected) => {
+      const businessId = await makeBusiness(key as keyof typeof TEMPLATE_EXPECTED);
+      expect({
+        types: await count('service_types', businessId),
+        stages: await count('workflow_stages', businessId),
+        transitions: await count('workflow_transitions', businessId),
+        presets: await count('label_presets', businessId),
+        fields: await count('custom_field_definitions', businessId),
+      }).toEqual({ types: expected.types, stages: 8, transitions: 16, presets: 2, fields: expected.fields });
+      const admin = await makeUser(businessId, 'admin');
+      const { settings } = await getBusiness(admin.actor);
+      expect(settings.vocabulary.technician.one).toBe(expected.technician);
+      expect(settings.vocabulary.item.one).toBe(expected.item);
+    },
+  );
+
+  it('keeps today’s behaviour without a template', async () => {
+    const businessId = await makeBusiness();
+    expect(await count('custom_field_definitions', businessId)).toBe(0);
+    const admin = await makeUser(businessId, 'admin');
+    expect((await getBusiness(admin.actor)).settings.vocabulary).toEqual(DEFAULT_VOCABULARY);
+  });
+
+  it('gives every template workflow a clean check', () => {
+    const output = execSync('pnpm exec tsx scripts/check-workflow.ts', { encoding: 'utf8' });
+    expect(output).toContain('All workflows are sound.');
+  }, 60_000);
+});
 
 describe('provisionBusiness', () => {
   it('copies the product defaults into the new business', async () => {

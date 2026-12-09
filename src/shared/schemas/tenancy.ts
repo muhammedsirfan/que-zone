@@ -1,6 +1,7 @@
 import { isSupportedCountry } from 'libphonenumber-js';
 import { z } from 'zod';
 import { isReadableOnWhite } from '@/shared/domain/colour';
+import { TEMPLATE_KEYS } from '@/shared/domain/enums';
 import { VocabularySchema } from '@/shared/domain/vocabulary';
 import { emptyAsUndefined, optionalText } from './common';
 
@@ -101,6 +102,7 @@ export const SettingsFormSchema = z.object({
 });
 
 export const ProvisionBusinessSchema = z.object({
+  template: z.enum(TEMPLATE_KEYS).optional(),
   name: z.string().trim().min(2).max(120),
   slug: z
     .string()

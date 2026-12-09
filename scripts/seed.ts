@@ -13,6 +13,14 @@ import { createStaff } from './staff';
 const BUSINESSES = [
   { name: 'Demo Repair Co', slug: 'demo', timezone: 'Asia/Dubai', currency: 'AED', defaultCountry: 'AE' },
   {
+    name: 'Vehicle Demo Co',
+    slug: 'vehicles',
+    timezone: 'Asia/Dubai',
+    currency: 'AED',
+    defaultCountry: 'AE',
+    template: 'vehicles' as const,
+  },
+  {
     name: 'Other Service Co',
     slug: 'other',
     timezone: 'Asia/Kolkata',
