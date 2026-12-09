@@ -952,6 +952,9 @@ Acceptance checks: everything green; app installable in Chrome (manual check lis
 | Q33 | Who can be assigned a ticket? | Members whose role has `repair.record` on assigned tickets (the Technician role by default). Managers and admins are not offered. |
 | Q34 | Should a ticket show steps the person cannot take? | Steps their role can never take are hidden. Steps that are only blocked for now are shown greyed, with what is missing. |
 | Q35 | How often is a failed event retried? | Up to 10 times, each time a later change triggers delivery. No scheduled retry (no subscribers exist yet). |
+| Q36 | When may a stage record be added? | On any open ticket the person may record on; closed tickets accept none. The screen offers each form at its step. |
+| Q37 | Who may correct a stage record? | Anyone who may record that type on the ticket (so a manager can fix a technician's estimate). Only the current record can be changed; earlier versions stay visible. |
+| Q38 | After a reopen, do the earlier inspection, estimate and approval still count? | Yes, as the guards in §7.3 are written. Changing the estimate makes the old approval stop counting, so the customer is asked again. |
 
 ---
 

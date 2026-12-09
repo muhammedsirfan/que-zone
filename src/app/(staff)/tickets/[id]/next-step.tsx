@@ -23,6 +23,8 @@ interface Props {
   canHold: boolean;
   /** Null when this person may not assign. */
   assignment: { current: string | null; technicians: { userId: string; displayName: string }[] } | null;
+  /** The record form for the current step, when something still has to be written down. */
+  form?: React.ReactNode;
 }
 
 // randomUUID exists only on https and localhost; the fallback covers a phone on the local network.
@@ -32,7 +34,7 @@ const newKey = () =>
 type Run = (work: () => Promise<{ ok: boolean; error?: string }>, onDone?: () => void) => void;
 
 export function NextStep(props: Props) {
-  const { ticketId, stageKey, version, closed, hold, transitions, canHold, assignment } = props;
+  const { ticketId, stageKey, version, closed, hold, transitions, canHold, assignment, form } = props;
   const [error, setError] = useState<string>();
   const [pending, start] = useTransition();
   const [asking, setAsking] = useState<AvailableTransition | 'hold' | null>(null);
@@ -62,7 +64,7 @@ export function NextStep(props: Props) {
   const cancel = transitions.find((t) => t.kind === 'cancel');
   const choose = (t: AvailableTransition) => (t.requiresReason ? setAsking(t) : move(t));
   const showAssignment = assignment && !closed;
-  const idle = main.length === 0 && !showAssignment && !hold && !canHold && !cancel;
+  const idle = main.length === 0 && !showAssignment && !hold && !canHold && !cancel && !form;
 
   return (
     <section className="rounded-2xl border-2 border-primary bg-card p-4 sm:p-5">
@@ -101,6 +103,8 @@ export function NextStep(props: Props) {
           }
         />
       ) : null}
+
+      {form ? <div className="mt-4">{form}</div> : null}
 
       {main.length > 0 ? (
         <ul className="mt-4 flex flex-col gap-3">

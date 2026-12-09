@@ -9,6 +9,7 @@ import {
   text,
   timestamp,
   unique,
+  uniqueIndex,
   uuid,
 } from 'drizzle-orm/pg-core';
 import { businessId } from './business-id';
@@ -31,6 +32,10 @@ export const inspections = pgTable(
   (t) => [
     unique('inspections_id_ticket_business').on(t.id, t.ticketId, t.businessId),
     index('inspections_ticket').on(t.businessId, t.ticketId),
+    // A row can be corrected once; later corrections supersede the newest row.
+    uniqueIndex('inspections_one_correction')
+      .on(t.supersedesId)
+      .where(sql`supersedes_id is not null`),
     foreignKey({
       name: 'inspections_ticket_same_business',
       columns: [t.ticketId, t.businessId],
@@ -60,6 +65,10 @@ export const estimates = pgTable(
   (t) => [
     unique('estimates_id_ticket_business').on(t.id, t.ticketId, t.businessId),
     index('estimates_ticket').on(t.businessId, t.ticketId),
+    // A row can be corrected once; later corrections supersede the newest row.
+    uniqueIndex('estimates_one_correction')
+      .on(t.supersedesId)
+      .where(sql`supersedes_id is not null`),
     foreignKey({
       name: 'estimates_ticket_same_business',
       columns: [t.ticketId, t.businessId],
@@ -91,6 +100,10 @@ export const approvals = pgTable(
   (t) => [
     unique('approvals_id_ticket_business').on(t.id, t.ticketId, t.businessId),
     index('approvals_ticket').on(t.businessId, t.ticketId),
+    // A row can be corrected once; later corrections supersede the newest row.
+    uniqueIndex('approvals_one_correction')
+      .on(t.supersedesId)
+      .where(sql`supersedes_id is not null`),
     foreignKey({
       name: 'approvals_ticket_same_business',
       columns: [t.ticketId, t.businessId],
@@ -124,6 +137,10 @@ export const repairEntries = pgTable(
   (t) => [
     unique('repair_entries_id_ticket_business').on(t.id, t.ticketId, t.businessId),
     index('repair_entries_ticket').on(t.businessId, t.ticketId),
+    // A row can be corrected once; later corrections supersede the newest row.
+    uniqueIndex('repair_entries_one_correction')
+      .on(t.supersedesId)
+      .where(sql`supersedes_id is not null`),
     foreignKey({
       name: 'repair_entries_ticket_same_business',
       columns: [t.ticketId, t.businessId],
@@ -152,6 +169,10 @@ export const testResults = pgTable(
   (t) => [
     unique('test_results_id_ticket_business').on(t.id, t.ticketId, t.businessId),
     index('test_results_ticket').on(t.businessId, t.ticketId),
+    // A row can be corrected once; later corrections supersede the newest row.
+    uniqueIndex('test_results_one_correction')
+      .on(t.supersedesId)
+      .where(sql`supersedes_id is not null`),
     foreignKey({
       name: 'test_results_ticket_same_business',
       columns: [t.ticketId, t.businessId],
@@ -181,6 +202,10 @@ export const handovers = pgTable(
   (t) => [
     unique('handovers_id_ticket_business').on(t.id, t.ticketId, t.businessId),
     index('handovers_ticket').on(t.businessId, t.ticketId),
+    // A row can be corrected once; later corrections supersede the newest row.
+    uniqueIndex('handovers_one_correction')
+      .on(t.supersedesId)
+      .where(sql`supersedes_id is not null`),
     foreignKey({
       name: 'handovers_ticket_same_business',
       columns: [t.ticketId, t.businessId],

@@ -4,12 +4,25 @@ import { withActor } from '@/server/db/with-actor';
 import { listNotes } from '@/server/services/notes';
 import { assertCanOnTicket, type ActorContext } from '@/server/services/permissions';
 import { listPhotos } from '@/server/services/photos';
+import { listRecords, type TicketRecords } from '@/server/services/records';
 import { listHistory, type HistoryEntry } from '@/server/services/workflow';
+import { formatMoney } from '@/shared/domain/money';
 import { STRINGS } from '@/shared/strings/en';
 
 export interface TimelineEntry {
   id: string;
-  type: HistoryEntry['event'] | 'unassigned' | 'noteAdded' | 'noteCorrected' | 'photoAdded';
+  type:
+    | HistoryEntry['event']
+    | 'unassigned'
+    | 'noteAdded'
+    | 'noteCorrected'
+    | 'photoAdded'
+    | 'inspectionRecorded'
+    | 'inspectionCorrected'
+    | 'estimateRecorded'
+    | 'estimateCorrected'
+    | 'approved'
+    | 'rejected';
   at: Date;
   actorName: string | null;
   /** Stage, technician or hold reason named by the entry. */
@@ -17,10 +30,38 @@ export interface TimelineEntry {
   reason: string | null;
 }
 
+const all = <R>({ current, previous }: { current: R | null; previous: R[] }) =>
+  current ? [current, ...previous] : previous;
+
+function fromRecords({ inspection, estimate, approval }: TicketRecords): TimelineEntry[] {
+  const of = (row: { id: string; createdAt: Date; byName: string | null }) => ({
+    id: row.id,
+    at: row.createdAt,
+    actorName: row.byName,
+  });
+  return [
+    ...all(inspection).map((r) => ({
+      ...of(r),
+      type: r.supersedesId ? ('inspectionCorrected' as const) : ('inspectionRecorded' as const),
+      detail: null,
+      reason: r.findings,
+    })),
+    ...all(estimate).map((r) => ({
+      ...of(r),
+      type: r.supersedesId ? ('estimateCorrected' as const) : ('estimateRecorded' as const),
+      detail: formatMoney(r.amountMinor, r.currency),
+      reason: r.notes,
+    })),
+    // A corrected decision reads the same way: the latest line says what the customer decided.
+    ...all(approval).map((r) => ({ ...of(r), type: r.decision, detail: r.decidedByName, reason: null })),
+  ];
+}
+
 // Rows written by one action share a timestamp; this keeps them in the order they happened.
+// Records are not listed, so they come before the stage move made with them.
 const ORDER = ['created', 'stage_changed', 'closed', 'reopened'];
 
-/** History, notes and photos in one list, oldest first. Stage records join in M5. */
+/** History, records, notes and photos in one list, oldest first. */
 export async function getTimeline(actor: ActorContext, ticketId: string): Promise<TimelineEntry[]> {
   await assertCanOnTicket(actor, 'ticket.read', ticketId);
   const staff = await withActor(actor, (tx) =>
@@ -33,6 +74,7 @@ export async function getTimeline(actor: ActorContext, ticketId: string): Promis
   const history = await listHistory(actor, ticketId);
   const notes = await listNotes(actor, ticketId);
   const photos = await listPhotos(actor, ticketId);
+  const records = await listRecords(actor, ticketId);
 
   const fromHistory = (h: HistoryEntry): TimelineEntry => {
     const data = h.data as { technicianId?: string | null; holdReason?: keyof typeof STRINGS.holdReason };
@@ -55,6 +97,7 @@ export async function getTimeline(actor: ActorContext, ticketId: string): Promis
   const plain = { detail: null, reason: null };
   const entries: TimelineEntry[] = [
     ...history.map(fromHistory),
+    ...fromRecords(records),
     ...notes.flatMap((note) =>
       // Only the author can correct, so every version has the same author.
       [note, ...note.previous].reverse().map((version, index) => ({

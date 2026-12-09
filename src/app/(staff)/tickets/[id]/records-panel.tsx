@@ -1,0 +1,112 @@
+'use client';
+
+import { useState } from 'react';
+import { Panel } from '@/components/app/panel';
+import { Button } from '@/components/ui/button';
+import { fmt, STRINGS } from '@/shared/strings/en';
+import { ApprovalForm, EstimateForm, InspectionForm } from './record-forms';
+
+interface Version {
+  id: string;
+  /** The main value, then any further text. */
+  title: string;
+  text: string | null;
+  meta: string;
+}
+
+type Edit =
+  | { kind: 'inspection'; findings: string }
+  | { kind: 'estimate'; amount: string; currency: string; notes: string }
+  | { kind: 'approval'; decision: 'approved' | 'rejected'; decidedByName: string; decidedAt: string };
+
+export interface RecordView {
+  heading: string;
+  current: Version;
+  previous: Version[];
+  /** Null when this person may not change it. */
+  edit: Edit | null;
+}
+
+export function RecordsPanel({ ticketId, records }: { ticketId: string; records: RecordView[] }) {
+  if (records.length === 0) return null;
+  return (
+    <Panel title={STRINGS.records.title}>
+      <ul className="flex flex-col gap-3">
+        {records.map((record) => (
+          // A saved change brings a new id, which closes the open form.
+          <Item key={record.current.id} ticketId={ticketId} record={record} />
+        ))}
+      </ul>
+    </Panel>
+  );
+}
+
+function Body({ version }: { version: Version }) {
+  return (
+    <>
+      <p className="font-medium whitespace-pre-wrap">{version.title}</p>
+      {version.text ? <p className="whitespace-pre-wrap">{version.text}</p> : null}
+      <p className="text-sm text-muted-foreground">{version.meta}</p>
+    </>
+  );
+}
+
+function Item({ ticketId, record }: { ticketId: string; record: RecordView }) {
+  const [editing, setEditing] = useState(false);
+  const { heading, current, previous, edit } = record;
+  const target = { ticketId, recordId: current.id };
+  const done = () => setEditing(false);
+
+  return (
+    <li className="rounded-xl border p-3">
+      <h3 className="text-sm text-muted-foreground">{heading}</h3>
+      {editing && edit ? (
+        <div className="mt-2 flex flex-col gap-2">
+          {edit.kind === 'inspection' ? (
+            <InspectionForm target={target} onSaved={done} findings={edit.findings} />
+          ) : edit.kind === 'estimate' ? (
+            <EstimateForm
+              target={target}
+              onSaved={done}
+              amount={edit.amount}
+              currency={edit.currency}
+              notes={edit.notes}
+            />
+          ) : (
+            <ApprovalForm target={target} onSaved={done} defaults={edit} />
+          )}
+          <Button type="button" variant="outline" className="h-11 self-start" onClick={done}>
+            {STRINGS.common.cancel}
+          </Button>
+        </div>
+      ) : (
+        <>
+          <Body version={current} />
+          {edit ? (
+            <Button
+              type="button"
+              variant="ghost"
+              className="mt-1 h-11"
+              aria-label={fmt(STRINGS.records.changeOf, { name: heading })}
+              onClick={() => setEditing(true)}
+            >
+              {STRINGS.records.change}
+            </Button>
+          ) : null}
+        </>
+      )}
+      {previous.length > 0 ? (
+        <details className="mt-2 text-sm text-muted-foreground">
+          <summary className="min-h-11 content-center">{STRINGS.records.earlier}</summary>
+          <ul className="mt-1 flex flex-col gap-2">
+            {previous.map((version) => (
+              <li key={version.id}>
+                <Body version={version} />
+              </li>
+            ))}
+          </ul>
+        </details>
+      ) : null}
+    </li>
+  );
+}

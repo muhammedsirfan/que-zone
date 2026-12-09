@@ -7,6 +7,7 @@ import * as events from '@/server/services/events';
 import { assertCan, can, type ActorContext } from '@/server/services/permissions';
 import { TransitionSchema } from '@/shared/schemas/workflow';
 import { STRINGS } from '@/shared/strings/en';
+import { GUARD_PARAMS } from './guard-keys';
 import { runGuards, type GuardFailure } from './guards';
 import { writeHistory } from './history.service';
 import {
@@ -31,6 +32,8 @@ export interface AvailableTransition {
   label: string;
   kind: 'forward' | 'back' | 'cancel' | 'reopen';
   requiresReason: boolean;
+  /** The customer decision this move needs, if any, so the decision form can offer matching moves. */
+  approvalDecision: 'approved' | 'rejected' | null;
   enabled: boolean;
   blockedBy: GuardFailure[];
 }
@@ -39,6 +42,11 @@ type TransitionRow = typeof workflowTransitions.$inferSelect;
 
 const roleAllowed = (actor: ActorContext, transition: TransitionRow) =>
   transition.allowedRoleKeys.some((role) => actor.roleKeys.includes(role));
+
+function approvalNeeded(edge: TransitionRow) {
+  const guard = edge.guards.find((g) => g.key === 'approval_is');
+  return guard ? (GUARD_PARAMS.approval_is.safeParse(guard.params).data?.decision ?? null) : null;
+}
 
 type ErrorKey = keyof typeof STRINGS.errors;
 const refuse = (code: ErrorKey & `QZ_${string}`, details?: unknown) =>
@@ -216,6 +224,7 @@ export async function getAvailableTransitions(
         label: edge.label,
         kind: edge.kind,
         requiresReason: edge.requiresReason,
+        approvalDecision: approvalNeeded(edge),
         enabled: blockedBy.length === 0,
         blockedBy,
       });

@@ -9,6 +9,7 @@ import { requireSession } from '@/server/auth/actor';
 import { orNotFound } from '@/server/lib/or-not-found';
 import { listNotes } from '@/server/services/notes';
 import { listPhotos } from '@/server/services/photos';
+import { listRecords } from '@/server/services/records';
 import { getBusiness } from '@/server/services/tenancy';
 import { getTicket, getTimeline } from '@/server/services/tickets';
 import { listTechnicians } from '@/server/services/users';
@@ -19,6 +20,8 @@ import { fmt, STRINGS } from '@/shared/strings/en';
 import { NextStep } from './next-step';
 import { NotesSection } from './notes-section';
 import { PhotoUploader } from './photo-uploader';
+import { RecordsPanel } from './records-panel';
+import { stagePanel } from './stage-panel';
 
 export const metadata: Metadata = { title: STRINGS.tickets.title };
 
@@ -53,6 +56,9 @@ export default async function TicketPage({ params, searchParams }: PageProps<'/t
   );
   const closed = !!ticket.closedAt;
   const mayAssign = can(actor, 'ticket.assign', resource);
+  const records = await listRecords(actor, id);
+  const transitions = await getAvailableTransitions(actor, id);
+  const panel = stagePanel({ actor, resource, ticket, business, records, transitions });
 
   return (
     <div className="flex flex-col gap-4">
@@ -105,7 +111,8 @@ export default async function TicketPage({ params, searchParams }: PageProps<'/t
                 ? { reason: STRINGS.holdReason[ticket.holdReason], note: ticket.holdNote }
                 : null
             }
-            transitions={await getAvailableTransitions(actor, id)}
+            transitions={panel.transitions}
+            form={panel.form}
             canHold={!closed && ticket.stageAllowsHold && can(actor, 'ticket.hold', resource)}
             assignment={
               mayAssign
@@ -169,6 +176,8 @@ export default async function TicketPage({ params, searchParams }: PageProps<'/t
         </aside>
 
         <div className="flex min-w-0 flex-col gap-4">
+          <RecordsPanel {...panel.history} />
+
           <Panel title={STRINGS.photos.title}>
             {photos.length === 0 ? (
               <p className="text-muted-foreground">{STRINGS.photos.empty}</p>

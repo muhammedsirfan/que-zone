@@ -4,6 +4,13 @@ import { revalidatePath } from 'next/cache';
 import { getActorContext } from '@/server/auth/actor';
 import { toActionResult } from '@/server/lib/action-result';
 import { addNote, correctNote } from '@/server/services/notes';
+import {
+  correctRecord,
+  createEstimate,
+  recordApproval,
+  recordInspection,
+  type RecordTable,
+} from '@/server/services/records';
 import { assignTechnician } from '@/server/services/tickets';
 import { releaseHold, setHold, transition } from '@/server/services/workflow';
 
@@ -50,4 +57,36 @@ export async function assignAction(input: {
 }) {
   const actor = await getActorContext();
   return onTicket(input.ticketId, () => assignTechnician(actor, input));
+}
+
+/** Record forms also need the field errors; the page is refreshed so a stale screen catches up. */
+async function onRecord<T>(ticketId: string, work: () => Promise<T>) {
+  const result = await toActionResult(work);
+  revalidatePath(`/tickets/${ticketId}`);
+  return result.ok ? { ok: true as const } : result;
+}
+
+export async function inspectionAction(input: { ticketId: string } & Record<string, unknown>) {
+  const actor = await getActorContext();
+  return onRecord(input.ticketId, () => recordInspection(actor, input));
+}
+
+export async function estimateAction(input: { ticketId: string } & Record<string, unknown>) {
+  const actor = await getActorContext();
+  return onRecord(input.ticketId, () => createEstimate(actor, input));
+}
+
+export async function approvalAction(input: { ticketId: string } & Record<string, unknown>) {
+  const actor = await getActorContext();
+  return onRecord(input.ticketId, () => recordApproval(actor, input));
+}
+
+export async function correctRecordAction(input: {
+  ticketId: string;
+  table: RecordTable;
+  recordId: string;
+  fields: Record<string, unknown>;
+}) {
+  const actor = await getActorContext();
+  return onRecord(input.ticketId, () => correctRecord(actor, input.table, input.recordId, input.fields));
 }

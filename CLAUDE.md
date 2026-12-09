@@ -97,19 +97,19 @@ Sign in as `admin|manager|reception|technician@demo.test` with `SEED_DEFAULT_PAS
 - [x] M2: Schema, migrations, RLS, seed data, multi-tenant tests
 - [x] M3: Customers, tickets, intake form with photos, audit log
 - [x] M4: Workflow engine: stages, transitions, history, on-hold flag, events
-- [ ] M5: Inspection, estimate, approval screens
+- [x] M5: Inspection, estimate, approval screens
 - [ ] M6: Repair, testing, handover screens
 - [ ] M7: Dashboard, search, filter
 - [ ] M8: QR token, label presets, print page, customer status page
 - [ ] M9: Installable PWA shell, hardening, README, deployment guide
 
 ## Current status
-- **Phase:** M4 complete plus a UI redesign the user asked for (2026-12-08). Waiting for the user's "next" to start M5.
-- **Verified:** `pnpm lint`, `pnpm typecheck`, `pnpm test` (43), `pnpm test:int` (85), `pnpm test:e2e` (13 + 1 skipped by design), `pnpm db:reset && pnpm db:seed`, `pnpm workflow:check`. CI not yet run (nothing pushed).
+- **Phase:** M5 complete (2026-12-09). The user asked to go on to M6 straight after it.
+- **Verified:** `pnpm lint`, `pnpm typecheck`, `pnpm test` (50), `pnpm test:int` (109), `pnpm test:e2e` (15 + 1 skipped by design), `pnpm db:reset && pnpm db:seed`, `pnpm workflow:check`. CI not yet run (nothing pushed).
 - **BYPASSRLS check:** local `postgres` role has `rolbypassrls = true`; FORCE RLS stays. Re-check on a cloud project (M9).
 - **UI conventions (user wants it easy to understand):** `components/app/{panel,stage-track,step,main-nav}.tsx`; one brand colour `--brand-primary`; system font; controls at least 44px; the ticket page's focus is the step track and the "Next step" box (`tickets/[id]/next-step.tsx`). Plain words, no jargon.
-- **Next step:** M5 (PLAN §15). Record forms belong inside the "Next step" box (it is the plan's StagePanel). `recordApproval` with a move must call `events.dispatchPending()` after its own commit, because `transition` skips it inside an outer transaction. Add records to `tickets.getTimeline`. Replace `tests/fixtures/records.ts` inserts with the services where a test is about them.
+- **Next step:** M6 (PLAN §15). Add repair, test and handover to `services/records` (`TABLES`, `PERMISSION`, `listRecords`), their forms to `tickets/[id]/record-forms.tsx` and `stage-panel.tsx`, and their lines to `tickets/timeline.service.ts`. `recordHandover` calls `workflow.completeTicket` in the same transaction.
 - **Reminders:** every ticket update adds 1 to `version`. Tests that change workflow rows must restore them (`workflow:check` reads every business). When verifying before a commit, use `set -o pipefail` and join checks and `git commit` with `&&` only.
 - **Local setup note:** the demo password in `.env.local` was set to 8 characters by request; Supabase refuses shorter ones.
-- **Deviations from plan:** M1: D25–D27, `withUser()`, `db:env`, shadcn `field`, no `server/lib/ids.ts`. M2: D28, D29; `next_ticket_seq()` takes no argument; photo storage reads also require ticket access; `ticket_photos` UPDATE limited to `deleted_at`. M3: a customer's tickets come from `tickets.listTickets({ customerId })`; `updateTicket`, `photos.removePhoto` and `audit.listForEntity` are not built; storage signs view URLs in batches; Next's server-function logging is off. M4: `transition` returns a small `TicketState`, not a `TicketSummary` (avoids a module cycle); added `workflow.listStages`, `listHistory`, `recordAssigned`; stage records join the timeline in M5; editing item details at intake (§10.1) is not built.
+- **Deviations from plan:** M1: D25–D27, `withUser()`, `db:env`, shadcn `field`, no `server/lib/ids.ts`. M2: D28, D29; `next_ticket_seq()` takes no argument; photo storage reads also require ticket access; `ticket_photos` UPDATE limited to `deleted_at`. M3: a customer's tickets come from `tickets.listTickets({ customerId })`; `updateTicket`, `photos.removePhoto` and `audit.listForEntity` are not built; storage signs view URLs in batches; Next's server-function logging is off. M4: `transition` returns a small `TicketState`, not a `TicketSummary` (avoids a module cycle); added `workflow.listStages`, `listHistory`, `recordAssigned`; stage records join the timeline in M5; editing item details at intake (§10.1) is not built. M5: `recordApproval` takes `then` with `expectedFromStageKey`/`expectedVersion` (stale protection) and `decidedAt` as business wall-clock time; `AvailableTransition` carries `approvalDecision`; `listRecords` returns `{ current, previous }` per type; AT3 record cases are in `tests/acceptance/at3-records.int.test.ts`.
 - **Known issues:** photo upload from another device on the network needs `NEXT_PUBLIC_SUPABASE_URL` to be reachable from it.
