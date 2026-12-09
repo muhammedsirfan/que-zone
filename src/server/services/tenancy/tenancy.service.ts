@@ -119,24 +119,27 @@ export async function copyWorkflow(tx: Tx, businessId: string, serviceTypeId: st
   );
 }
 
+/** Creates a tenant and copies the product defaults into it, inside the caller's transaction. */
+export async function provisionInTx(tx: Tx, input: ProvisionBusinessInput): Promise<{ businessId: string }> {
+  const { template, ...data } = ProvisionBusinessSchema.parse(input);
+  // A template's words go into the business's settings; without one the settings start empty.
+  const settings = template
+    ? { vocabulary: VocabularySchema.parse(TEMPLATES[template].vocabulary) }
+    : undefined;
+  const business = one(
+    await tx
+      .insert(businesses)
+      .values({ ...data, settings })
+      .returning({ id: businesses.id }),
+  );
+  await copyRoles(tx, business.id);
+  await copyServiceTypes(tx, business.id, template);
+  return { businessId: business.id };
+}
+
 /** Creates a tenant and copies the product defaults into it. System only: no actor exists yet. */
 export async function provisionBusiness(input: ProvisionBusinessInput): Promise<{ businessId: string }> {
-  const { template, ...data } = ProvisionBusinessSchema.parse(input);
-  return withSystem(async (tx) => {
-    // A template's words go into the business's settings; without one the settings start empty.
-    const settings = template
-      ? { vocabulary: VocabularySchema.parse(TEMPLATES[template].vocabulary) }
-      : undefined;
-    const business = one(
-      await tx
-        .insert(businesses)
-        .values({ ...data, settings })
-        .returning({ id: businesses.id }),
-    );
-    await copyRoles(tx, business.id);
-    await copyServiceTypes(tx, business.id, template);
-    return { businessId: business.id };
-  });
+  return withSystem((tx) => provisionInTx(tx, input));
 }
 
 export interface Business {

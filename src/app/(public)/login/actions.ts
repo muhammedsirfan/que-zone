@@ -3,6 +3,7 @@
 import { randomUUID } from 'node:crypto';
 import { headers } from 'next/headers';
 import { redirect } from 'next/navigation';
+import { isPlatformUser } from '@/server/auth/platform';
 import { createSupabaseServerClient } from '@/server/auth/supabase';
 import { RateLimitError } from '@/server/lib/errors';
 import { hitLogin } from '@/server/services/ratelimit';
@@ -27,6 +28,8 @@ export async function signIn(_previous: LoginState, formData: FormData): Promise
   const supabase = await createSupabaseServerClient();
   const { data, error } = await supabase.auth.signInWithPassword(parsed.data);
   if (error || !data.user) return { error: STRINGS.auth.invalidCredentials, email };
+
+  if (isPlatformUser(data.user)) redirect('/platform');
 
   const session = await loadSession(data.user.id, randomUUID());
   if (!session) {

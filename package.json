@@ -23,6 +23,7 @@
     "db:seed": "tsx scripts/seed.ts",
     "provision:business": "tsx scripts/provision-business.ts",
     "user:create": "tsx scripts/create-user.ts",
+    "platform:create-admin": "tsx scripts/create-platform-admin.ts",
     "workflow:check": "tsx scripts/check-workflow.ts"
   },
   "dependencies": {

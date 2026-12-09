@@ -10,8 +10,18 @@ function admin() {
   }).auth.admin;
 }
 
-export async function createAuthUser(email: string, password: string): Promise<string> {
-  const { data, error } = await admin().createUser({ email, password, email_confirm: true });
+/** `appMetadata` can only be written with the secret key, so a user cannot grant it to themselves. */
+export async function createAuthUser(
+  email: string,
+  password: string,
+  appMetadata?: Record<string, unknown>,
+): Promise<string> {
+  const { data, error } = await admin().createUser({
+    email,
+    password,
+    email_confirm: true,
+    app_metadata: appMetadata,
+  });
   if (error?.code === 'email_exists') {
     throw new ConflictError('QZ_EMAIL_IN_USE', STRINGS.errors.QZ_EMAIL_IN_USE);
   }

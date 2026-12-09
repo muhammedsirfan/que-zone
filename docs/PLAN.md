@@ -923,7 +923,7 @@ Design: `docs/superpowers/specs/2026-12-09-generic-business-design.md`; plan: `d
 
 | # | question | default used |
 |---|---|---|
-| Q1 | Who creates new businesses (tenants)? | **Answered:** the product owner ("super admin"), using `pnpm provision:business`. There is no in-app super-admin role in the MVP. A platform-admin screen (`platform_admins` table) is LATER. |
+| Q1 | Who creates new businesses (tenants)? | **Reopened and answered (M13):** the product owner, in the app at `/platform`, as the platform owner. It is a login flagged `app_metadata.platform_admin` with no membership, so it has no business actor and cannot read tickets. `pnpm provision:business` still works. Deviation from the earlier plan: a flag on the login, not a `platform_admins` table (no new global table, no D6 change). |
 | Q2 | Can one staff user belong to more than one business? | **Answered:** no, staff belong to one business. The `memberships` schema needs no change; the app uses the single active membership. |
 | Q3 | Hosting and cost? | **Answered:** free tiers only; build and run locally for now. Commercial release requirements (paid plans, hosting terms) are handled later by the team lead. See R2, R3. |
 | Q4 | Default country, time zone, currency? | **Answered:** UAE (`AE`, `Asia/Dubai`, `AED`) by default; other GCC countries or India are chosen per business. The second seed business uses `IN` / `Asia/Kolkata` / `INR`. |
@@ -980,6 +980,9 @@ Design: `docs/superpowers/specs/2026-12-09-generic-business-design.md`; plan: `d
 | Q55 | What does Home show under "Needs doing now"? | Open tickets that are overdue, then on hold, then assigned to you, at most 5 of each, each ticket once. |
 | Q56 | Do templates change a business that already exists? | No. A template is code copied once at provisioning (D7). Without `--template`, a business gets today's two service types, no fields and the default words. |
 | Q57 | Can custom field values be changed after intake? | Not in M11 (the same gap as item details). Values are never written to audit, events or logs, only the field keys. |
+| Q58 | How does a new business's admin get their login? | The platform screen shows a temporary password once; the platform owner passes it on. The admin must change it at first sign-in. An email invite waits for the email milestone. |
+| Q59 | What can the platform owner do? | Create a business and its first admin, and list businesses with their admin and staff count. No suspending, deleting, password reset or ticket access. The owner has no password-change page yet. |
+| Q60 | Which business is the sales demo? | `laptops` (Gulf Laptop Care), seeded by `pnpm db:seed` with 5 logins and 32 tickets made through the real services. `demo` is untouched because the browser tests use it. |
 | Q58 | Which words can a business change, and where do the new words show? | Item, technician, repair and ticket, each singular and plural, English only. They appear on every staff screen, error messages in the app and the customer status page. The `/api/v1` answers and the page title of the status page use the default words. |
 | Q59 | Do custom fields appear on labels, in search or on the dashboard? | No. The ticket page shows them; the status page shows only fields marked public. |
 | Q60 | Can a field's type or key, or a service type's key, change? | No. Archive instead of delete. A field switched off still shows on tickets that have a value for it. |
