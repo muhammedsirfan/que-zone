@@ -26,10 +26,10 @@ export async function TicketList({
   }
   const text = STRINGS.tickets;
   return (
-    <div className="@container overflow-hidden rounded-xl border bg-card">
+    <div className="@container overflow-hidden rounded-xl border bg-card shadow-sm">
       <div
         aria-hidden
-        className={`hidden border-b px-4 py-2 text-xs text-muted-foreground @2xl:grid ${COLUMNS}`}
+        className={`hidden border-b bg-muted/60 px-4 py-2.5 text-xs font-medium text-muted-foreground @2xl:grid ${COLUMNS}`}
       >
         <span>{text.ticket}</span>
         <span>{text.itemAndCustomer}</span>
@@ -45,7 +45,7 @@ export async function TicketList({
             <li key={ticket.id}>
               <Link
                 href={`/tickets/${ticket.id}`}
-                className={`grid grid-cols-[minmax(0,1fr)_auto] gap-x-3 gap-y-1 px-4 py-3 transition-colors hover:bg-muted focus-visible:bg-muted ${COLUMNS}`}
+                className={`grid grid-cols-[minmax(0,1fr)_auto] gap-x-3 gap-y-1 px-4 py-3.5 transition-colors hover:bg-muted/70 focus-visible:bg-muted ${COLUMNS}`}
               >
                 <span className="flex flex-wrap items-center gap-2 @2xl:flex-col @2xl:items-start @2xl:gap-1">
                   <TicketTag number={ticket.ticketNumber} />
@@ -66,7 +66,9 @@ export async function TicketList({
                   <span className="block truncate text-sm text-muted-foreground">{ticket.customerName}</span>
                 </span>
                 <span className="col-start-2 row-start-1 flex w-24 flex-col gap-1 self-center @2xl:col-start-auto @2xl:row-start-auto @2xl:w-auto">
-                  <span className="text-sm font-medium">{ticket.stageName}</span>
+                  <span className="w-fit rounded-full bg-primary/10 px-2.5 py-0.5 text-xs font-medium text-primary">
+                    {ticket.stageName}
+                  </span>
                   {onTrack ? (
                     <StageBar steps={steps} currentKey={ticket.stageKey} closed={!!ticket.closedAt} />
                   ) : null}

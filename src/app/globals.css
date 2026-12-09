@@ -57,7 +57,7 @@
   --success: #166534;
   --warning: #92400e;
   --warning-surface: #fef3c7;
-  --background: #f6f6f7;
+  --background: #f3f4f7;
   --foreground: #18181b;
   --card: #ffffff;
   --card-foreground: #18181b;
@@ -72,7 +72,7 @@
   --accent: #ececef;
   --accent-foreground: #18181b;
   --destructive: #b4231c;
-  --border: #e3e3e7;
+  --border: #e2e4ea;
   --input: #c8c8ce;
   --ring: var(--brand-primary);
   --chart-1: oklch(0.87 0 0);
@@ -130,7 +130,7 @@
     @apply border-border outline-ring/50;
   }
   body {
-    @apply bg-background text-foreground;
+    @apply bg-background text-foreground antialiased;
   }
   html {
     @apply font-sans;

@@ -105,6 +105,7 @@ Sign in as `admin|manager|reception|technician@demo.test` with `SEED_DEFAULT_PAS
 - [x] M9: Installable PWA shell, hardening, README, deployment guide
 - [x] M10: Staff app redesign and branding (user request after M9)
 - [x] M11: Generic and customisable businesses: templates, custom fields, own words, service types, step names (user request after M10)
+- [x] M12-ui: UI polish (stat cards, step bars, softer cards, branded login), branch `m12-ui-polish`; only typecheck, lint and screenshots run, e2e not re-run (user asked for light testing). Platform admin is now M13.
 
 ## Current status
 - **Phase:** M11 complete (2026-12-09), on branch `m11-generic-business` (not merged to main, nothing pushed or deployed). Agreed order next: M12 platform admin (a super admin who creates businesses from a template and their first admin; cannot see tickets), then M13 client-level UI, then the AI voice agent. Each needs its own design the user approves.

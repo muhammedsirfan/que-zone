@@ -229,6 +229,7 @@ export const STRINGS = {
     nothingNow: 'Nothing is overdue, on hold or assigned to you',
     latest: 'Latest {tickets}',
     openByStep: 'Open {tickets} by step',
+    open: 'Open {tickets}',
     mine: 'Assigned to me',
     onHold: 'On hold',
     overdue: 'Overdue',

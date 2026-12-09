@@ -95,7 +95,7 @@ export default async function TicketPage({ params, searchParams }: PageProps<'/t
           <h1>
             <TicketTag number={ticket.ticketNumber} large />
           </h1>
-          <Badge variant="secondary">{ticket.stageName}</Badge>
+          <Badge className="bg-primary/10 text-primary">{ticket.stageName}</Badge>
           {ticket.priority === 'normal' ? null : (
             <Badge variant="outline">{STRINGS.priority[ticket.priority]}</Badge>
           )}
@@ -103,7 +103,7 @@ export default async function TicketPage({ params, searchParams }: PageProps<'/t
             <Badge variant="outline">{STRINGS.resolution[ticket.resolution]}</Badge>
           ) : null}
         </div>
-        <p className="mt-3 text-xl font-semibold">
+        <p className="mt-4 text-2xl font-semibold tracking-tight">
           {[ticket.itemBrand, ticket.itemModel, ticket.itemType].filter(Boolean).join(' ')}
         </p>
         <p className="mb-4 whitespace-pre-wrap text-muted-foreground">{ticket.problemDescription}</p>
