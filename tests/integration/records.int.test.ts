@@ -244,6 +244,12 @@ const toHandover = { toStageKey: 'handover', expectedFromStageKey: 'testing' };
 const collected = { collectedByName: 'Sam Customer', collectedAt: '2026-03-06T17:00' };
 
 describe('a record belongs to its step', () => {
+  it('says "not found" for a record id that is not one', async () => {
+    await expect(
+      correctRecord(admin.actor, 'inspections', 'nonsense', { findings: 'x' }),
+    ).rejects.toMatchObject({ code: 'QZ_NOT_FOUND' });
+  });
+
   it('is neither added nor changed at another step', async () => {
     const { ticketId, estimateId } = await atApproval();
     await recordApproval(

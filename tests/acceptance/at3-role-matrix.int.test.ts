@@ -3,8 +3,8 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import { auditLog, customers, notes, tickets } from '@/server/db/schema';
 import { withSystem } from '@/server/db/system';
 import { withActor } from '@/server/db/with-actor';
-import { createCustomer } from '@/server/services/customers';
-import { addNote } from '@/server/services/notes';
+import { createCustomer, updateCustomer } from '@/server/services/customers';
+import { addNote, listNotes } from '@/server/services/notes';
 import { loadPermissionMap } from '@/server/services/permissions';
 import { requestUpload } from '@/server/services/photos';
 import {
@@ -16,17 +16,18 @@ import {
   recordRepair,
   recordTestResult,
 } from '@/server/services/records';
-import { assignTechnician } from '@/server/services/tickets';
+import { assignTechnician, createTicket } from '@/server/services/tickets';
 import { listStaff } from '@/server/services/users';
-import { setHold } from '@/server/services/workflow';
+import { setHold, transition } from '@/server/services/workflow';
 import { PERMISSIONS } from '@/shared/permissions/keys';
 import { dbError, makeBusiness, makeUser, rawSql, sql, type TestUser } from '../fixtures';
 import { fillTables, initialStage, makeTicket, uploadPhoto, userClient } from '../fixtures/data';
 
 /**
  * AT3: each role does only what PLAN §6 lists, in the permission data, the database and the services.
- * Not yet covered here, because no service exists: ticket.update, audit.read, dashboard.view (M7),
- * qr.manage and label.print (M8), the admin settings screens (M8 and M9).
+ * ticket.read and customer.read scopes are covered by the database cases below. No service exists yet for
+ * ticket.update, audit.read, dashboard.view (M7), qr.manage, label.print (M8) or the settings screens
+ * (M8 and M9).
  */
 let businessId: string;
 let technician: TestUser;
@@ -301,6 +302,56 @@ describe('AT3: services', () => {
         requestUpload(u.actor, { ticketId: await at('intake'), contentType: 'image/jpeg', sizeBytes: 100 }),
     ],
     ['user.manage', ['admin'], (u) => listStaff(u.actor)],
+    [
+      'ticket.create',
+      ['admin', 'manager', 'reception'],
+      async (u) =>
+        createTicket(u.actor, {
+          customerId: (await makeTicket(businessId)).customerId,
+          serviceTypeId: (await initialStage(businessId)).serviceTypeId,
+          itemType: 'Phone',
+          problemDescription: 'Cracked screen',
+        }),
+    ],
+    [
+      'customer.update',
+      ['admin', 'manager', 'reception'],
+      async (u) =>
+        updateCustomer(u.actor, {
+          id: (await makeTicket(businessId)).customerId,
+          fullName: 'Renamed',
+          phone: `050${Math.floor(1e6 + Math.random() * 9e6)}`,
+        }),
+    ],
+    [
+      // The one forward move that the default workflow gives to all four roles.
+      'ticket.transition',
+      ['admin', 'manager', 'reception', 'technician'],
+      async (u) => {
+        const ticketId = await at('estimate');
+        await createEstimate(users.admin.actor, { ticketId, amount: '1', currency: 'AED' });
+        return transition(u.actor, { ticketId, expectedFromStageKey: 'estimate', toStageKey: 'approval' });
+      },
+    ],
+    [
+      'ticket.reopen',
+      ['admin', 'manager'],
+      async (u) => {
+        const ticketId = await at('intake');
+        await transition(users.admin.actor, {
+          ticketId,
+          expectedFromStageKey: 'intake',
+          toStageKey: 'cancelled',
+          reason: 'x',
+        });
+        return transition(u.actor, {
+          ticketId,
+          expectedFromStageKey: 'cancelled',
+          toStageKey: 'intake',
+          reason: 'x',
+        });
+      },
+    ],
   ];
 
   describe.each(CASES)('%s', (_permission, allowed, run) => {
@@ -309,6 +360,16 @@ describe('AT3: services', () => {
       if (allowed.includes(role)) await attempt;
       else await expect(attempt).rejects.toMatchObject({ code: 'QZ_FORBIDDEN' });
     });
+  });
+
+  // Every default role may read internal notes, so this one is checked by taking the grant away.
+  it('hides internal notes without note.read_internal', async () => {
+    const ticketId = await at('intake');
+    await addNote(users.admin.actor, { ticketId, body: 'internal' });
+    const { actor } = users.reception;
+    const without = { ...actor, permissions: { ...actor.permissions, 'note.read_internal': undefined } };
+    expect(await listNotes(actor, ticketId)).toHaveLength(1);
+    expect(await listNotes(without, ticketId)).toEqual([]);
   });
 
   it('a technician can neither record on nor read an unassigned ticket', async () => {

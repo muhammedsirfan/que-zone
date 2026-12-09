@@ -1,4 +1,5 @@
 import { and, desc, eq, isNull, sql } from 'drizzle-orm';
+import { z } from 'zod';
 import {
   approvals,
   estimates,
@@ -355,8 +356,8 @@ export async function correctRecord(
   recordId: string,
   raw: unknown,
 ): Promise<{ id: string }> {
-  // The table name comes from the caller; anything unknown does not exist.
-  if (!Object.hasOwn(KINDS, table)) throw new NotFoundError();
+  // The table and id come from the caller; anything unknown or malformed does not exist.
+  if (!Object.hasOwn(KINDS, table) || !z.uuid().safeParse(recordId).success) throw new NotFoundError();
   const { source, perVisit } = kindOf(table);
   const { timezone } = await getBusiness(actor);
   return write(actor, async (tx) => {
