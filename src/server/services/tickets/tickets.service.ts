@@ -12,10 +12,12 @@ import {
 import * as audit from '@/server/services/audit';
 import { createCustomer, getCustomer } from '@/server/services/customers';
 import * as events from '@/server/services/events';
+import { listFields } from '@/server/services/fields';
 import { assertCan, assertCanOnTicket, scopeOf, type ActorContext } from '@/server/services/permissions';
 import { getBusiness, nextTicketNumber } from '@/server/services/tenancy';
 import { listTechnicians } from '@/server/services/users';
 import { initialStageId, recordAssigned, recordCreated } from '@/server/services/workflow';
+import { buildValuesSchema, type FieldDefinition, type FieldValue } from '@/shared/schemas/fields';
 import { IntakeSchema } from '@/shared/schemas/tickets';
 import { AssignTechnicianSchema } from '@/shared/schemas/workflow';
 import { STRINGS } from '@/shared/strings/en';
@@ -62,6 +64,15 @@ export async function createTicket(
         throw new ValidationError(undefined, 'QZ_NOT_TECHNICIAN', STRINGS.errors.QZ_NOT_TECHNICIAN);
       }
     }
+    const definitions = await listFields(actor, input.serviceTypeId);
+    const parsedFields = buildValuesSchema(definitions).safeParse(input.customFields ?? {});
+    if (!parsedFields.success) {
+      // The paths say which field, under `customFields`, so the form can show the message there.
+      throw new z.ZodError(
+        parsedFields.error.issues.map((issue) => ({ ...issue, path: ['customFields', ...issue.path] })),
+      );
+    }
+    const customFields = parsedFields.data;
     const customer = input.customerId
       ? await getCustomer(actor, input.customerId)
       : await createCustomer(actor, {
@@ -95,6 +106,7 @@ export async function createTicket(
         businessId: actor.businessId,
         createdBy: actor.userId,
         stageId,
+        customFields,
       })
       .returning({ id: tickets.id, ticketNumber: tickets.ticketNumber });
     if (!row) throw new Error('Insert returned no row');
@@ -102,6 +114,8 @@ export async function createTicket(
     await recordCreated(actor, row.id, stageId);
     await audit.record(tx, actor, 'ticket.create', 'ticket', row.id, undefined, {
       ...details,
+      // Keys only: a value may be personal (PLAN Q57).
+      customFieldKeys: Object.keys(customFields),
       ticketNumber: row.ticketNumber,
     });
     await events.emit(tx, actor, 'ticket.created', 'ticket', row.id, {
@@ -179,6 +193,7 @@ export async function getTicket(actor: ActorContext, id: string) {
         itemConditionNotes: tickets.itemConditionNotes,
         problemDescription: tickets.problemDescription,
         version: tickets.version,
+        storedFields: tickets.customFields,
         holdReason: tickets.holdReason,
         holdNote: tickets.holdNote,
         assignedTechnicianId: tickets.assignedTechnicianId,
@@ -198,7 +213,35 @@ export async function getTicket(actor: ActorContext, id: string) {
   );
   if (!row) throw new NotFoundError();
   assertCan(actor, 'ticket.read', { type: 'ticket', assignedTechnicianId: row.assignedTechnicianId });
-  return row;
+  const { storedFields, ...rest } = row;
+  return { ...rest, customFields: await describeFields(actor, row.serviceTypeId, storedFields) };
+}
+
+export interface TicketField {
+  key: string;
+  label: string;
+  type: FieldDefinition['type'];
+  value: FieldValue;
+  isPublic: boolean;
+}
+
+/** The values a ticket holds, with their labels. A field archived since still shows when it has a value. */
+async function describeFields(
+  actor: ActorContext,
+  serviceTypeId: string,
+  stored: unknown,
+): Promise<TicketField[]> {
+  const values = (stored ?? {}) as Record<string, FieldValue>;
+  const definitions = await listFields(actor, serviceTypeId, { includeArchived: true });
+  return definitions
+    .filter((definition) => values[definition.key] !== undefined)
+    .map((definition) => ({
+      key: definition.key,
+      label: definition.label,
+      type: definition.type,
+      value: values[definition.key]!,
+      isPublic: definition.isPublic,
+    }));
 }
 
 export type TicketDetail = Awaited<ReturnType<typeof getTicket>>;

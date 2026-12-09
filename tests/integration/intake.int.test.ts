@@ -8,6 +8,7 @@ import {
   searchCustomers,
   updateCustomer,
 } from '@/server/services/customers';
+import { archiveField, createField } from '@/server/services/fields';
 import { addNote, correctNote, listNotes } from '@/server/services/notes';
 import {
   createTicket,
@@ -234,5 +235,77 @@ describe('staff', () => {
     await expect(deactivate(admin.actor, { membershipId: self.membershipId })).rejects.toMatchObject({
       code: 'QZ_SELF_CHANGE',
     });
+  });
+});
+
+describe('custom fields at intake', () => {
+  it('validates, stores and shows custom field values, and keeps them out of the audit log', async () => {
+    const biz = await makeBusiness();
+    const boss = await makeUser(biz, 'admin');
+    const desk = await makeUser(biz, 'reception');
+    const type = (await listServiceTypes(desk.actor))[0]!.id;
+    const odometer = await createField(boss.actor, {
+      label: 'Odometer',
+      type: 'number',
+      isRequired: true,
+      serviceTypeId: type,
+    });
+    const fuel = await createField(boss.actor, {
+      label: 'Fuel',
+      type: 'select',
+      options: ['Empty', 'Full'],
+      serviceTypeId: type,
+    });
+    const base = {
+      phone: '0509876543',
+      fullName: 'Lena Park',
+      serviceTypeId: type,
+      itemType: 'Sedan',
+      problemDescription: 'Noise',
+    };
+
+    await expect(createTicket(desk.actor, base)).rejects.toThrow(); // required field missing
+    await expect(createTicket(desk.actor, { ...base, customFields: { odometer: 'x' } })).rejects.toThrow();
+    await expect(
+      createTicket(desk.actor, { ...base, customFields: { odometer: 1, ghost: 1 } }),
+    ).rejects.toThrow();
+    await expect(
+      createTicket(desk.actor, { ...base, customFields: { odometer: 1, fuel: 'Quarter' } }),
+    ).rejects.toThrow();
+
+    const { id } = await createTicket(desk.actor, {
+      ...base,
+      customFields: { odometer: 120000, fuel: 'Full' },
+    });
+    const stored = await rawSql<{ custom_fields: unknown }>(
+      sql`select custom_fields from tickets where id = ${id}`,
+    );
+    expect(stored[0]!.custom_fields).toEqual({ odometer: 120000, fuel: 'Full' });
+
+    const detail = await getTicket(desk.actor, id);
+    expect(detail.customFields).toEqual([
+      expect.objectContaining({ key: 'odometer', label: 'Odometer', value: 120000 }),
+      expect.objectContaining({ key: 'fuel', label: 'Fuel', value: 'Full' }),
+    ]);
+
+    const audit = JSON.stringify(
+      await rawSql(sql`select before, after from audit_log where entity_id = ${id}`),
+    );
+    expect(audit).toContain('customFieldKeys');
+    expect(audit).not.toContain('120000');
+
+    // Archiving a field keeps the value on tickets that already have it.
+    await archiveField(boss.actor, fuel.id);
+    expect((await getTicket(desk.actor, id)).customFields.map((f) => f.key)).toEqual(['odometer', 'fuel']);
+    await archiveField(boss.actor, odometer.id);
+  });
+
+  it('refuses a field that belongs to another business', async () => {
+    const other = await makeBusiness();
+    const otherAdmin = await makeUser(other, 'admin');
+    const foreign = await createField(otherAdmin.actor, { label: 'Foreign', type: 'text' });
+    await expect(
+      createTicket(reception.actor, { ...intake(), customFields: { [foreign.key]: 'x' } }),
+    ).rejects.toThrow();
   });
 });

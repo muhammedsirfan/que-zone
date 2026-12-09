@@ -13,6 +13,8 @@ const FREE_TEXT = new Set([
 export function redactForAudit(value: Record<string, unknown>): Record<string, unknown> {
   return Object.fromEntries(
     Object.entries(value).map(([key, item]) => {
+      // Custom field values may be personal (a plate, a date of purchase): keep only which fields were set.
+      if (key === 'customFields' && item && typeof item === 'object') return [key, Object.keys(item)];
       if (typeof item !== 'string') return [key, item];
       if (/phone/i.test(key)) return [key, maskPhone(item)];
       if (/email/i.test(key)) return [key, '[redacted]'];

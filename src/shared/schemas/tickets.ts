@@ -24,6 +24,8 @@ export const IntakeSchema = z
     priority: z.enum(TICKET_PRIORITIES).default('normal'),
     expectedDate: emptyAsUndefined(z.iso.date(STRINGS.validation.date)),
     assignedTechnicianId: emptyAsUndefined(z.uuid()),
+    /** Checked against the service type's field definitions by `tickets.createTicket`. */
+    customFields: z.record(z.string(), z.unknown()).optional(),
   })
   .superRefine((value, context) => {
     if (value.customerId) return;
