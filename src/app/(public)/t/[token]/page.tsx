@@ -83,6 +83,12 @@ function Status({ business, ticket, vocabulary }: PublicTicketStatus) {
                 <dd>{ticket.itemSummary}</dd>
               </div>
             ) : null}
+            {ticket.fields.map((field) => (
+              <div key={field.label}>
+                <dt className="text-sm text-muted-foreground">{field.label}</dt>
+                <dd>{field.value}</dd>
+              </div>
+            ))}
             {ticket.expectedDate ? (
               <div>
                 <dt className="text-sm text-muted-foreground">{text.expected}</dt>

@@ -1,4 +1,5 @@
 import { beforeAll, describe, expect, it } from 'vitest';
+import { createField } from '@/server/services/fields';
 import { getLabelData } from '@/server/services/labels';
 import { addNote } from '@/server/services/notes';
 import { getPublicStatus, getTagUrl, regenerateTag, resolveToken, revokeTag } from '@/server/services/qr';
@@ -104,6 +105,7 @@ describe('AT5: what the customer sees', () => {
       [
         'closed',
         'expectedDate',
+        'fields',
         'holdReasonPublic',
         'itemSummary',
         'onHold',
@@ -119,6 +121,7 @@ describe('AT5: what the customer sees', () => {
       expectedDate: '2026-12-20',
       closed: false,
       resolutionPublic: null,
+      fields: [],
     });
     const text = JSON.stringify(status);
     for (const marker of MARKERS) expect(text).not.toContain(marker);
@@ -140,5 +143,46 @@ describe('AT5: what the customer sees', () => {
     const status = await getPublicStatus(token);
     expect(status!.ticket).toBeNull();
     expect(status!.business.name).toMatch(/^Test /);
+  });
+});
+
+describe('AT5: custom fields on the status page', () => {
+  it('shows only the fields marked public, with their label and value', async () => {
+    const biz = await makeBusiness();
+    const admin = await makeUser(biz, 'admin');
+    const ticket = await makeTicket(biz);
+    const open = await createField(admin.actor, {
+      label: 'Fuel level',
+      type: 'select',
+      options: ['Half', 'Full'],
+      isPublic: true,
+      serviceTypeId: ticket.serviceTypeId,
+    });
+    const hidden = await createField(admin.actor, {
+      label: 'Keys handed over',
+      type: 'boolean',
+      serviceTypeId: ticket.serviceTypeId,
+    });
+    const archived = await createField(admin.actor, {
+      label: 'Old public',
+      type: 'text',
+      isPublic: true,
+      serviceTypeId: ticket.serviceTypeId,
+    });
+    await rawSql(
+      sql`update tickets set custom_fields = ${JSON.stringify({
+        [open.key]: 'Half',
+        [hidden.key]: true,
+        [archived.key]: 'MARK-OLD',
+      })}::jsonb where id = ${ticket.id}`,
+    );
+    await rawSql(sql`update custom_field_definitions set is_active = false where id = ${archived.id}`);
+
+    const token = tokenOf(await getTagUrl(admin.actor, ticket.id));
+    const status = await getPublicStatus(token);
+    expect(status!.ticket!.fields).toEqual([{ label: 'Fuel level', value: 'Half' }]);
+    const text = JSON.stringify(status);
+    expect(text).not.toContain('Keys handed over');
+    expect(text).not.toContain('MARK-OLD');
   });
 });

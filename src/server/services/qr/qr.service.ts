@@ -1,5 +1,5 @@
 import { and, eq, isNull, sql } from 'drizzle-orm';
-import { businesses, tickets, workflowStages } from '@/server/db/schema';
+import { businesses, customFieldDefinitions, tickets, workflowStages } from '@/server/db/schema';
 import { withSystem } from '@/server/db/system';
 import { withActor } from '@/server/db/with-actor';
 import { getEnv } from '@/server/env';
@@ -108,7 +108,46 @@ export interface PublicTicketStatus {
     expectedDate: string | null;
     closed: boolean;
     resolutionPublic: string | null;
+    /** Custom fields the business marked public: label and text only. */
+    fields: { label: string; value: string }[];
   } | null;
+}
+
+/** Public fields only (PLAN D17): a private field's label and value never leave this function. */
+async function publicFields(
+  businessId: string,
+  serviceTypeId: string,
+  stored: unknown,
+): Promise<{ label: string; value: string }[]> {
+  const values = (stored ?? {}) as Record<string, string | number | boolean>;
+  const definitions = await withSystem((tx) =>
+    tx
+      .select({
+        key: customFieldDefinitions.key,
+        label: customFieldDefinitions.label,
+        serviceTypeId: customFieldDefinitions.serviceTypeId,
+      })
+      .from(customFieldDefinitions)
+      .where(
+        and(
+          eq(customFieldDefinitions.businessId, businessId),
+          eq(customFieldDefinitions.entity, 'ticket'),
+          eq(customFieldDefinitions.isPublic, true),
+          eq(customFieldDefinitions.isActive, true),
+        ),
+      )
+      .orderBy(customFieldDefinitions.position),
+  );
+  return definitions
+    .filter((d) => d.serviceTypeId === null || d.serviceTypeId === serviceTypeId)
+    .filter((d) => values[d.key] !== undefined)
+    .map((d) => {
+      const value = values[d.key]!;
+      return {
+        label: d.label,
+        value: typeof value === 'boolean' ? (value ? STRINGS.common.yes : STRINGS.common.no) : String(value),
+      };
+    });
 }
 
 export async function getPublicStatus(token: string): Promise<PublicTicketStatus | null> {
@@ -128,6 +167,8 @@ export async function getPublicStatus(token: string): Promise<PublicTicketStatus
         expectedDate: tickets.expectedDate,
         closedAt: tickets.closedAt,
         resolution: tickets.resolution,
+        serviceTypeId: tickets.serviceTypeId,
+        customFields: tickets.customFields,
         settings: businesses.settings,
         featureFlags: businesses.featureFlags,
       })
@@ -145,6 +186,7 @@ export async function getPublicStatus(token: string): Promise<PublicTicketStatus
   }
 
   const { statusPage } = BusinessSettingsSchema.parse(row.settings);
+  const fields = await publicFields(found.businessId, row.serviceTypeId, row.customFields);
   const closed = row.closedAt !== null;
   return {
     business,
@@ -160,6 +202,7 @@ export async function getPublicStatus(token: string): Promise<PublicTicketStatus
         row.onHold && row.holdReason ? STRINGS.publicStatus.holdReasons[row.holdReason] : null,
       expectedDate: statusPage.showExpectedDate && !closed ? row.expectedDate : null,
       closed,
+      fields,
       resolutionPublic:
         closed && row.resolution ? fill(STRINGS.publicStatus.resolutions[row.resolution], vocabulary) : null,
     },
