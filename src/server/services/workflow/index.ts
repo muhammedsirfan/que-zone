@@ -1,6 +1,7 @@
 export { GUARD_PARAMS, type GuardKey, type GuardRef } from './guard-keys';
 export type { GuardFailure } from './guards';
 export {
+  getCurrentStep,
   initialStageId,
   listHistory,
   listStages,

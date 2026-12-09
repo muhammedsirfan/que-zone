@@ -11,9 +11,24 @@ import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import type { ActionError } from '@/server/lib/action-result';
 import type { AvailableTransition } from '@/server/services/workflow';
-import { ApprovalFields, EstimateFields, InspectionFields } from '@/shared/schemas/records';
+import {
+  ApprovalFields,
+  EstimateFields,
+  HandoverFields,
+  InspectionFields,
+  RepairFields,
+  TestFields,
+} from '@/shared/schemas/records';
 import { STRINGS } from '@/shared/strings/en';
-import { approvalAction, correctRecordAction, estimateAction, inspectionAction } from './actions';
+import {
+  approvalAction,
+  correctRecordAction,
+  estimateAction,
+  handoverAction,
+  inspectionAction,
+  repairAction,
+  testAction,
+} from './actions';
 
 /** What a form writes: a new record on the ticket, or a change to an existing one. */
 export interface Target {
@@ -132,6 +147,85 @@ export function EstimateForm({
 
 const SAVE_ONLY = '';
 
+/** What a form needs in order to offer a stage move together with its record. */
+export interface Next {
+  stageKey: string;
+  version: number;
+  moves: AvailableTransition[];
+}
+
+/**
+ * The "what happens next?" choice. Moves that fit the result are offered; which result a move needs comes
+ * from the workflow data.
+ */
+function useThen(next: Next | undefined, result: string | null | undefined) {
+  const [chosen, setChosen] = useState<string>();
+  const [reason, setReason] = useState('');
+  const moves = (next?.moves ?? []).filter((move) => move.needs === null || move.needs === result);
+  const usual = moves.find((move) => move.needs === result)?.toStageKey ?? SAVE_ONLY;
+  const selected = chosen !== undefined && moves.some((m) => m.toStageKey === chosen) ? chosen : usual;
+  const move = moves.find((m) => m.toStageKey === selected);
+
+  const input = move && {
+    toStageKey: move.toStageKey,
+    expectedFromStageKey: next!.stageKey,
+    expectedVersion: next!.version,
+    reason,
+  };
+  const fields =
+    next && result ? (
+      <>
+        <FormRow id="then" label={STRINGS.records.then}>
+          <NativeSelect id="then" value={selected} onChange={(e) => setChosen(e.target.value)}>
+            {moves.map((m) => (
+              <option key={m.toStageKey} value={m.toStageKey}>
+                {m.label}
+              </option>
+            ))}
+            <option value={SAVE_ONLY}>{STRINGS.records.saveOnly}</option>
+          </NativeSelect>
+        </FormRow>
+        {move?.requiresReason ? (
+          <FormRow id="thenReason" label={STRINGS.records.reason}>
+            <Textarea id="thenReason" value={reason} onChange={(e) => setReason(e.target.value)} />
+          </FormRow>
+        ) : null}
+      </>
+    ) : null;
+  return { input, fields };
+}
+
+/** Two large choices. Nothing is chosen at first, so nobody records a result by just pressing save. */
+function Choice({
+  legend,
+  options,
+  error,
+  field,
+}: {
+  legend: string;
+  options: readonly ('approved' | 'rejected' | 'passed' | 'failed')[];
+  error?: string;
+  field: React.ComponentProps<'input'>;
+}) {
+  return (
+    <fieldset>
+      <legend className="mb-2 text-sm font-medium">{legend}</legend>
+      <div className="grid grid-cols-2 gap-2">
+        {options.map((value) => (
+          <label
+            key={value}
+            className="flex min-h-12 cursor-pointer items-center gap-3 rounded-xl border px-3 has-checked:border-primary has-checked:bg-accent"
+          >
+            <input type="radio" {...field} value={value} className="size-5" />
+            {STRINGS.records[value]}
+          </label>
+        ))}
+      </div>
+      <ErrorText message={error} />
+    </fieldset>
+  );
+}
+
 export function ApprovalForm({
   target,
   onSaved,
@@ -140,64 +234,33 @@ export function ApprovalForm({
 }: Props & {
   defaults: { decision?: 'approved' | 'rejected'; decidedByName: string; decidedAt: string };
   /** Present when recording: the estimate asked about and the moves that can follow. */
-  next?: { estimateId: string; stageKey: string; version: number; moves: AvailableTransition[] };
+  next?: Next & { estimateId: string };
 }) {
-  // The decision starts unchosen, so nobody approves a price by just pressing the button.
   const form = useForm<z.input<typeof ApprovalFields>>({
     resolver: zodResolver(ApprovalFields),
     defaultValues: defaults,
   });
   const { error, save } = useSave(form, onSaved);
   const errors = form.formState.errors;
-  const decision = useWatch({ control: form.control, name: 'decision' });
-  const [chosen, setChosen] = useState<string>();
-  const [reason, setReason] = useState('');
+  const then = useThen(next, useWatch({ control: form.control, name: 'decision' }));
   const { ticketId, recordId } = target;
 
-  // Moves that fit the decision. Which decision a move needs comes from the workflow data.
-  const moves = (next?.moves ?? []).filter(
-    (move) => move.approvalDecision === null || move.approvalDecision === decision,
-  );
-  const usual = moves.find((move) => move.approvalDecision === decision)?.toStageKey ?? SAVE_ONLY;
-  const selected = chosen !== undefined && moves.some((m) => m.toStageKey === chosen) ? chosen : usual;
-  const then = moves.find((move) => move.toStageKey === selected);
-
   const submit = form.handleSubmit((data) =>
-    save(() => {
-      if (recordId) {
-        return correctRecordAction({ ticketId, table: 'approvals', recordId, fields: data });
-      }
-      return approvalAction({
-        ticketId,
-        estimateId: next!.estimateId,
-        ...data,
-        then: then && {
-          toStageKey: then.toStageKey,
-          expectedFromStageKey: next!.stageKey,
-          expectedVersion: next!.version,
-          reason,
-        },
-      });
-    }),
+    save(() =>
+      recordId
+        ? correctRecordAction({ ticketId, table: 'approvals', recordId, fields: data })
+        : approvalAction({ ticketId, estimateId: next!.estimateId, ...data, then: then.input }),
+    ),
   );
 
   return (
     <form onSubmit={submit} noValidate className="flex flex-col gap-3">
-      <fieldset>
-        <legend className="mb-2 text-sm font-medium">{STRINGS.records.decision}</legend>
-        <div className="grid grid-cols-2 gap-2">
-          {(['approved', 'rejected'] as const).map((value) => (
-            <label
-              key={value}
-              className="flex min-h-12 cursor-pointer items-center gap-3 rounded-xl border px-3 has-checked:border-primary has-checked:bg-accent"
-            >
-              <input type="radio" value={value} {...form.register('decision')} className="size-5" />
-              {STRINGS.records[value]}
-            </label>
-          ))}
-        </div>
-        <ErrorText message={errors.decision?.message} />
-      </fieldset>
+      <Choice
+        legend={STRINGS.records.decision}
+        options={['approved', 'rejected']}
+        error={errors.decision?.message}
+        field={form.register('decision')}
+      />
       <FormRow id="decidedByName" label={STRINGS.records.decidedBy} error={errors.decidedByName?.message}>
         <Input
           {...describedBy('decidedByName', errors.decidedByName?.message)}
@@ -213,25 +276,121 @@ export function ApprovalForm({
           className="h-11"
         />
       </FormRow>
-      {next && decision ? (
-        <FormRow id="then" label={STRINGS.records.then}>
-          <NativeSelect id="then" value={selected} onChange={(e) => setChosen(e.target.value)}>
-            {moves.map((move) => (
-              <option key={move.toStageKey} value={move.toStageKey}>
-                {move.label}
-              </option>
-            ))}
-            <option value={SAVE_ONLY}>{STRINGS.records.saveOnly}</option>
-          </NativeSelect>
-        </FormRow>
-      ) : null}
-      {then?.requiresReason ? (
-        <FormRow id="thenReason" label={STRINGS.records.reason}>
-          <Textarea id="thenReason" value={reason} onChange={(e) => setReason(e.target.value)} />
-        </FormRow>
-      ) : null}
+      {then.fields}
       <ErrorText message={error} />
       <Submit busy={form.formState.isSubmitting} label={STRINGS.records.saveDecision} />
+    </form>
+  );
+}
+
+export function RepairForm({ target, onSaved, notes = '' }: Props & { notes?: string }) {
+  const form = useForm({ resolver: zodResolver(RepairFields), defaultValues: { notes } });
+  const { error, save } = useSave(form, onSaved);
+  const errors = form.formState.errors;
+  const { ticketId, recordId } = target;
+
+  const submit = form.handleSubmit((data) =>
+    save(() =>
+      recordId
+        ? correctRecordAction({ ticketId, table: 'repair_entries', recordId, fields: data })
+        : repairAction({ ticketId, ...data }),
+    ),
+  );
+
+  return (
+    <form onSubmit={submit} noValidate className="flex flex-col gap-3">
+      <FormRow id="repairNotes" label={STRINGS.records.repairNotes} error={errors.notes?.message}>
+        <Textarea {...describedBy('repairNotes', errors.notes?.message)} {...form.register('notes')} />
+      </FormRow>
+      <ErrorText message={error} />
+      <Submit busy={form.formState.isSubmitting} label={STRINGS.records.saveRepair} />
+    </form>
+  );
+}
+
+export function TestForm({
+  target,
+  onSaved,
+  outcome,
+  notes = '',
+  next,
+}: Props & { outcome?: 'passed' | 'failed'; notes?: string; next?: Next }) {
+  const form = useForm<z.input<typeof TestFields>>({
+    resolver: zodResolver(TestFields),
+    defaultValues: { outcome, notes },
+  });
+  const { error, save } = useSave(form, onSaved);
+  const errors = form.formState.errors;
+  const then = useThen(next, useWatch({ control: form.control, name: 'outcome' }));
+  const { ticketId, recordId } = target;
+
+  const submit = form.handleSubmit((data) =>
+    save(() =>
+      recordId
+        ? correctRecordAction({ ticketId, table: 'test_results', recordId, fields: data })
+        : testAction({ ticketId, ...data, then: then.input }),
+    ),
+  );
+
+  return (
+    <form onSubmit={submit} noValidate className="flex flex-col gap-3">
+      <Choice
+        legend={STRINGS.records.outcome}
+        options={['passed', 'failed']}
+        error={errors.outcome?.message}
+        field={form.register('outcome')}
+      />
+      <FormRow id="testNotes" label={STRINGS.records.testNotes}>
+        <Textarea id="testNotes" {...form.register('notes')} />
+      </FormRow>
+      {then.fields}
+      <ErrorText message={error} />
+      <Submit busy={form.formState.isSubmitting} label={STRINGS.records.saveTest} />
+    </form>
+  );
+}
+
+export function HandoverForm({
+  target,
+  defaults,
+}: {
+  target: Target;
+  defaults: { collectedByName: string; collectedAt: string };
+}) {
+  const form = useForm({ resolver: zodResolver(HandoverFields), defaultValues: { ...defaults, notes: '' } });
+  const { error, save } = useSave(form);
+  const errors = form.formState.errors;
+
+  const submit = form.handleSubmit((data) =>
+    save(() => handoverAction({ ticketId: target.ticketId, ...data })),
+  );
+
+  return (
+    <form onSubmit={submit} noValidate className="flex flex-col gap-3">
+      <FormRow
+        id="collectedByName"
+        label={STRINGS.records.collectedBy}
+        error={errors.collectedByName?.message}
+      >
+        <Input
+          {...describedBy('collectedByName', errors.collectedByName?.message)}
+          {...form.register('collectedByName')}
+          className="h-11"
+        />
+      </FormRow>
+      <FormRow id="collectedAt" label={STRINGS.records.collectedAt} error={errors.collectedAt?.message}>
+        <Input
+          {...describedBy('collectedAt', errors.collectedAt?.message)}
+          {...form.register('collectedAt')}
+          type="datetime-local"
+          className="h-11"
+        />
+      </FormRow>
+      <FormRow id="handoverNotes" label={STRINGS.records.handoverNotes}>
+        <Textarea id="handoverNotes" {...form.register('notes')} />
+      </FormRow>
+      <ErrorText message={error} />
+      <Submit busy={form.formState.isSubmitting} label={STRINGS.records.saveHandover} />
     </form>
   );
 }

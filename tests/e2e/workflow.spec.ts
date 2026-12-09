@@ -1,8 +1,9 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test } from '@playwright/test';
 import { closeDb } from '@/server/db/system';
 import { STRINGS } from '@/shared/strings/en';
 import { makeBusiness, makeUser, type TestUser } from '../fixtures';
 import { makeTicket } from '../fixtures/data';
+import { signIn } from './helpers';
 
 let businessId: string;
 let admin: TestUser;
@@ -17,14 +18,6 @@ test.beforeAll(async () => {
 test.afterAll(async () => {
   await closeDb();
 });
-
-async function signIn(page: Page, user: TestUser) {
-  await page.goto('/login');
-  await page.getByLabel(STRINGS.auth.email).fill(user.email);
-  await page.getByLabel(STRINGS.auth.password).fill(user.password);
-  await page.getByRole('button', { name: STRINGS.auth.submit }).click();
-  await expect(page).toHaveURL(/\/dashboard$/);
-}
 
 test('assign, start inspection, hold, release and cancel from the ticket page', async ({ page }) => {
   const { id } = await makeTicket(businessId);

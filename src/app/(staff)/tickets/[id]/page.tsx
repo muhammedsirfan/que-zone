@@ -58,7 +58,7 @@ export default async function TicketPage({ params, searchParams }: PageProps<'/t
   const mayAssign = can(actor, 'ticket.assign', resource);
   const records = await listRecords(actor, id);
   const transitions = await getAvailableTransitions(actor, id);
-  const panel = stagePanel({ actor, resource, ticket, business, records, transitions });
+  const panel = stagePanel({ ticket, business, records, transitions });
 
   return (
     <div className="flex flex-col gap-4">

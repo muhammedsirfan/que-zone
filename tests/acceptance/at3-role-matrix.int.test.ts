@@ -1,11 +1,33 @@
 import { randomUUID } from 'node:crypto';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { auditLog, customers, notes, tickets } from '@/server/db/schema';
+import { withSystem } from '@/server/db/system';
 import { withActor } from '@/server/db/with-actor';
+import { createCustomer } from '@/server/services/customers';
+import { addNote } from '@/server/services/notes';
+import { loadPermissionMap } from '@/server/services/permissions';
+import { requestUpload } from '@/server/services/photos';
+import {
+  createEstimate,
+  listRecords,
+  recordApproval,
+  recordHandover,
+  recordInspection,
+  recordRepair,
+  recordTestResult,
+} from '@/server/services/records';
+import { assignTechnician } from '@/server/services/tickets';
+import { listStaff } from '@/server/services/users';
+import { setHold } from '@/server/services/workflow';
+import { PERMISSIONS } from '@/shared/permissions/keys';
 import { dbError, makeBusiness, makeUser, rawSql, sql, type TestUser } from '../fixtures';
 import { fillTables, initialStage, makeTicket, uploadPhoto, userClient } from '../fixtures/data';
 
-/** AT3 (database part): a technician sees only what belongs to assigned tickets. */
+/**
+ * AT3: each role does only what PLAN §6 lists, in the permission data, the database and the services.
+ * Not yet covered here, because no service exists: ticket.update, audit.read, dashboard.view (M7),
+ * qr.manage and label.print (M8), the admin settings screens (M8 and M9).
+ */
 let businessId: string;
 let technician: TestUser;
 let reception: TestUser;
@@ -111,5 +133,190 @@ describe('AT3: reception in the database', () => {
       sql`select count(*)::int as n from service_types where business_id = ${businessId} and name = 'x'`,
     );
     expect(row?.n).toBe(0);
+  });
+});
+
+/** PLAN §6.2 written out again, so a slip in the product defaults is caught. A = all, S = assigned. */
+const PLAN_MATRIX = `
+business.settings.manage A - - -
+user.manage              A - - -
+service_type.manage      A - - -
+label_preset.manage      A - - -
+workflow.manage          A - - -
+audit.read               A A - -
+dashboard.view           A A A S
+customer.read            A A A S
+customer.create          A A A -
+customer.update          A A A -
+ticket.read              A A A S
+ticket.create            A A A -
+ticket.update            A A A -
+ticket.assign            A A - -
+ticket.reopen            A A - -
+ticket.transition        A A A S
+ticket.hold              A A A S
+inspection.record        A A - S
+repair.record            A A - S
+test.record              A A - S
+estimate.create          A A - S
+approval.record          A A A -
+handover.record          A A A -
+note.create              A A A S
+note.read_internal       A A A S
+photo.upload             A A A S
+qr.manage                A A A -
+label.print              A A A -
+`;
+const ROLES = ['admin', 'manager', 'reception', 'technician'] as const;
+
+describe('AT3: default permissions', () => {
+  const rows = PLAN_MATRIX.trim()
+    .split('\n')
+    .map((line) => line.trim().split(/\s+/));
+
+  it.each(ROLES.map((role, column) => [role, column] as const))(
+    '%s matches the plan',
+    async (role, column) => {
+      const user = await makeUser(businessId, role);
+      const expected = Object.fromEntries(
+        rows.flatMap(([key, ...scopes]) =>
+          scopes[column] === '-' ? [] : [[key, scopes[column] === 'A' ? 'all' : 'assigned']],
+        ),
+      );
+      expect(await loadPermissionMap(user.userId, businessId)).toEqual(expected);
+    },
+  );
+
+  it('lists every permission key', () => {
+    expect(rows.map(([key]) => key).sort()).toEqual(PERMISSIONS.map((p) => p.key).sort());
+  });
+});
+
+describe('AT3: services', () => {
+  const users = {} as Record<(typeof ROLES)[number], TestUser>;
+
+  beforeAll(async () => {
+    for (const role of ROLES) users[role] = await makeUser(businessId, role);
+  });
+
+  /** A ticket assigned to the technician, standing at the given step. */
+  async function at(stage: string) {
+    const { id, serviceTypeId } = await makeTicket(businessId, { technicianId: users.technician.userId });
+    // Placed directly: how tickets travel is the business of AT1 and the workflow tests.
+    await withSystem(async (tx) => {
+      await tx.execute(sql`select set_config('qz.engine', 'on', true)`);
+      const [target] = [
+        ...(await tx.execute(
+          sql`select id from workflow_stages where service_type_id = ${serviceTypeId} and key = ${stage}`,
+        )),
+      ];
+      const stageId = String(target!.id);
+      await tx.execute(sql`update tickets set stage_id = ${stageId} where id = ${id}`);
+      await tx.execute(
+        sql`insert into ticket_history (business_id, ticket_id, event, to_stage_id, actor_type)
+            values (${businessId}, ${id}, 'stage_changed', ${stageId}, 'system')`,
+      );
+    });
+    return id;
+  }
+
+  const when = '2026-03-05T10:00';
+  const CASES: [string, readonly string[], (user: TestUser) => Promise<unknown>][] = [
+    [
+      'inspection.record',
+      ['admin', 'manager', 'technician'],
+      async (u) => recordInspection(u.actor, { ticketId: await at('inspection'), findings: 'x' }),
+    ],
+    [
+      'estimate.create',
+      ['admin', 'manager', 'technician'],
+      async (u) => createEstimate(u.actor, { ticketId: await at('estimate'), amount: '1', currency: 'AED' }),
+    ],
+    [
+      'approval.record',
+      ['admin', 'manager', 'reception'],
+      async (u) => {
+        const ticketId = await at('approval');
+        const estimate = await createEstimate(users.admin.actor, { ticketId, amount: '1', currency: 'AED' });
+        return recordApproval(u.actor, {
+          ticketId,
+          estimateId: estimate.id,
+          decision: 'approved',
+          decidedByName: 'Customer',
+          decidedAt: when,
+        });
+      },
+    ],
+    [
+      'repair.record',
+      ['admin', 'manager', 'technician'],
+      async (u) => recordRepair(u.actor, { ticketId: await at('repair'), notes: 'x' }),
+    ],
+    [
+      'test.record',
+      ['admin', 'manager', 'technician'],
+      async (u) => recordTestResult(u.actor, { ticketId: await at('testing'), outcome: 'passed' }),
+    ],
+    [
+      'handover.record',
+      ['admin', 'manager', 'reception'],
+      async (u) =>
+        recordHandover(u.actor, {
+          ticketId: await at('handover'),
+          collectedByName: 'Customer',
+          collectedAt: when,
+        }),
+    ],
+    [
+      'customer.create',
+      ['admin', 'manager', 'reception'],
+      (u) =>
+        createCustomer(u.actor, { fullName: 'New', phone: `050${Math.floor(1e6 + Math.random() * 9e6)}` }),
+    ],
+    [
+      'ticket.assign',
+      ['admin', 'manager'],
+      async (u) =>
+        assignTechnician(u.actor, {
+          ticketId: await at('intake'),
+          technicianId: null,
+          expectedVersion: 1,
+        }),
+    ],
+    [
+      'ticket.hold',
+      ['admin', 'manager', 'reception', 'technician'],
+      async (u) =>
+        setHold(u.actor, { ticketId: await at('inspection'), reason: 'other', expectedVersion: 1 }),
+    ],
+    [
+      'note.create',
+      ['admin', 'manager', 'reception', 'technician'],
+      async (u) => addNote(u.actor, { ticketId: await at('intake'), body: 'x' }),
+    ],
+    [
+      'photo.upload',
+      ['admin', 'manager', 'reception', 'technician'],
+      async (u) =>
+        requestUpload(u.actor, { ticketId: await at('intake'), contentType: 'image/jpeg', sizeBytes: 100 }),
+    ],
+    ['user.manage', ['admin'], (u) => listStaff(u.actor)],
+  ];
+
+  describe.each(CASES)('%s', (_permission, allowed, run) => {
+    it.each(ROLES)('%s', async (role) => {
+      const attempt = run(users[role]);
+      if (allowed.includes(role)) await attempt;
+      else await expect(attempt).rejects.toMatchObject({ code: 'QZ_FORBIDDEN' });
+    });
+  });
+
+  it('a technician can neither record on nor read an unassigned ticket', async () => {
+    const { id } = await makeTicket(businessId);
+    const refused = { code: 'QZ_NOT_FOUND' };
+    await expect(
+      recordInspection(users.technician.actor, { ticketId: id, findings: 'x' }),
+    ).rejects.toMatchObject(refused);
+    await expect(listRecords(users.technician.actor, id)).rejects.toMatchObject(refused);
   });
 });

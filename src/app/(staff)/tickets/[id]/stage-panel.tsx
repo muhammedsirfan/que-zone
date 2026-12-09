@@ -3,14 +3,19 @@ import type { TicketDetail } from '@/server/services/tickets';
 import type { AvailableTransition } from '@/server/services/workflow';
 import { formatDateTime, toZonedInput } from '@/shared/domain/dates';
 import { formatMoney, minorDigits } from '@/shared/domain/money';
-import { can, type PermissionSubject, type Resource } from '@/shared/permissions/can';
 import { STRINGS } from '@/shared/strings/en';
-import { ApprovalForm, EstimateForm, InspectionForm } from './record-forms';
+import { AddRepair } from './add-repair';
+import {
+  ApprovalForm,
+  EstimateForm,
+  HandoverForm,
+  InspectionForm,
+  RepairForm,
+  TestForm,
+} from './record-forms';
 import type { RecordView } from './records-panel';
 
 interface Input {
-  actor: PermissionSubject;
-  resource: Resource;
   ticket: TicketDetail;
   business: { timezone: string; currency: string };
   records: TicketRecords;
@@ -18,35 +23,31 @@ interface Input {
 }
 
 /**
- * What the current step still needs written down (PLAN §10.1), and the records so far. The forms are keyed
- * by stage; the move buttons still come only from the workflow engine.
+ * The form for what the current step still needs written down (PLAN §10.1). The records service says what
+ * this person may write; the move buttons still come only from the workflow engine.
  */
-export function stagePanel({ actor, resource, ticket, business, records, transitions }: Input) {
-  const open = !ticket.closedAt;
-  const may = (permission: 'inspection.record' | 'estimate.create' | 'approval.record') =>
-    open && can(actor, permission, resource);
-  const when = (date: Date) => formatDateTime(date, business.timezone);
-  const meta = (row: { byName: string | null; createdAt: Date }) =>
-    [row.byName, when(row.createdAt)].filter(Boolean).join(' · ');
+function stepForm({ ticket, business, records, transitions }: Input) {
   const target = { ticketId: ticket.id };
-  const { inspection, estimate, approval } = records;
+  const { canAdd, inspection, estimate, approval, repair, test, handover } = records;
+  const now = () => toZonedInput(new Date(), business.timezone);
+  const thisRound = (list: { thisRound: boolean }[]) => list.some((r) => r.thisRound);
+  // A move waiting for a result is offered by the form itself, so it is not repeated as a button.
+  const withoutResultMoves = transitions.filter((t) => t.needs === null);
+  const next = {
+    stageKey: ticket.stageKey,
+    version: ticket.version,
+    moves: transitions.filter((t) => !t.blockedBy.some((b) => b.code === 'on_hold')),
+  };
 
-  let form: React.ReactNode = null;
-  let shown = transitions;
-  if (ticket.stageKey === 'inspection' && may('inspection.record') && !inspection.current) {
-    form = <InspectionForm target={target} />;
-  } else if (ticket.stageKey === 'estimate' && may('estimate.create') && !estimate.current) {
-    form = <EstimateForm target={target} currency={business.currency} />;
-  } else if (
-    ticket.stageKey === 'approval' &&
-    may('approval.record') &&
-    estimate.current &&
-    approval.current?.estimateId !== estimate.current.id
-  ) {
-    const asked = estimate.current;
-    // The form offers these moves itself, so they are not repeated as buttons.
-    shown = transitions.filter((t) => t.approvalDecision === null);
-    form = (
+  if (canAdd.inspection && !inspection.current) {
+    return { form: <InspectionForm target={target} />, moves: transitions };
+  }
+  if (canAdd.estimate && !estimate.current) {
+    return { form: <EstimateForm target={target} currency={business.currency} />, moves: transitions };
+  }
+  const asked = estimate.current;
+  if (canAdd.approval && asked && approval.current?.estimateId !== asked.id) {
+    const form = (
       <div className="flex flex-col gap-3">
         <div className="rounded-xl bg-muted p-3">
           <p className="text-sm text-muted-foreground">{STRINGS.records.estimate}</p>
@@ -58,77 +59,149 @@ export function stagePanel({ actor, resource, ticket, business, records, transit
         <ApprovalForm
           key={asked.id}
           target={target}
-          defaults={{
-            decidedByName: ticket.customerName ?? '',
-            decidedAt: toZonedInput(new Date(), business.timezone),
-          }}
-          next={{
-            estimateId: asked.id,
-            stageKey: ticket.stageKey,
-            version: ticket.version,
-            moves: transitions.filter((t) => !t.blockedBy.some((b) => b.code === 'on_hold')),
-          }}
+          defaults={{ decidedByName: ticket.customerName ?? '', decidedAt: now() }}
+          next={{ ...next, estimateId: asked.id }}
         />
       </div>
     );
+    return { form, moves: withoutResultMoves };
   }
+  if (canAdd.repair) {
+    const form = thisRound(repair) ? <AddRepair ticketId={ticket.id} /> : <RepairForm target={target} />;
+    return { form, moves: transitions };
+  }
+  if (canAdd.test && !thisRound(test)) {
+    return { form: <TestForm target={target} next={next} />, moves: withoutResultMoves };
+  }
+  if (canAdd.handover && !thisRound(handover)) {
+    const form = (
+      <div className="flex flex-col gap-3">
+        {ticket.resolution === 'returned_unrepaired' ? (
+          <p className="rounded-xl bg-warning-surface p-3 font-medium text-warning">
+            {STRINGS.records.returnUnrepaired}
+          </p>
+        ) : null}
+        <HandoverForm
+          target={target}
+          defaults={{ collectedByName: ticket.customerName ?? '', collectedAt: now() }}
+        />
+      </div>
+    );
+    return { form, moves: transitions };
+  }
+  return { form: null, moves: transitions };
+}
 
-  const view: RecordView[] = [];
+/** Everything written down so far, as the records panel shows it. */
+function recordViews({ business, records }: Input): RecordView[] {
+  const when = (date: Date) => formatDateTime(date, business.timezone);
+  const by = (row: { byName: string | null; createdAt: Date }) =>
+    [row.byName, when(row.createdAt)].filter(Boolean).join(' · ');
+  const { inspection, estimate, approval, repair, test, handover } = records;
+
+  const view = <R extends { id: string }>(
+    heading: string,
+    current: R,
+    previous: R[],
+    show: (row: R) => { title: string; text: string | null; meta: string },
+    edit: RecordView['edit'],
+  ): RecordView => {
+    const version = (row: R) => ({ id: row.id, ...show(row) });
+    return { heading, current: version(current), previous: previous.map(version), edit };
+  };
+
+  const views: RecordView[] = [];
   if (inspection.current) {
-    const version = (r: NonNullable<typeof inspection.current>) => ({
-      id: r.id,
-      title: r.findings,
-      text: null,
-      meta: meta(r),
-    });
-    view.push({
-      heading: STRINGS.records.inspection,
-      current: version(inspection.current),
-      previous: inspection.previous.map(version),
-      edit: may('inspection.record') ? { kind: 'inspection', findings: inspection.current.findings } : null,
-    });
+    const { findings } = inspection.current;
+    views.push(
+      view(
+        STRINGS.records.inspection,
+        inspection.current,
+        inspection.previous,
+        (r) => ({ title: r.findings, text: null, meta: by(r) }),
+        inspection.canChange ? { kind: 'inspection', findings } : null,
+      ),
+    );
   }
   if (estimate.current) {
-    const version = (r: NonNullable<typeof estimate.current>) => ({
-      id: r.id,
-      title: formatMoney(r.amountMinor, r.currency),
-      text: r.notes,
-      meta: meta(r),
-    });
     const { amountMinor, currency, notes } = estimate.current;
     const digits = minorDigits(currency);
-    view.push({
-      heading: STRINGS.records.estimate,
-      current: version(estimate.current),
-      previous: estimate.previous.map(version),
-      edit: may('estimate.create')
-        ? {
-            kind: 'estimate',
-            amount: (amountMinor / 10 ** digits).toFixed(digits),
-            currency,
-            notes: notes ?? '',
-          }
-        : null,
-    });
+    const amount = (amountMinor / 10 ** digits).toFixed(digits);
+    views.push(
+      view(
+        STRINGS.records.estimate,
+        estimate.current,
+        estimate.previous,
+        (r) => ({ title: formatMoney(r.amountMinor, r.currency), text: r.notes, meta: by(r) }),
+        estimate.canChange ? { kind: 'estimate', amount, currency, notes: notes ?? '' } : null,
+      ),
+    );
   }
   // A decision about an older price says nothing about the new one.
   if (approval.current && approval.current.estimateId === estimate.current?.id) {
-    const version = (r: NonNullable<typeof approval.current>) => ({
-      id: r.id,
-      title: STRINGS.records[r.decision],
-      text: r.decidedByName,
-      meta: [when(r.decidedAt), r.byName].filter(Boolean).join(' · '),
-    });
     const { decision, decidedByName, decidedAt } = approval.current;
-    view.push({
-      heading: STRINGS.records.approval,
-      current: version(approval.current),
-      previous: approval.previous.map(version),
-      edit: may('approval.record')
-        ? { kind: 'approval', decision, decidedByName, decidedAt: toZonedInput(decidedAt, business.timezone) }
-        : null,
-    });
+    const local = toZonedInput(decidedAt, business.timezone);
+    views.push(
+      view(
+        STRINGS.records.approval,
+        approval.current,
+        approval.previous,
+        (r) => ({
+          title: STRINGS.records[r.decision],
+          text: r.decidedByName,
+          meta: [when(r.decidedAt), r.byName].filter(Boolean).join(' · '),
+        }),
+        approval.canChange ? { kind: 'approval', decision, decidedByName, decidedAt: local } : null,
+      ),
+    );
   }
+  // Oldest first, so the work reads in the order it was done.
+  for (const entry of [...repair].reverse()) {
+    views.push(
+      view(
+        STRINGS.records.repair,
+        entry.current,
+        entry.previous,
+        (r) => ({ title: r.notes, text: null, meta: by(r) }),
+        entry.canChange ? { kind: 'repair', notes: entry.current.notes } : null,
+      ),
+    );
+  }
+  for (const entry of [...test].reverse()) {
+    const { outcome, notes } = entry.current;
+    views.push(
+      view(
+        STRINGS.records.test,
+        entry.current,
+        entry.previous,
+        (r) => ({ title: STRINGS.records[r.outcome], text: r.notes, meta: by(r) }),
+        entry.canChange ? { kind: 'test', outcome, notes: notes ?? '' } : null,
+      ),
+    );
+  }
+  for (const entry of [...handover].reverse()) {
+    views.push(
+      view(
+        STRINGS.records.handover,
+        entry.current,
+        entry.previous,
+        (r) => ({
+          title: r.collectedByName,
+          text: r.notes,
+          meta: [when(r.collectedAt), r.byName].filter(Boolean).join(' · '),
+        }),
+        null,
+      ),
+    );
+  }
+  return views;
+}
 
-  return { form, transitions: shown, history: { ticketId: ticket.id, records: view } };
+export function stagePanel(input: Input) {
+  const { form, moves } = stepForm(input);
+  return {
+    form,
+    transitions: moves,
+    history: { ticketId: input.ticket.id, records: recordViews(input) },
+  };
 }

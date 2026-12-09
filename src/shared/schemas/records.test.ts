@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { ApprovalSchema, EstimateSchema, InspectionSchema } from './records';
+import {
+  ApprovalSchema,
+  EstimateSchema,
+  HandoverSchema,
+  InspectionSchema,
+  RepairSchema,
+  TestSchema,
+} from './records';
 
 const ticketId = '7b3f8f0a-3a1e-4c39-9b6e-0f6f2b0c9d11';
 
@@ -32,6 +39,17 @@ describe('record schemas', () => {
     ).toBe(false);
     expect(
       ApprovalSchema.safeParse({ ...base, decidedByName: 'Sam', decidedAt: '2026-02-30T10:00' }).success,
+    ).toBe(false);
+  });
+});
+
+describe('repair, test and handover schemas', () => {
+  it('needs repair notes, a test outcome and a collector', () => {
+    expect(RepairSchema.safeParse({ ticketId, notes: ' ' }).success).toBe(false);
+    expect(TestSchema.safeParse({ ticketId }).success).toBe(false);
+    expect(TestSchema.safeParse({ ticketId, outcome: 'passed' }).success).toBe(true);
+    expect(
+      HandoverSchema.safeParse({ ticketId, collectedByName: '', collectedAt: '2026-03-05T10:00' }).success,
     ).toBe(false);
   });
 });

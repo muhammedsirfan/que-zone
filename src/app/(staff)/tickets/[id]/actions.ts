@@ -8,7 +8,10 @@ import {
   correctRecord,
   createEstimate,
   recordApproval,
+  recordHandover,
   recordInspection,
+  recordRepair,
+  recordTestResult,
   type RecordTable,
 } from '@/server/services/records';
 import { assignTechnician } from '@/server/services/tickets';
@@ -79,6 +82,21 @@ export async function estimateAction(input: { ticketId: string } & Record<string
 export async function approvalAction(input: { ticketId: string } & Record<string, unknown>) {
   const actor = await getActorContext();
   return onRecord(input.ticketId, () => recordApproval(actor, input));
+}
+
+export async function repairAction(input: { ticketId: string } & Record<string, unknown>) {
+  const actor = await getActorContext();
+  return onRecord(input.ticketId, () => recordRepair(actor, input));
+}
+
+export async function testAction(input: { ticketId: string } & Record<string, unknown>) {
+  const actor = await getActorContext();
+  return onRecord(input.ticketId, () => recordTestResult(actor, input));
+}
+
+export async function handoverAction(input: { ticketId: string } & Record<string, unknown>) {
+  const actor = await getActorContext();
+  return onRecord(input.ticketId, () => recordHandover(actor, input));
 }
 
 export async function correctRecordAction(input: {

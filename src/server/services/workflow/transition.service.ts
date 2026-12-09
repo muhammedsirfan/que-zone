@@ -32,8 +32,8 @@ export interface AvailableTransition {
   label: string;
   kind: 'forward' | 'back' | 'cancel' | 'reopen';
   requiresReason: boolean;
-  /** The customer decision this move needs, if any, so the decision form can offer matching moves. */
-  approvalDecision: 'approved' | 'rejected' | null;
+  /** The decision or test result this move needs, so those forms can offer the matching moves. */
+  needs: 'approved' | 'rejected' | 'passed' | 'failed' | null;
   enabled: boolean;
   blockedBy: GuardFailure[];
 }
@@ -43,9 +43,12 @@ type TransitionRow = typeof workflowTransitions.$inferSelect;
 const roleAllowed = (actor: ActorContext, transition: TransitionRow) =>
   transition.allowedRoleKeys.some((role) => actor.roleKeys.includes(role));
 
-function approvalNeeded(edge: TransitionRow) {
-  const guard = edge.guards.find((g) => g.key === 'approval_is');
-  return guard ? (GUARD_PARAMS.approval_is.safeParse(guard.params).data?.decision ?? null) : null;
+function resultNeeded(edge: TransitionRow): AvailableTransition['needs'] {
+  for (const { key, params } of edge.guards) {
+    if (key === 'approval_is') return GUARD_PARAMS.approval_is.safeParse(params).data?.decision ?? null;
+    if (key === 'latest_test_is') return GUARD_PARAMS.latest_test_is.safeParse(params).data?.outcome ?? null;
+  }
+  return null;
 }
 
 type ErrorKey = keyof typeof STRINGS.errors;
@@ -224,7 +227,7 @@ export async function getAvailableTransitions(
         label: edge.label,
         kind: edge.kind,
         requiresReason: edge.requiresReason,
-        approvalDecision: approvalNeeded(edge),
+        needs: resultNeeded(edge),
         enabled: blockedBy.length === 0,
         blockedBy,
       });

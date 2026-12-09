@@ -1,5 +1,14 @@
-import { and, desc, eq, isNull } from 'drizzle-orm';
-import { approvals, estimates, inspections, memberships, tickets } from '@/server/db/schema';
+import { and, desc, eq, isNull, sql } from 'drizzle-orm';
+import {
+  approvals,
+  estimates,
+  handovers,
+  inspections,
+  memberships,
+  repairEntries,
+  testResults,
+  tickets,
+} from '@/server/db/schema';
 import { currentTx, withActor, type Tx } from '@/server/db/with-actor';
 import { isUniqueViolation } from '@/server/lib/db-errors';
 import { ConflictError, NotFoundError, WorkflowError } from '@/server/lib/errors';
@@ -8,11 +17,12 @@ import * as events from '@/server/services/events';
 import {
   assertCan,
   assertCanOnTicket,
+  can,
   type ActorContext,
   type PermissionKey,
 } from '@/server/services/permissions';
 import { getBusiness } from '@/server/services/tenancy';
-import { transition } from '@/server/services/workflow';
+import { completeTicket, getCurrentStep, transition } from '@/server/services/workflow';
 import { fromZonedInput } from '@/shared/domain/dates';
 import { toMinor } from '@/shared/domain/money';
 import {
@@ -20,43 +30,73 @@ import {
   ApprovalSchema,
   EstimateFields,
   EstimateSchema,
+  HandoverFields,
+  HandoverSchema,
   InspectionFields,
   InspectionSchema,
+  RepairFields,
+  RepairSchema,
+  TestFields,
+  TestSchema,
 } from '@/shared/schemas/records';
 import { STRINGS } from '@/shared/strings/en';
 
-const TABLES = { inspections, estimates, approvals } as const;
-export type RecordTable = keyof typeof TABLES;
+/**
+ * Each record type, who may write it and at which steps (PLAN §10.1, Q36). `perVisit` types are separate
+ * records for each time the ticket is at the step; the others are one record that later rows replace.
+ */
+const KINDS = {
+  inspections: { source: inspections, permission: 'inspection.record', stages: ['inspection'] },
+  // A price can still change while the customer is being asked (PLAN Q9).
+  estimates: { source: estimates, permission: 'estimate.create', stages: ['estimate', 'approval'] },
+  approvals: { source: approvals, permission: 'approval.record', stages: ['approval'] },
+  repair_entries: {
+    source: repairEntries,
+    permission: 'repair.record',
+    stages: ['repair'],
+    perVisit: true,
+  },
+  test_results: { source: testResults, permission: 'test.record', stages: ['testing'], perVisit: true },
+  handovers: { source: handovers, permission: 'handover.record', stages: ['handover'], perVisit: true },
+} as const;
+export type RecordTable = keyof typeof KINDS;
 
-const PERMISSION: Record<RecordTable, PermissionKey> = {
-  inspections: 'inspection.record',
-  estimates: 'estimate.create',
-  approvals: 'approval.record',
+type Kind = {
+  source: typeof inspections;
+  permission: PermissionKey;
+  stages: readonly string[];
+  perVisit?: boolean;
 };
+// The tables share the columns used generically; their own columns are typed where they are read.
+const kindOf = (table: RecordTable) => KINDS[table] as unknown as Kind;
 
+const wrongStep = () => new WorkflowError('QZ_WRONG_STEP', undefined, STRINGS.errors.QZ_WRONG_STEP);
 const outdatedEstimate = () => new ConflictError('QZ_ESTIMATE_OUTDATED', STRINGS.errors.QZ_ESTIMATE_OUTDATED);
 const superseded = () => new ConflictError('QZ_RECORD_SUPERSEDED', STRINGS.errors.QZ_RECORD_SUPERSEDED);
 
 /**
  * Locks the ticket for the rest of the transaction, so records and stage moves on one ticket happen one at
- * a time. Closed tickets accept no records (PLAN Q36).
+ * a time. A record is written only on an open ticket that is at the record's step.
  */
-async function lockOpenTicket(tx: Tx, actor: ActorContext, ticketId: string, permission: PermissionKey) {
+async function lockForRecord(tx: Tx, actor: ActorContext, ticketId: string, table: RecordTable) {
   const [ticket] = await tx
     .select()
     .from(tickets)
     .where(and(eq(tickets.id, ticketId), eq(tickets.businessId, actor.businessId), isNull(tickets.deletedAt)))
     .for('update');
   if (!ticket) throw new NotFoundError();
+  const { permission, stages } = kindOf(table);
   assertCan(actor, permission, { type: 'ticket', assignedTechnicianId: ticket.assignedTechnicianId });
   if (ticket.closedAt)
     throw new WorkflowError('QZ_TICKET_CLOSED', undefined, STRINGS.errors.QZ_TICKET_CLOSED);
-  return ticket;
+  const step = await getCurrentStep(actor, ticketId);
+  if (!stages.includes(step.stageKey)) throw wrongStep();
+  return { ticket, step };
 }
 
-/** All rows of one record type on a ticket, newest first. The current one is the newest not superseded. */
+/** All rows of one record type on a ticket, newest first. */
 async function rowsOf<T extends RecordTable>(tx: Tx, actor: ActorContext, table: T, ticketId: string) {
-  const source = TABLES[table] as typeof inspections;
+  const { source } = kindOf(table);
   const rows = await tx
     .select({ row: source, byName: memberships.displayName })
     .from(source)
@@ -67,15 +107,34 @@ async function rowsOf<T extends RecordTable>(tx: Tx, actor: ActorContext, table:
     .where(and(eq(source.businessId, actor.businessId), eq(source.ticketId, ticketId)))
     .orderBy(desc(source.createdAt));
   return rows.map(({ row, byName }) => ({
-    ...(row as unknown as (typeof TABLES)[T]['$inferSelect']),
+    ...(row as unknown as (typeof KINDS)[T]['source']['$inferSelect']),
     byName,
   }));
 }
 
-function split<R extends { id: string; supersedesId: string | null }>(rows: R[]) {
+type Row = { id: string; supersedesId: string | null; createdAt: Date };
+
+/** One record type: the current row is the newest that no other row supersedes (PLAN §5.3). */
+function split<R extends Row>(rows: R[]) {
   const replaced = new Set(rows.map((r) => r.supersedesId));
   const current = rows.find((r) => !replaced.has(r.id)) ?? null;
   return { current, previous: rows.filter((r) => r !== current) };
+}
+
+/** Separate records, newest first, each with the versions it replaced. */
+function chains<R extends Row>(rows: R[]) {
+  const byId = new Map(rows.map((r) => [r.id, r]));
+  const replaced = new Set(rows.map((r) => r.supersedesId));
+  return rows
+    .filter((r) => !replaced.has(r.id))
+    .map((current) => {
+      const previous: R[] = [];
+      for (let id = current.supersedesId; id; id = byId.get(id)?.supersedesId ?? null) {
+        const older = byId.get(id);
+        if (older) previous.push(older);
+      }
+      return { current, previous };
+    });
 }
 
 /** Writes the audit row and the event that go with every new record. Payloads carry ids only. */
@@ -172,10 +231,44 @@ async function insertApproval(
   return row;
 }
 
+async function insertRepair(tx: Tx, actor: ActorContext, at: Base, input: { notes: string }) {
+  const row = onlyRow(
+    await tx
+      .insert(repairEntries)
+      .values({ ...at, notes: input.notes })
+      .returning({ id: repairEntries.id }),
+  );
+  await announce(tx, actor, 'repair.recorded', at.ticketId, row.id, at.supersedesId);
+  return row;
+}
+
+async function insertTest(
+  tx: Tx,
+  actor: ActorContext,
+  at: Base,
+  input: { outcome: 'passed' | 'failed'; notes?: string },
+) {
+  const row = onlyRow(
+    await tx
+      .insert(testResults)
+      .values({ ...at, ...input })
+      .returning({ id: testResults.id }),
+  );
+  await announce(tx, actor, 'test.recorded', at.ticketId, row.id, at.supersedesId);
+  return row;
+}
+
+/** A form that moves the ticket is refused if the ticket changed since it was shown. */
+function assertNotStale(ticket: { version: number }, then?: { expectedVersion?: number }) {
+  if (then?.expectedVersion !== undefined && then.expectedVersion !== ticket.version) {
+    throw new ConflictError('QZ_STALE', STRINGS.errors.QZ_STALE);
+  }
+}
+
 export async function recordInspection(actor: ActorContext, raw: unknown): Promise<{ id: string }> {
   const input = InspectionSchema.parse(raw);
   return write(actor, async (tx) => {
-    await lockOpenTicket(tx, actor, input.ticketId, 'inspection.record');
+    await lockForRecord(tx, actor, input.ticketId, 'inspections');
     return insertInspection(tx, actor, base(actor, input.ticketId), input);
   });
 }
@@ -183,7 +276,7 @@ export async function recordInspection(actor: ActorContext, raw: unknown): Promi
 export async function createEstimate(actor: ActorContext, raw: unknown): Promise<{ id: string }> {
   const input = EstimateSchema.parse(raw);
   return write(actor, async (tx) => {
-    await lockOpenTicket(tx, actor, input.ticketId, 'estimate.create');
+    await lockForRecord(tx, actor, input.ticketId, 'estimates');
     return insertEstimate(tx, actor, base(actor, input.ticketId), input);
   });
 }
@@ -196,13 +289,11 @@ export async function recordApproval(actor: ActorContext, raw: unknown): Promise
   const { then, ...input } = ApprovalSchema.parse(raw);
   const { timezone } = await getBusiness(actor);
   return write(actor, async (tx) => {
-    const ticket = await lockOpenTicket(tx, actor, input.ticketId, 'approval.record');
+    const { ticket } = await lockForRecord(tx, actor, input.ticketId, 'approvals');
     const latest = split(await rowsOf(tx, actor, 'estimates', input.ticketId)).current;
     if (latest?.id !== input.estimateId) throw outdatedEstimate();
     // Checked before the insert, so a form sent twice cannot save the decision twice.
-    if (then?.expectedVersion !== undefined && then.expectedVersion !== ticket.version) {
-      throw new ConflictError('QZ_STALE', STRINGS.errors.QZ_STALE);
-    }
+    assertNotStale(ticket, then);
     const row = await insertApproval(tx, actor, base(actor, input.ticketId), {
       estimateId: input.estimateId,
       decision: input.decision,
@@ -214,6 +305,49 @@ export async function recordApproval(actor: ActorContext, raw: unknown): Promise
   });
 }
 
+export async function recordRepair(actor: ActorContext, raw: unknown): Promise<{ id: string }> {
+  const input = RepairSchema.parse(raw);
+  return write(actor, async (tx) => {
+    await lockForRecord(tx, actor, input.ticketId, 'repair_entries');
+    return insertRepair(tx, actor, base(actor, input.ticketId), input);
+  });
+}
+
+/** Like recordApproval: with `then`, the result and the stage move are saved together or not at all. */
+export async function recordTestResult(actor: ActorContext, raw: unknown): Promise<{ id: string }> {
+  const { then, ticketId, ...input } = TestSchema.parse(raw);
+  return write(actor, async (tx) => {
+    const { ticket } = await lockForRecord(tx, actor, ticketId, 'test_results');
+    assertNotStale(ticket, then);
+    const row = await insertTest(tx, actor, base(actor, ticketId), input);
+    if (then) await transition(actor, { ...then, ticketId });
+    return row;
+  });
+}
+
+/** The item has left: records who took it and closes the ticket in the same transaction. */
+export async function recordHandover(actor: ActorContext, raw: unknown): Promise<{ id: string }> {
+  const input = HandoverSchema.parse(raw);
+  const { timezone } = await getBusiness(actor);
+  return write(actor, async (tx) => {
+    await lockForRecord(tx, actor, input.ticketId, 'handovers');
+    const row = onlyRow(
+      await tx
+        .insert(handovers)
+        .values({
+          ...base(actor, input.ticketId),
+          collectedByName: input.collectedByName,
+          collectedAt: fromZonedInput(input.collectedAt, timezone),
+          notes: input.notes,
+        })
+        .returning({ id: handovers.id }),
+    );
+    await announce(tx, actor, 'ticket.handed_over', input.ticketId, row.id);
+    await completeTicket(actor, { ticketId: input.ticketId });
+    return row;
+  });
+}
+
 /** A correction is a new row that supersedes the current one. The original is kept. */
 export async function correctRecord(
   actor: ActorContext,
@@ -221,30 +355,52 @@ export async function correctRecord(
   recordId: string,
   raw: unknown,
 ): Promise<{ id: string }> {
-  const source = TABLES[table] as typeof inspections;
+  // The table name comes from the caller; anything unknown does not exist.
+  if (!Object.hasOwn(KINDS, table)) throw new NotFoundError();
+  const { source, perVisit } = kindOf(table);
   const { timezone } = await getBusiness(actor);
   return write(actor, async (tx) => {
     const [original] = await tx
-      .select({ ticketId: source.ticketId })
+      .select({ ticketId: source.ticketId, createdAt: source.createdAt })
       .from(source)
       .where(and(eq(source.id, recordId), eq(source.businessId, actor.businessId)));
     if (!original) throw new NotFoundError();
     const { ticketId } = original;
-    await lockOpenTicket(tx, actor, ticketId, PERMISSION[table]);
-    const current = split(await rowsOf(tx, actor, table, ticketId)).current;
-    if (current?.id !== recordId) throw superseded();
+    const { step } = await lockForRecord(tx, actor, ticketId, table);
+    // Work from an earlier visit to this step is history and stays as it was.
+    if (perVisit && original.createdAt <= step.enteredAt) throw wrongStep();
+    const rows = await rowsOf(tx, actor, table, ticketId);
+    const isCurrent = perVisit
+      ? chains(rows).some((c) => c.current.id === recordId)
+      : split(rows).current?.id === recordId;
+    if (!isCurrent) throw superseded();
     const at = base(actor, ticketId, recordId);
 
     const insert = () => {
-      if (table === 'inspections') return insertInspection(tx, actor, at, InspectionFields.parse(raw));
-      if (table === 'estimates') return insertEstimate(tx, actor, at, EstimateFields.parse(raw));
-      const fields = ApprovalFields.parse(raw);
-      return insertApproval(tx, actor, at, {
-        ...fields,
-        // The corrected decision stays on the estimate it was about.
-        estimateId: (current as unknown as typeof approvals.$inferSelect).estimateId,
-        decidedAt: fromZonedInput(fields.decidedAt, timezone),
-      });
+      switch (table) {
+        case 'inspections':
+          return insertInspection(tx, actor, at, InspectionFields.parse(raw));
+        case 'estimates':
+          return insertEstimate(tx, actor, at, EstimateFields.parse(raw));
+        case 'repair_entries':
+          return insertRepair(tx, actor, at, RepairFields.parse(raw));
+        case 'test_results':
+          return insertTest(tx, actor, at, TestFields.parse(raw));
+        case 'approvals': {
+          const fields = ApprovalFields.parse(raw);
+          const replaced = rows.find((r) => r.id === recordId) as unknown as typeof approvals.$inferSelect;
+          return insertApproval(tx, actor, at, {
+            ...fields,
+            // The corrected decision stays on the estimate it was about.
+            estimateId: replaced.estimateId,
+            decidedAt: fromZonedInput(fields.decidedAt, timezone),
+          });
+        }
+        // A handover closes the ticket, so it is never reached while a change is possible.
+        default:
+          HandoverFields.parse(raw);
+          throw wrongStep();
+      }
     };
     return insert().catch((error: unknown) => {
       if (isUniqueViolation(error, `${table}_one_correction`)) throw superseded();
@@ -253,13 +409,48 @@ export async function correctRecord(
   });
 }
 
+/** Everything recorded on a ticket, and what this person may add or change right now. */
 export async function listRecords(actor: ActorContext, ticketId: string) {
-  await assertCanOnTicket(actor, 'ticket.read', ticketId);
-  return withActor(actor, async (tx) => ({
-    inspection: split(await rowsOf(tx, actor, 'inspections', ticketId)),
-    estimate: split(await rowsOf(tx, actor, 'estimates', ticketId)),
-    approval: split(await rowsOf(tx, actor, 'approvals', ticketId)),
-  }));
+  const resource = await assertCanOnTicket(actor, 'ticket.read', ticketId);
+  return withActor(actor, async (tx) => {
+    const [ticket] = await tx
+      .select({ closed: sql<boolean>`${tickets.closedAt} is not null` })
+      .from(tickets)
+      .where(and(eq(tickets.id, ticketId), eq(tickets.businessId, actor.businessId)));
+    const step = await getCurrentStep(actor, ticketId);
+    const may = (table: RecordTable) => {
+      const { permission, stages } = kindOf(table);
+      return !ticket?.closed && stages.includes(step.stageKey) && can(actor, permission, resource);
+    };
+    const one = async <T extends RecordTable>(table: T) => ({
+      ...split(await rowsOf(tx, actor, table, ticketId)),
+      canChange: may(table),
+    });
+    const many = async <T extends RecordTable>(table: T) => {
+      const allowed = may(table);
+      return chains(await rowsOf(tx, actor, table, ticketId)).map((chain) => {
+        const thisRound =
+          kindOf(table).stages.includes(step.stageKey) && chain.current.createdAt > step.enteredAt;
+        return { ...chain, thisRound, canChange: allowed && thisRound };
+      });
+    };
+    return {
+      canAdd: {
+        inspection: may('inspections'),
+        estimate: may('estimates'),
+        approval: may('approvals'),
+        repair: may('repair_entries'),
+        test: may('test_results'),
+        handover: may('handovers'),
+      },
+      inspection: await one('inspections'),
+      estimate: await one('estimates'),
+      approval: await one('approvals'),
+      repair: await many('repair_entries'),
+      test: await many('test_results'),
+      handover: await many('handovers'),
+    };
+  });
 }
 
 export type TicketRecords = Awaited<ReturnType<typeof listRecords>>;

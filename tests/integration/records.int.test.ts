@@ -4,7 +4,10 @@ import {
   createEstimate,
   listRecords,
   recordApproval,
+  recordHandover,
   recordInspection,
+  recordRepair,
+  recordTestResult,
 } from '@/server/services/records';
 import { getTimeline } from '@/server/services/tickets';
 import { getAvailableTransitions } from '@/server/services/workflow';
@@ -28,6 +31,19 @@ beforeAll(async () => {
 
 const decidedAt = '2026-03-05T10:00';
 const newTicket = () => makeTicket(businessId, { technicianId: technician.userId });
+
+/** A ticket moved to the inspection step. */
+async function atInspection() {
+  const { id } = await newTicket();
+  await move(admin.actor, id, 'intake', 'inspection');
+  return id;
+}
+async function atEstimate() {
+  const id = await atInspection();
+  await recordInspection(technician.actor, { ticketId: id, findings: 'Board fault' });
+  await move(technician.actor, id, 'inspection', 'estimate');
+  return id;
+}
 const approve = (ticketId: string, estimateId: string, extra: Record<string, unknown> = {}) => ({
   ticketId,
   estimateId,
@@ -39,13 +55,24 @@ const approve = (ticketId: string, estimateId: string, extra: Record<string, unk
 
 /** A ticket waiting at the approval step with one estimate. */
 async function atApproval() {
-  const { id } = await newTicket();
-  await move(admin.actor, id, 'intake', 'inspection');
-  await recordInspection(technician.actor, { ticketId: id, findings: 'Board fault' });
-  await move(technician.actor, id, 'inspection', 'estimate');
+  const id = await atEstimate();
   const estimate = await createEstimate(technician.actor, { ticketId: id, amount: '250', currency: 'AED' });
   await move(technician.actor, id, 'estimate', 'approval');
   return { ticketId: id, estimateId: estimate.id };
+}
+async function atRepair() {
+  const { ticketId, estimateId } = await atApproval();
+  await recordApproval(
+    reception.actor,
+    approve(ticketId, estimateId, { then: { toStageKey: 'repair', expectedFromStageKey: 'approval' } }),
+  );
+  return ticketId;
+}
+async function atTesting() {
+  const ticketId = await atRepair();
+  await recordRepair(technician.actor, { ticketId, notes: 'Replaced the port' });
+  await move(technician.actor, ticketId, 'repair', 'testing');
+  return ticketId;
 }
 
 const count = async (table: 'approvals' | 'estimates', ticketId: string) => {
@@ -63,9 +90,9 @@ const stageOf = async (ticketId: string) => {
 
 describe('inspection and estimate', () => {
   it('stores who recorded what, in minor units, and unblocks the next step', async () => {
-    const { id } = await newTicket();
-    await move(admin.actor, id, 'intake', 'inspection');
+    const id = await atInspection();
     await recordInspection(technician.actor, { ticketId: id, findings: 'Cracked hinge' });
+    await move(technician.actor, id, 'inspection', 'estimate');
     await createEstimate(technician.actor, {
       ticketId: id,
       amount: '199.50',
@@ -80,11 +107,11 @@ describe('inspection and estimate', () => {
     });
     expect(records.estimate.current).toMatchObject({ amountMinor: 19950, currency: 'AED', notes: 'Part' });
     const next = await getAvailableTransitions(technician.actor, id);
-    expect(next.find((t) => t.toStageKey === 'estimate')?.enabled).toBe(true);
+    expect(next.find((t) => t.toStageKey === 'approval')?.enabled).toBe(true);
   });
 
   it('keeps the original when corrected, and only the current one can be corrected', async () => {
-    const { id } = await newTicket();
+    const id = await atEstimate();
     const first = await createEstimate(technician.actor, { ticketId: id, amount: '100', currency: 'AED' });
     await correctRecord(manager.actor, 'estimates', first.id, { amount: '120', currency: 'AED' });
 
@@ -98,18 +125,17 @@ describe('inspection and estimate', () => {
   });
 
   it('appears in the ticket history', async () => {
-    const { id } = await newTicket();
+    const id = await atInspection();
     const first = await recordInspection(technician.actor, { ticketId: id, findings: 'A' });
     await correctRecord(technician.actor, 'inspections', first.id, { findings: 'B' });
-    await createEstimate(technician.actor, { ticketId: id, amount: '5', currency: 'AED' });
     const types = (await getTimeline(admin.actor, id)).map((e) => e.type);
-    expect(types).toEqual(['created', 'inspectionRecorded', 'inspectionCorrected', 'estimateRecorded']);
+    expect(types).toEqual(['created', 'stage_changed', 'inspectionRecorded', 'inspectionCorrected']);
   });
 
   it('refuses records and corrections on a closed ticket', async () => {
-    const { id } = await newTicket();
+    const id = await atInspection();
     const first = await recordInspection(technician.actor, { ticketId: id, findings: 'A' });
-    await move(admin.actor, id, 'intake', 'cancelled', { reason: 'No longer wanted' });
+    await move(admin.actor, id, 'inspection', 'cancelled', { reason: 'No longer wanted' });
     await expect(recordInspection(admin.actor, { ticketId: id, findings: 'B' })).rejects.toMatchObject({
       code: 'QZ_TICKET_CLOSED',
     });
@@ -178,8 +204,17 @@ describe('approval', () => {
       then: { toStageKey: 'repair', expectedFromStageKey: 'approval' },
     });
     await recordApproval(reception.actor, input);
-    await expect(recordApproval(reception.actor, input)).rejects.toMatchObject({ code: 'QZ_STALE' });
+    await expect(recordApproval(reception.actor, input)).rejects.toMatchObject({ code: 'QZ_WRONG_STEP' });
     expect(await count('approvals', ticketId)).toBe(1);
+  });
+
+  it('refuses a screen that is out of date', async () => {
+    const { ticketId, estimateId } = await atApproval();
+    const stale = approve(ticketId, estimateId, {
+      then: { toStageKey: 'repair', expectedFromStageKey: 'approval', expectedVersion: 1 },
+    });
+    await expect(recordApproval(reception.actor, stale)).rejects.toMatchObject({ code: 'QZ_STALE' });
+    expect(await count('approvals', ticketId)).toBe(0);
   });
 
   it('cancels with a reason after a rejection', async () => {
@@ -197,10 +232,139 @@ describe('approval', () => {
   it('says which decision a move needs', async () => {
     const { ticketId } = await atApproval();
     const moves = await getAvailableTransitions(reception.actor, ticketId);
-    expect(moves.map((t) => [t.toStageKey, t.approvalDecision])).toEqual([
+    expect(moves.map((t) => [t.toStageKey, t.needs])).toEqual([
       ['repair', 'approved'],
       ['handover', 'rejected'],
       ['cancelled', null],
     ]);
+  });
+});
+
+const toHandover = { toStageKey: 'handover', expectedFromStageKey: 'testing' };
+const collected = { collectedByName: 'Sam Customer', collectedAt: '2026-03-06T17:00' };
+
+describe('a record belongs to its step', () => {
+  it('is neither added nor changed at another step', async () => {
+    const { ticketId, estimateId } = await atApproval();
+    await recordApproval(
+      reception.actor,
+      approve(ticketId, estimateId, { then: { toStageKey: 'repair', expectedFromStageKey: 'approval' } }),
+    );
+    const wrongStep = { code: 'QZ_WRONG_STEP' };
+    await expect(
+      createEstimate(manager.actor, { ticketId, amount: '900', currency: 'AED' }),
+    ).rejects.toMatchObject(wrongStep);
+    await expect(
+      correctRecord(manager.actor, 'estimates', estimateId, { amount: '900', currency: 'AED' }),
+    ).rejects.toMatchObject(wrongStep);
+    await expect(recordTestResult(technician.actor, { ticketId, outcome: 'passed' })).rejects.toMatchObject(
+      wrongStep,
+    );
+    await expect(recordHandover(reception.actor, { ticketId, ...collected })).rejects.toMatchObject(
+      wrongStep,
+    );
+    const records = await listRecords(manager.actor, ticketId);
+    expect(records.estimate.canChange).toBe(false);
+    expect(records.canAdd).toMatchObject({ estimate: false, repair: true, test: false });
+  });
+});
+
+describe('repair, testing and handover', () => {
+  it('starts a new round after a failed test and keeps the earlier one unchanged', async () => {
+    const ticketId = await atTesting();
+    const failed = await recordTestResult(technician.actor, {
+      ticketId,
+      outcome: 'failed',
+      notes: 'Still no charge',
+      then: { toStageKey: 'repair', expectedFromStageKey: 'testing' },
+    });
+
+    let records = await listRecords(technician.actor, ticketId);
+    expect(records.repair.map((r) => r.thisRound)).toEqual([false]);
+    await expect(
+      correctRecord(technician.actor, 'repair_entries', records.repair[0]!.current.id, { notes: 'x' }),
+    ).rejects.toMatchObject({ code: 'QZ_WRONG_STEP' });
+
+    await recordRepair(technician.actor, { ticketId, notes: 'Resoldered' });
+    await move(technician.actor, ticketId, 'repair', 'testing');
+    await expect(
+      correctRecord(technician.actor, 'test_results', failed.id, { outcome: 'passed' }),
+    ).rejects.toMatchObject({ code: 'QZ_WRONG_STEP' });
+    await recordTestResult(technician.actor, { ticketId, outcome: 'passed', then: toHandover });
+
+    records = await listRecords(technician.actor, ticketId);
+    // Newest first. Two separate tests, not one test with an earlier version.
+    expect(records.test.map((r) => [r.current.outcome, r.previous.length])).toEqual([
+      ['passed', 0],
+      ['failed', 0],
+    ]);
+    expect(records.repair.map((r) => r.current.notes)).toEqual(['Resoldered', 'Replaced the port']);
+    expect(await stageOf(ticketId)).toBe('handover');
+  });
+
+  it('can change a repair entry or test result of the current round', async () => {
+    const ticketId = await atRepair();
+    const entry = await recordRepair(technician.actor, { ticketId, notes: 'Replced the port' });
+    await correctRecord(technician.actor, 'repair_entries', entry.id, { notes: 'Replaced the port' });
+    const second = await recordRepair(technician.actor, { ticketId, notes: 'Cleaned the fan' });
+    const { repair } = await listRecords(technician.actor, ticketId);
+    expect(repair.map((r) => [r.current.notes, r.previous.length, r.canChange])).toEqual([
+      ['Cleaned the fan', 0, true],
+      ['Replaced the port', 1, true],
+    ]);
+    await expect(
+      correctRecord(technician.actor, 'repair_entries', entry.id, { notes: 'y' }),
+    ).rejects.toMatchObject({ code: 'QZ_RECORD_SUPERSEDED' });
+    expect(second.id).toBeTruthy();
+  });
+
+  it('saves no test result when the move is refused', async () => {
+    const ticketId = await atTesting();
+    await expect(
+      recordTestResult(technician.actor, { ticketId, outcome: 'failed', then: toHandover }),
+    ).rejects.toMatchObject({ code: 'QZ_GUARD_FAILED' });
+    expect((await listRecords(technician.actor, ticketId)).test).toEqual([]);
+  });
+
+  it('closes the ticket at handover and delivers the events', async () => {
+    const ticketId = await atTesting();
+    await recordTestResult(technician.actor, { ticketId, outcome: 'passed', then: toHandover });
+    await recordHandover(reception.actor, { ticketId, ...collected, notes: 'Charger returned' });
+
+    const [row] = await rawSql<{ closed: boolean; resolution: string }>(
+      sql`select closed_at is not null as closed, resolution from tickets where id = ${ticketId}`,
+    );
+    expect(row).toEqual({ closed: true, resolution: 'repaired' });
+    const events = await rawSql<{ type: string; dispatched: boolean }>(
+      sql`select type, dispatched_at is not null as dispatched from events
+          where aggregate_id = ${ticketId} and type in ('ticket.handed_over', 'ticket.closed')`,
+    );
+    expect(events.map((e) => e.type).sort()).toEqual(['ticket.closed', 'ticket.handed_over']);
+    expect(events.every((e) => e.dispatched)).toBe(true);
+    const { handover } = await listRecords(admin.actor, ticketId);
+    expect(handover[0]?.current.collectedAt.toISOString()).toBe('2026-03-06T13:00:00.000Z');
+    expect((await getTimeline(admin.actor, ticketId)).slice(-2).map((e) => e.type)).toEqual([
+      'handedOver',
+      'closed',
+    ]);
+    await expect(recordHandover(reception.actor, { ticketId, ...collected })).rejects.toMatchObject({
+      code: 'QZ_TICKET_CLOSED',
+    });
+  });
+
+  it('returns a rejected item without repair', async () => {
+    const { ticketId, estimateId } = await atApproval();
+    await recordApproval(
+      reception.actor,
+      approve(ticketId, estimateId, {
+        decision: 'rejected',
+        then: { toStageKey: 'handover', expectedFromStageKey: 'approval' },
+      }),
+    );
+    await recordHandover(reception.actor, { ticketId, ...collected });
+    const [row] = await rawSql<{ resolution: string }>(
+      sql`select resolution from tickets where id = ${ticketId} and closed_at is not null`,
+    );
+    expect(row?.resolution).toBe('returned_unrepaired');
   });
 });

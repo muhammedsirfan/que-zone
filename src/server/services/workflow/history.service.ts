@@ -1,5 +1,5 @@
-import { and, asc, eq } from 'drizzle-orm';
-import { ticketHistory, workflowStages } from '@/server/db/schema';
+import { and, asc, desc, eq, inArray } from 'drizzle-orm';
+import { ticketHistory, tickets, workflowStages } from '@/server/db/schema';
 import { withActor, type Tx } from '@/server/db/with-actor';
 import { NotFoundError } from '@/server/lib/errors';
 import { actorTypeOf, type ActorContext } from '@/server/services/permissions';
@@ -109,4 +109,33 @@ export async function listHistory(actor: ActorContext, ticketId: string): Promis
       .where(and(eq(ticketHistory.businessId, actor.businessId), eq(ticketHistory.ticketId, ticketId)))
       .orderBy(asc(ticketHistory.occurredAt)),
   );
+}
+
+/**
+ * The ticket's stage and when it last entered it. Work recorded before that moment belongs to an earlier
+ * round (PLAN §7.3).
+ */
+export async function getCurrentStep(
+  actor: ActorContext,
+  ticketId: string,
+): Promise<{ stageKey: string; enteredAt: Date }> {
+  return withActor(actor, async (tx) => {
+    const [row] = await tx
+      .select({ stageKey: workflowStages.key, enteredAt: ticketHistory.occurredAt })
+      .from(tickets)
+      .innerJoin(workflowStages, eq(workflowStages.id, tickets.stageId))
+      .innerJoin(
+        ticketHistory,
+        and(
+          eq(ticketHistory.ticketId, tickets.id),
+          eq(ticketHistory.toStageId, tickets.stageId),
+          inArray(ticketHistory.event, ['created', 'stage_changed']),
+        ),
+      )
+      .where(and(eq(tickets.id, ticketId), eq(tickets.businessId, actor.businessId)))
+      .orderBy(desc(ticketHistory.occurredAt))
+      .limit(1);
+    if (!row) throw new NotFoundError();
+    return row;
+  });
 }

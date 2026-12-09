@@ -36,7 +36,21 @@ export const ApprovalFields = z.object({
   decidedAt: localDateTime,
 });
 
-/** The stage move to make together with a decision. */
+export const RepairFields = z.object({ notes: requiredText(5000) });
+
+export const TestFields = z.object({
+  outcome: z.enum(['passed', 'failed'], { error: STRINGS.validation.required }),
+  notes: optionalText(2000),
+});
+
+export const HandoverFields = z.object({
+  collectedByName: requiredText(200),
+  /** Wall-clock time in the business time zone. */
+  collectedAt: localDateTime,
+  notes: optionalText(2000),
+});
+
+/** The stage move to make together with a decision or a test result. */
 const Then = z.object({
   toStageKey: z.string().min(1).max(60),
   expectedFromStageKey: z.string().min(1).max(60),
@@ -51,3 +65,6 @@ export const ApprovalSchema = ApprovalFields.extend({
   estimateId: z.uuid(),
   then: Then.optional(),
 });
+export const RepairSchema = RepairFields.extend({ ticketId });
+export const TestSchema = TestFields.extend({ ticketId, then: Then.optional() });
+export const HandoverSchema = HandoverFields.extend({ ticketId });

@@ -22,7 +22,12 @@ export interface TimelineEntry {
     | 'estimateRecorded'
     | 'estimateCorrected'
     | 'approved'
-    | 'rejected';
+    | 'rejected'
+    | 'repairRecorded'
+    | 'repairCorrected'
+    | 'testPassed'
+    | 'testFailed'
+    | 'handedOver';
   at: Date;
   actorName: string | null;
   /** Stage, technician or hold reason named by the entry. */
@@ -33,7 +38,10 @@ export interface TimelineEntry {
 const all = <R>({ current, previous }: { current: R | null; previous: R[] }) =>
   current ? [current, ...previous] : previous;
 
-function fromRecords({ inspection, estimate, approval }: TicketRecords): TimelineEntry[] {
+const versions = <R>(chains: { current: R; previous: R[] }[]) => chains.flatMap(all);
+
+function fromRecords(records: TicketRecords): TimelineEntry[] {
+  const { inspection, estimate, approval, repair, test, handover } = records;
   const of = (row: { id: string; createdAt: Date; byName: string | null }) => ({
     id: row.id,
     at: row.createdAt,
@@ -54,6 +62,24 @@ function fromRecords({ inspection, estimate, approval }: TicketRecords): Timelin
     })),
     // A corrected decision reads the same way: the latest line says what the customer decided.
     ...all(approval).map((r) => ({ ...of(r), type: r.decision, detail: r.decidedByName, reason: null })),
+    ...versions(repair).map((r) => ({
+      ...of(r),
+      type: r.supersedesId ? ('repairCorrected' as const) : ('repairRecorded' as const),
+      detail: null,
+      reason: r.notes,
+    })),
+    ...versions(test).map((r) => ({
+      ...of(r),
+      type: r.outcome === 'passed' ? ('testPassed' as const) : ('testFailed' as const),
+      detail: null,
+      reason: r.notes,
+    })),
+    ...versions(handover).map((r) => ({
+      ...of(r),
+      type: 'handedOver' as const,
+      detail: r.collectedByName,
+      reason: r.notes,
+    })),
   ];
 }
 

@@ -952,9 +952,11 @@ Acceptance checks: everything green; app installable in Chrome (manual check lis
 | Q33 | Who can be assigned a ticket? | Members whose role has `repair.record` on assigned tickets (the Technician role by default). Managers and admins are not offered. |
 | Q34 | Should a ticket show steps the person cannot take? | Steps their role can never take are hidden. Steps that are only blocked for now are shown greyed, with what is missing. |
 | Q35 | How often is a failed event retried? | Up to 10 times, each time a later change triggers delivery. No scheduled retry (no subscribers exist yet). |
-| Q36 | When may a stage record be added? | On any open ticket the person may record on; closed tickets accept none. The screen offers each form at its step. |
+| Q36 | When may a stage record be added or changed? | Only on an open ticket that is at that record's step (estimate: the Estimate or Approval step). So a decision cannot be changed once the ticket has moved on to repair. |
 | Q37 | Who may correct a stage record? | Anyone who may record that type on the ticket (so a manager can fix a technician's estimate). Only the current record can be changed; earlier versions stay visible. |
 | Q38 | After a reopen, do the earlier inspection, estimate and approval still count? | Yes, as the guards in §7.3 are written. Changing the estimate makes the old approval stop counting, so the customer is asked again. |
+| Q39 | Are repair entries and test results one record or several? | Several: each is its own record, and each visit to Repair or Testing starts fresh. Records from an earlier visit cannot be changed. |
+| Q40 | What if a business renames a stage or adds its own? | The record forms are tied to the six default stage keys (§10.1). Renaming a stage's name is fine; a new stage gets move buttons but no record form. |
 
 ---
 

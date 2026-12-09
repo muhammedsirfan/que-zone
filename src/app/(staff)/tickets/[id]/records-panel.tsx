@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { Panel } from '@/components/app/panel';
 import { Button } from '@/components/ui/button';
 import { fmt, STRINGS } from '@/shared/strings/en';
-import { ApprovalForm, EstimateForm, InspectionForm } from './record-forms';
+import { ApprovalForm, EstimateForm, InspectionForm, RepairForm, TestForm } from './record-forms';
 
 interface Version {
   id: string;
@@ -17,7 +17,9 @@ interface Version {
 type Edit =
   | { kind: 'inspection'; findings: string }
   | { kind: 'estimate'; amount: string; currency: string; notes: string }
-  | { kind: 'approval'; decision: 'approved' | 'rejected'; decidedByName: string; decidedAt: string };
+  | { kind: 'approval'; decision: 'approved' | 'rejected'; decidedByName: string; decidedAt: string }
+  | { kind: 'repair'; notes: string }
+  | { kind: 'test'; outcome: 'passed' | 'failed'; notes: string };
 
 export interface RecordView {
   heading: string;
@@ -51,6 +53,28 @@ function Body({ version }: { version: Version }) {
   );
 }
 
+function EditForm({
+  edit,
+  ...props
+}: {
+  edit: Edit;
+  target: { ticketId: string; recordId: string };
+  onSaved: () => void;
+}) {
+  switch (edit.kind) {
+    case 'inspection':
+      return <InspectionForm {...props} findings={edit.findings} />;
+    case 'estimate':
+      return <EstimateForm {...props} amount={edit.amount} currency={edit.currency} notes={edit.notes} />;
+    case 'approval':
+      return <ApprovalForm {...props} defaults={edit} />;
+    case 'repair':
+      return <RepairForm {...props} notes={edit.notes} />;
+    case 'test':
+      return <TestForm {...props} outcome={edit.outcome} notes={edit.notes} />;
+  }
+}
+
 function Item({ ticketId, record }: { ticketId: string; record: RecordView }) {
   const [editing, setEditing] = useState(false);
   const { heading, current, previous, edit } = record;
@@ -62,19 +86,7 @@ function Item({ ticketId, record }: { ticketId: string; record: RecordView }) {
       <h3 className="text-sm text-muted-foreground">{heading}</h3>
       {editing && edit ? (
         <div className="mt-2 flex flex-col gap-2">
-          {edit.kind === 'inspection' ? (
-            <InspectionForm target={target} onSaved={done} findings={edit.findings} />
-          ) : edit.kind === 'estimate' ? (
-            <EstimateForm
-              target={target}
-              onSaved={done}
-              amount={edit.amount}
-              currency={edit.currency}
-              notes={edit.notes}
-            />
-          ) : (
-            <ApprovalForm target={target} onSaved={done} defaults={edit} />
-          )}
+          <EditForm edit={edit} target={target} onSaved={done} />
           <Button type="button" variant="outline" className="h-11 self-start" onClick={done}>
             {STRINGS.common.cancel}
           </Button>
