@@ -9,16 +9,20 @@ import { dashboardCounts, searchTickets } from '@/server/services/search';
 import { listTickets, type TicketSummary } from '@/server/services/tickets';
 import { listStages } from '@/server/services/workflow';
 import { can, scopeOf } from '@/shared/permissions/can';
-import { STRINGS } from '@/shared/strings/en';
+import { getStrings } from '@/server/auth/words';
 import { ByStep, Totals } from './counts';
 
-export const metadata: Metadata = { title: STRINGS.dashboard.title };
+export async function generateMetadata(): Promise<Metadata> {
+  const STRINGS = await getStrings();
+  return { title: STRINGS.dashboard.title };
+}
 
 const PER_GROUP = 5;
 const LATEST = 4;
-const text = STRINGS.dashboard;
 
 export default async function DashboardPage() {
+  const STRINGS = await getStrings();
+  const text = STRINGS.dashboard;
   const { actor } = await requireSession();
   const reads = !!scopeOf(actor, 'ticket.read');
   const counts = reads && scopeOf(actor, 'dashboard.view') ? await dashboardCounts(actor) : null;

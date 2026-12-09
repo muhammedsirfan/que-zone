@@ -5,7 +5,7 @@ import { CheckboxRow, ErrorText } from '@/components/app/form';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
-import { STRINGS } from '@/shared/strings/en';
+import { useStrings } from '@/components/app/vocabulary';
 import { addNoteAction, correctNoteAction } from './actions';
 
 export interface NoteView {
@@ -26,6 +26,7 @@ export function NotesSection({
   notes: NoteView[];
   canAdd: boolean;
 }) {
+  const STRINGS = useStrings();
   return (
     <div className="flex flex-col gap-4">
       {notes.length === 0 ? <p className="text-muted-foreground">{STRINGS.notes.empty}</p> : null}
@@ -40,6 +41,7 @@ export function NotesSection({
 }
 
 function AddNote({ ticketId }: { ticketId: string }) {
+  const STRINGS = useStrings();
   const [body, setBody] = useState('');
   const [isInternal, setInternal] = useState(true);
   const [error, setError] = useState<string>();
@@ -78,6 +80,7 @@ function AddNote({ ticketId }: { ticketId: string }) {
 }
 
 function NoteItem({ note, canCorrect }: { note: NoteView; canCorrect: boolean }) {
+  const STRINGS = useStrings();
   const [editing, setEditing] = useState(false);
   const [body, setBody] = useState(note.body);
   const [error, setError] = useState<string>();

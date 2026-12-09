@@ -97,6 +97,7 @@ export const SettingsFormSchema = z.object({
   showExpectedDate: z.boolean(),
   photoUpload: z.boolean(),
   maxPerTicket: z.coerce.number().int().min(1).max(100),
+  vocabulary: VocabularySchema,
 });
 
 export const ProvisionBusinessSchema = z.object({

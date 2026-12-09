@@ -4,7 +4,7 @@ import { addNote } from '@/server/services/notes';
 import { getPublicStatus, getTagUrl, regenerateTag, resolveToken, revokeTag } from '@/server/services/qr';
 import { recordInspection } from '@/server/services/records';
 import { setHold } from '@/server/services/workflow';
-import { STRINGS } from '@/shared/strings/en';
+import { DEFAULT_STRINGS as STRINGS } from '@/shared/strings/en';
 import { makeBusiness, makeUser, rawSql, sql, type TestUser } from '../fixtures';
 import { makeTicket } from '../fixtures/data';
 import { move } from '../fixtures/records';

@@ -4,7 +4,8 @@ import { useState, useTransition } from 'react';
 import { ErrorText, FormRow, NativeSelect } from '@/components/app/form';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { fmt, STRINGS } from '@/shared/strings/en';
+import { fmt } from '@/shared/strings/en';
+import { useStrings } from '@/components/app/vocabulary';
 import { createStaffAction, deactivateAction, setRoleAction } from './actions';
 
 type Role = { key: string; name: string };
@@ -18,6 +19,7 @@ function RoleOptions({ roles }: { roles: Role[] }) {
 }
 
 export function AddUserForm({ roles }: { roles: Role[] }) {
+  const STRINGS = useStrings();
   const [password, setPassword] = useState<string>();
   const [error, setError] = useState<string>();
   const [pending, start] = useTransition();
@@ -74,6 +76,7 @@ export function MemberControls({
   roleKey: string;
   roles: Role[];
 }) {
+  const STRINGS = useStrings();
   const [selected, setSelected] = useState(roleKey);
   const [error, setError] = useState<string>();
   const [pending, start] = useTransition();

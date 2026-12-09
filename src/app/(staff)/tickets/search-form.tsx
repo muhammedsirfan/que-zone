@@ -4,10 +4,10 @@ import { CheckboxRow, FormRow, NativeSelect } from '@/components/app/form';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import type { TicketFilter } from '@/shared/schemas/search';
-import { STRINGS } from '@/shared/strings/en';
+import { getStrings } from '@/server/auth/words';
 
 /** A plain GET form: the filters live in the address, so a list can be bookmarked or shared. */
-export function SearchForm({
+export async function SearchForm({
   filter,
   stages,
   technicians,
@@ -17,6 +17,7 @@ export function SearchForm({
   /** Null when this person only sees their own tickets. */
   technicians: { userId: string; displayName: string }[] | null;
 }) {
+  const STRINGS = await getStrings();
   const { q, before: _page, ...rest } = filter;
   const filtering = Object.keys(rest).length > 0;
 

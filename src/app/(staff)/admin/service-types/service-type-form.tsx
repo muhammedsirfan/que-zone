@@ -4,10 +4,8 @@ import { useState, useTransition } from 'react';
 import { ErrorText, FormRow, NativeSelect } from '@/components/app/form';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { STRINGS } from '@/shared/strings/en';
+import { useStrings } from '@/components/app/vocabulary';
 import { saveServiceTypeAction } from './actions';
-
-const text = STRINGS.serviceTypes;
 
 export function ServiceTypeForm({
   type,
@@ -16,6 +14,8 @@ export function ServiceTypeForm({
   type: { id: string; name: string; itemIdentifierLabel: string; labelPresetId: string };
   presets: { id: string; name: string }[];
 }) {
+  const STRINGS = useStrings();
+  const text = STRINGS.serviceTypes;
   const [error, setError] = useState<string>();
   const [saved, setSaved] = useState(false);
   const [pending, start] = useTransition();

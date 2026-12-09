@@ -4,14 +4,14 @@ import { Badge } from '@/components/ui/badge';
 import type { TicketSummary } from '@/server/services/tickets';
 import type { Stage } from '@/server/services/workflow';
 import { formatDate } from '@/shared/domain/dates';
-import { STRINGS } from '@/shared/strings/en';
+import { getStrings } from '@/server/auth/words';
 import { StageBar } from './stage-track';
 import { TicketTag } from './ticket-tag';
 
 // One link per ticket: stacked lines when narrow, table columns when there is room.
 const COLUMNS = '@2xl:grid-cols-[8.75rem_minmax(0,1fr)_8rem_8rem_6rem] @2xl:items-center @2xl:gap-3';
 
-export function TicketList({
+export async function TicketList({
   tickets,
   stages,
   empty,
@@ -20,6 +20,7 @@ export function TicketList({
   stages: Stage[];
   empty: string;
 }) {
+  const STRINGS = await getStrings();
   if (tickets.length === 0) {
     return <p className="rounded-xl border border-dashed p-6 text-center text-muted-foreground">{empty}</p>;
   }

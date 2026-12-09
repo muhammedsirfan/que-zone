@@ -45,6 +45,28 @@ describe('business settings', () => {
     expect(JSON.stringify(audit)).not.toContain('desk@corner.example');
   });
 
+  it('saves the words the business uses', async () => {
+    const current = await getSettings(admin.actor);
+    await updateSettings(admin.actor, {
+      ...current,
+      vocabulary: { ...current.vocabulary, technician: { one: ' mechanic ', many: 'mechanics' } },
+    });
+    const business = await getBusiness(admin.actor);
+    expect(business.settings.vocabulary.technician).toEqual({ one: 'mechanic', many: 'mechanics' });
+    expect(business.settings.vocabulary.item.one).toBe('item');
+    expect(business.settings.statusPage.showItemSummary).toBe(true);
+  });
+
+  it('refuses a word that looks like a token', async () => {
+    const current = await getSettings(admin.actor);
+    await expect(
+      updateSettings(admin.actor, {
+        ...current,
+        vocabulary: { ...current.vocabulary, item: { one: '{item}', many: 'items' } },
+      }),
+    ).rejects.toThrow();
+  });
+
   it('clears a field that is emptied', async () => {
     const current = await getSettings(admin.actor);
     await updateSettings(admin.actor, { ...current, phone: '' });

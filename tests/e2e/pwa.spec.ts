@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { STRINGS } from '@/shared/strings/en';
+import { DEFAULT_STRINGS as STRINGS } from '@/shared/strings/en';
 
 test('the app can be installed', async ({ request }) => {
   const response = await request.get('/manifest.webmanifest');

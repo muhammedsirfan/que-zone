@@ -8,12 +8,16 @@ import { getCustomer } from '@/server/services/customers';
 import { listTickets } from '@/server/services/tickets';
 import { listStages } from '@/server/services/workflow';
 import { can, scopeOf } from '@/shared/permissions/can';
-import { STRINGS } from '@/shared/strings/en';
+import { getStrings } from '@/server/auth/words';
 import { CustomerForm } from './customer-form';
 
-export const metadata: Metadata = { title: STRINGS.customers.title };
+export async function generateMetadata(): Promise<Metadata> {
+  const STRINGS = await getStrings();
+  return { title: STRINGS.customers.title };
+}
 
 export default async function CustomerPage({ params }: PageProps<'/customers/[id]'>) {
+  const STRINGS = await getStrings();
   const { actor } = await requireSession();
   if (scopeOf(actor, 'customer.read') !== 'all') notFound();
   const { id } = await params;

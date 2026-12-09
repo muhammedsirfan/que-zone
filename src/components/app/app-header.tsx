@@ -2,7 +2,8 @@ import { LogOut } from 'lucide-react';
 import Image from 'next/image';
 import { Button } from '@/components/ui/button';
 import { can, scopeOf, type PermissionSubject } from '@/shared/permissions/can';
-import { fmt, STRINGS } from '@/shared/strings/en';
+import { getStrings } from '@/server/auth/words';
+import { fmt } from '@/shared/strings/en';
 import { adminPages } from './admin-pages';
 import { MainNav, type NavLink } from './main-nav';
 
@@ -11,7 +12,7 @@ import { MainNav, type NavLink } from './main-nav';
  * computer. Navigation is built from permissions only; scopeOf (not can) so that "assigned" users see
  * list pages.
  */
-export function AppHeader({
+export async function AppHeader({
   subject,
   brand,
   userName,
@@ -24,6 +25,7 @@ export function AppHeader({
   roleNames: string[];
   signOut: () => Promise<void>;
 }) {
+  const STRINGS = await getStrings();
   const all: (NavLink & { show: boolean })[] = [
     {
       href: '/dashboard',

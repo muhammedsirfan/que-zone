@@ -7,10 +7,10 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import type { SettingsForm as Settings } from '@/server/services/tenancy';
-import { STRINGS } from '@/shared/strings/en';
+import { useStrings } from '@/components/app/vocabulary';
+import { WORD_KEYS } from '@/shared/domain/vocabulary';
 import { saveSettingsAction } from './actions';
 
-const text = STRINGS.settings;
 const CHECKS = ['customerStatusPage', 'showItemSummary', 'showExpectedDate', 'photoUpload'] as const;
 
 interface Options {
@@ -20,6 +20,8 @@ interface Options {
 }
 
 export function SettingsForm({ settings, options }: { settings: Settings; options: Options }) {
+  const STRINGS = useStrings();
+  const text = STRINGS.settings;
   const [errors, setErrors] = useState<Record<string, string[]>>({});
   const [error, setError] = useState<string>();
   const [saved, setSaved] = useState(false);
@@ -31,6 +33,15 @@ export function SettingsForm({ settings, options }: { settings: Settings; option
     const input = {
       ...Object.fromEntries(data),
       ...Object.fromEntries(CHECKS.map((name) => [name, data.has(name)])),
+      vocabulary: Object.fromEntries(
+        WORD_KEYS.map((key) => [
+          key,
+          {
+            one: String(data.get(`word.${key}.one`) ?? ''),
+            many: String(data.get(`word.${key}.many`) ?? ''),
+          },
+        ]),
+      ),
     };
     setSaved(false);
     start(async () => {
@@ -163,6 +174,33 @@ export function SettingsForm({ settings, options }: { settings: Settings; option
               className="h-11 w-28"
             />
           </FormRow>
+        </div>
+      </Panel>
+
+      <Panel title={text.words}>
+        <div className="flex flex-col gap-4">
+          <p className="text-sm text-muted-foreground">{text.wordsHint}</p>
+          {WORD_KEYS.map((key) => (
+            <fieldset key={key} className="grid gap-3 sm:grid-cols-2">
+              <legend className="mb-2 text-sm font-medium">{text.wordNames[key]}</legend>
+              {(['one', 'many'] as const).map((form) => (
+                <FormRow
+                  key={form}
+                  id={`word-${key}-${form}`}
+                  label={form === 'one' ? text.wordOne : text.wordMany}
+                >
+                  <Input
+                    id={`word-${key}-${form}`}
+                    name={`word.${key}.${form}`}
+                    required
+                    maxLength={30}
+                    defaultValue={settings.vocabulary[key][form]}
+                    className="h-11"
+                  />
+                </FormRow>
+              ))}
+            </fieldset>
+          ))}
         </div>
       </Panel>
 

@@ -10,12 +10,17 @@ import { ConflictError } from '@/server/lib/errors';
 import { orNotFound } from '@/server/lib/or-not-found';
 import { getLabelData, HtmlPrintLabelRenderer } from '@/server/services/labels';
 import { MAX_LABEL_COPIES } from '@/shared/schemas/labels';
-import { fmt, STRINGS } from '@/shared/strings/en';
+import { fmt } from '@/shared/strings/en';
+import { getStrings } from '@/server/auth/words';
 import { PrintButton } from './print-button';
 
-export const metadata: Metadata = { title: STRINGS.tag.print };
+export async function generateMetadata(): Promise<Metadata> {
+  const STRINGS = await getStrings();
+  return { title: STRINGS.tag.print };
+}
 
 export default async function LabelPage({ params, searchParams }: PageProps<'/tickets/[id]/label'>) {
+  const STRINGS = await getStrings();
   const { actor } = await requireSession();
   const { id } = await params;
   const asked = Number((await searchParams).copies);

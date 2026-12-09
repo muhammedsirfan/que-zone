@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { closeDb } from '@/server/db/system';
-import { STRINGS } from '@/shared/strings/en';
+import { DEFAULT_STRINGS as STRINGS } from '@/shared/strings/en';
 import { makeBusiness, makeUser, type TestUser } from '../fixtures';
 import { makeTicket } from '../fixtures/data';
 import { signIn } from './helpers';

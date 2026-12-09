@@ -3,12 +3,16 @@ import { PageTitle } from '@/components/app/panel';
 import { requireSession } from '@/server/auth/actor';
 import { orNotFound } from '@/server/lib/or-not-found';
 import { searchCustomers } from '@/server/services/customers';
-import { STRINGS } from '@/shared/strings/en';
+import { getStrings } from '@/server/auth/words';
 import { CustomerSearch } from './customer-search';
 
-export const metadata: Metadata = { title: STRINGS.customers.title };
+export async function generateMetadata(): Promise<Metadata> {
+  const STRINGS = await getStrings();
+  return { title: STRINGS.customers.title };
+}
 
 export default async function CustomersPage() {
+  const STRINGS = await getStrings();
   const { actor } = await requireSession();
   const customers = await orNotFound(searchCustomers(actor));
   return (

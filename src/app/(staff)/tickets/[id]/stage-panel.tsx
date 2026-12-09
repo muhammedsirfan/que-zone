@@ -3,7 +3,7 @@ import type { TicketDetail } from '@/server/services/tickets';
 import type { AvailableTransition } from '@/server/services/workflow';
 import { formatDateTime, toZonedInput } from '@/shared/domain/dates';
 import { formatMoney, minorDigits } from '@/shared/domain/money';
-import { STRINGS } from '@/shared/strings/en';
+import { getStrings } from '@/server/auth/words';
 import { AddRepair } from './add-repair';
 import {
   ApprovalForm,
@@ -14,6 +14,8 @@ import {
   TestForm,
 } from './record-forms';
 import type { RecordView } from './records-panel';
+
+type Strings = Awaited<ReturnType<typeof getStrings>>;
 
 interface Input {
   ticket: TicketDetail;
@@ -26,7 +28,7 @@ interface Input {
  * The form for what the current step still needs written down (PLAN §10.1). The records service says what
  * this person may write; the move buttons still come only from the workflow engine.
  */
-function stepForm({ ticket, business, records, transitions }: Input) {
+function stepForm({ ticket, business, records, transitions }: Input, STRINGS: Strings) {
   const target = { ticketId: ticket.id };
   const { canAdd, inspection, estimate, approval, repair, test, handover } = records;
   const now = () => toZonedInput(new Date(), business.timezone);
@@ -93,7 +95,7 @@ function stepForm({ ticket, business, records, transitions }: Input) {
 }
 
 /** Everything written down so far, as the records panel shows it. */
-function recordViews({ business, records }: Input): RecordView[] {
+function recordViews({ business, records }: Input, STRINGS: Strings): RecordView[] {
   const when = (date: Date) => formatDateTime(date, business.timezone);
   const by = (row: { byName: string | null; createdAt: Date }) =>
     [row.byName, when(row.createdAt)].filter(Boolean).join(' · ');
@@ -197,11 +199,12 @@ function recordViews({ business, records }: Input): RecordView[] {
   return views;
 }
 
-export function stagePanel(input: Input) {
-  const { form, moves } = stepForm(input);
+export async function stagePanel(input: Input) {
+  const STRINGS = await getStrings();
+  const { form, moves } = stepForm(input, STRINGS);
   return {
     form,
     transitions: moves,
-    history: { ticketId: input.ticket.id, records: recordViews(input) },
+    history: { ticketId: input.ticket.id, records: recordViews(input, STRINGS) },
   };
 }

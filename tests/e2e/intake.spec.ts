@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { closeDb } from '@/server/db/system';
-import { fmt, STRINGS } from '@/shared/strings/en';
+import { DEFAULT_STRINGS as STRINGS, fmt } from '@/shared/strings/en';
 import { makeBusiness, makeUser, type TestUser } from '../fixtures';
 
 let admin: TestUser;

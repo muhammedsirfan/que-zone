@@ -16,6 +16,7 @@ import * as audit from '@/server/services/audit';
 import * as events from '@/server/services/events';
 import { assertCan, type ActorContext } from '@/server/services/permissions';
 import { brandColour } from '@/shared/domain/colour';
+import type { Vocabulary } from '@/shared/domain/vocabulary';
 import { formatTicketNumber } from '@/shared/domain/ticket-number';
 import type { PermissionKey, Scope } from '@/shared/permissions/keys';
 import { STRINGS } from '@/shared/strings/en';
@@ -242,6 +243,7 @@ export interface SettingsForm {
   showExpectedDate: boolean;
   photoUpload: boolean;
   maxPerTicket: number;
+  vocabulary: Vocabulary;
 }
 
 type StoredBusiness = {
@@ -256,7 +258,7 @@ type StoredBusiness = {
 };
 
 function toForm(row: StoredBusiness): Omit<SettingsForm, 'prefixLocked'> {
-  const { photo, statusPage } = BusinessSettingsSchema.parse(row.settings);
+  const { photo, statusPage, vocabulary } = BusinessSettingsSchema.parse(row.settings);
   const { displayName, logoUrl, colors, contact } = BrandingSchema.parse(row.branding);
   return {
     name: row.name,
@@ -274,6 +276,7 @@ function toForm(row: StoredBusiness): Omit<SettingsForm, 'prefixLocked'> {
     ...FeatureFlagsSchema.parse(row.featureFlags),
     ...statusPage,
     maxPerTicket: photo.maxPerTicket,
+    vocabulary,
   };
 }
 
@@ -329,6 +332,7 @@ export async function updateSettings(actor: ActorContext, raw: unknown): Promise
           showItemSummary: input.showItemSummary,
           showExpectedDate: input.showExpectedDate,
         },
+        vocabulary: input.vocabulary,
       },
       branding: BrandingSchema.parse({
         displayName: input.displayName,

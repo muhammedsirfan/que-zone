@@ -4,12 +4,16 @@ import { requireSession } from '@/server/auth/actor';
 import { orNotFound } from '@/server/lib/or-not-found';
 import { listPresets } from '@/server/services/labels';
 import { listServiceTypeSettings } from '@/server/services/tenancy';
-import { STRINGS } from '@/shared/strings/en';
+import { getStrings } from '@/server/auth/words';
 import { ServiceTypeForm } from './service-type-form';
 
-export const metadata: Metadata = { title: STRINGS.serviceTypes.title };
+export async function generateMetadata(): Promise<Metadata> {
+  const STRINGS = await getStrings();
+  return { title: STRINGS.serviceTypes.title };
+}
 
 export default async function ServiceTypesPage() {
+  const STRINGS = await getStrings();
   const { actor } = await requireSession();
   const types = await orNotFound(listServiceTypeSettings(actor));
   const presets = await listPresets(actor);

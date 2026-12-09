@@ -1,7 +1,8 @@
 import { cn } from 'cn';
 import { Check } from 'lucide-react';
 import type { Stage } from '@/server/services/workflow';
-import { fmt, STRINGS } from '@/shared/strings/en';
+import { fmt } from '@/shared/strings/en';
+import { getStrings } from '@/server/auth/words';
 
 type State = 'done' | 'current' | 'ahead' | 'skipped';
 
@@ -44,7 +45,7 @@ export function StageBar({
   );
 }
 
-export function StageTrack({
+export async function StageTrack({
   steps,
   currentKey,
   closed,
@@ -55,6 +56,7 @@ export function StageTrack({
   closed: boolean;
   visited: Set<string>;
 }) {
+  const STRINGS = await getStrings();
   const all = states(steps, currentKey, closed, visited);
   const currentIndex = steps.findIndex((s) => s.key === currentKey);
   const current = steps[currentIndex];

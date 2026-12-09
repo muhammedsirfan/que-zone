@@ -5,12 +5,16 @@ import { requireSession } from '@/server/auth/actor';
 import { orNotFound } from '@/server/lib/or-not-found';
 import { listRoles } from '@/server/services/permissions';
 import { listStaff } from '@/server/services/users';
-import { STRINGS } from '@/shared/strings/en';
+import { getStrings } from '@/server/auth/words';
 import { AddUserForm, MemberControls } from './user-forms';
 
-export const metadata: Metadata = { title: STRINGS.users.title };
+export async function generateMetadata(): Promise<Metadata> {
+  const STRINGS = await getStrings();
+  return { title: STRINGS.users.title };
+}
 
 export default async function UsersPage() {
+  const STRINGS = await getStrings();
   const { actor } = await requireSession();
   const staff = await orNotFound(listStaff(actor));
   const roles = await listRoles(actor);

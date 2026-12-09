@@ -6,10 +6,11 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import type { Customer } from '@/server/services/customers';
 import { PREFERRED_LANGUAGES } from '@/shared/domain/enums';
-import { STRINGS } from '@/shared/strings/en';
+import { useStrings } from '@/components/app/vocabulary';
 import { updateCustomerAction } from '../actions';
 
 export function CustomerForm({ customer, editable }: { customer: Customer; editable: boolean }) {
+  const STRINGS = useStrings();
   const [message, setMessage] = useState<{ ok: boolean; text: string }>();
   const [pending, start] = useTransition();
 

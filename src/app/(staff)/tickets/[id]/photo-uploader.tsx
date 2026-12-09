@@ -3,10 +3,11 @@
 import { useState } from 'react';
 import { ErrorText, FormRow } from '@/components/app/form';
 import { Input } from '@/components/ui/input';
-import { STRINGS } from '@/shared/strings/en';
+import { useStrings } from '@/components/app/vocabulary';
 import { uploadPhotos } from '../upload-photos';
 
 export function PhotoUploader({ ticketId, maxLongEdge }: { ticketId: string; maxLongEdge: number }) {
+  const STRINGS = useStrings();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string>();
 

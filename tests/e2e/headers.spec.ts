@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { expect, test, type Page } from '@playwright/test';
 import { closeDb } from '@/server/db/system';
 import { getTagUrl } from '@/server/services/qr';
-import { STRINGS } from '@/shared/strings/en';
+import { DEFAULT_STRINGS as STRINGS } from '@/shared/strings/en';
 import { makeBusiness, makeUser, type TestUser } from '../fixtures';
 import { makeTicket } from '../fixtures/data';
 import { resetScanLimit, signIn } from './helpers';

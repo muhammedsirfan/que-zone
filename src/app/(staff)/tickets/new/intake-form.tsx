@@ -12,7 +12,7 @@ import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { PREFERRED_LANGUAGES, TICKET_PRIORITIES } from '@/shared/domain/enums';
 import { IntakeSchema, type IntakeData, type IntakeInput } from '@/shared/schemas/tickets';
-import { STRINGS } from '@/shared/strings/en';
+import { useStrings } from '@/components/app/vocabulary';
 import { uploadPhotos } from '../upload-photos';
 import { createTicketAction, lookupCustomerAction } from './actions';
 
@@ -31,6 +31,7 @@ export function IntakeForm({
   technicians: { userId: string; displayName: string }[];
   photo: { maxLongEdgePx: number } | null;
 }) {
+  const STRINGS = useStrings();
   const router = useRouter();
   const [found, setFound] = useState<Found | null>(null);
   const [finding, setFinding] = useState(false);

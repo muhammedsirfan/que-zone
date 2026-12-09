@@ -1,5 +1,8 @@
+'use client';
+
 import { cn } from 'cn';
 import { Label } from '@/components/ui/label';
+import { useFill } from './vocabulary';
 
 /** A labelled control with its error message. The control must use `id` and `aria-describedby`. */
 export function FormRow({
@@ -13,13 +16,14 @@ export function FormRow({
   error?: string;
   children: React.ReactNode;
 }) {
+  const fill = useFill();
   return (
     <div className="flex flex-col gap-2">
       <Label htmlFor={id}>{label}</Label>
       {children}
       {error ? (
         <p id={`${id}-error`} role="alert" className="text-sm text-destructive">
-          {error}
+          {fill(error)}
         </p>
       ) : null}
     </div>
@@ -55,9 +59,10 @@ export function CheckboxRow({ label, ...props }: React.ComponentProps<'input'> &
 }
 
 export function ErrorText({ message }: { message?: string }) {
+  const fill = useFill();
   return message ? (
     <p role="alert" className="text-sm text-destructive">
-      {message}
+      {fill(message)}
     </p>
   ) : null;
 }

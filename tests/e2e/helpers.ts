@@ -1,5 +1,5 @@
 import { expect, type Page } from '@playwright/test';
-import { STRINGS } from '@/shared/strings/en';
+import { DEFAULT_STRINGS as STRINGS } from '@/shared/strings/en';
 import { rawSql, sql, type TestUser } from '../fixtures';
 
 /** Signs in as the user, signing out whoever was there before. */

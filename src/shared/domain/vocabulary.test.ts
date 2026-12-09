@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { DEFAULT_VOCABULARY, fill, VocabularySchema, type Vocabulary } from './vocabulary';
+import { DEFAULT_VOCABULARY, fill, fillDeep, VocabularySchema, type Vocabulary } from './vocabulary';
 
 const vehicles: Vocabulary = {
   ...DEFAULT_VOCABULARY,
@@ -32,5 +32,12 @@ describe('VocabularySchema', () => {
   it('trims and accepts normal words', () => {
     const parsed = VocabularySchema.parse({ technician: { one: ' mechanic ', many: 'mechanics' } });
     expect(parsed.technician.one).toBe('mechanic');
+  });
+});
+
+describe('fillDeep', () => {
+  it('fills every nested text and keeps other tokens', () => {
+    const result = fillDeep({ a: { b: 'Add {item} {n}' }, c: '{Tickets}' }, vehicles);
+    expect(result).toEqual({ a: { b: 'Add vehicle {n}' }, c: 'Tickets' });
   });
 });

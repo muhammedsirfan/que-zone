@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { closeDb } from '@/server/db/system';
 import { getTagUrl } from '@/server/services/qr';
-import { STRINGS } from '@/shared/strings/en';
+import { DEFAULT_STRINGS as STRINGS } from '@/shared/strings/en';
 import { makeBusiness, makeUser } from '../fixtures';
 import { makeTicket } from '../fixtures/data';
 import { noSidewaysScroll, resetScanLimit, signIn } from './helpers';

@@ -6,10 +6,8 @@ import { useState, useTransition } from 'react';
 import { ErrorText } from '@/components/app/form';
 import { Panel } from '@/components/app/panel';
 import { Button, buttonVariants } from '@/components/ui/button';
-import { STRINGS } from '@/shared/strings/en';
+import { useStrings } from '@/components/app/vocabulary';
 import { changeTagAction } from './tag-actions';
-
-const text = STRINGS.tag;
 
 export function TagPanel({
   ticketId,
@@ -22,6 +20,8 @@ export function TagPanel({
   canPrint: boolean;
   canManage: boolean;
 }) {
+  const STRINGS = useStrings();
+  const text = STRINGS.tag;
   const [error, setError] = useState<string>();
   const [pending, start] = useTransition();
 

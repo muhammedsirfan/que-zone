@@ -9,10 +9,13 @@ import { listTechnicians } from '@/server/services/users';
 import { listStages } from '@/server/services/workflow';
 import { scopeOf } from '@/shared/permissions/can';
 import { TicketFilterSchema, type TicketFilter } from '@/shared/schemas/search';
-import { STRINGS } from '@/shared/strings/en';
+import { getStrings } from '@/server/auth/words';
 import { SearchForm } from './search-form';
 
-export const metadata: Metadata = { title: STRINGS.tickets.title };
+export async function generateMetadata(): Promise<Metadata> {
+  const STRINGS = await getStrings();
+  return { title: STRINGS.tickets.title };
+}
 
 const address = (filter: TicketFilter) => {
   const query = new URLSearchParams(
@@ -24,6 +27,7 @@ const address = (filter: TicketFilter) => {
 const pageLink = 'min-h-11 content-center rounded-xl border bg-card px-4 text-primary';
 
 export default async function TicketsPage({ searchParams }: PageProps<'/tickets'>) {
+  const STRINGS = await getStrings();
   const { actor } = await requireSession();
   // A hand-typed address with nonsense in it shows the unfiltered list.
   const filter = TicketFilterSchema.safeParse(await searchParams).data ?? {};

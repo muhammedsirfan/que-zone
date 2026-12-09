@@ -3,7 +3,7 @@
 import { Home, PlusCircle, Ticket, UserCog, Users } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { STRINGS } from '@/shared/strings/en';
+import { useStrings } from '@/components/app/vocabulary';
 
 const ICONS = { home: Home, tickets: Ticket, new: PlusCircle, customers: Users, admin: UserCog };
 
@@ -15,6 +15,7 @@ export interface NavLink {
 
 /** A tab bar within thumb reach on phones and tablets; a column in the sidebar on computers. */
 export function MainNav({ links }: { links: NavLink[] }) {
+  const STRINGS = useStrings();
   const pathname = usePathname();
   // The most specific link wins, so "/tickets/new" does not also light up "Tickets".
   const active = links

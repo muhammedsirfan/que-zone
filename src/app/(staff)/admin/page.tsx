@@ -4,11 +4,15 @@ import { notFound } from 'next/navigation';
 import { adminPages } from '@/components/app/admin-pages';
 import { PageTitle } from '@/components/app/panel';
 import { requireSession } from '@/server/auth/actor';
-import { STRINGS } from '@/shared/strings/en';
+import { getStrings } from '@/server/auth/words';
 
-export const metadata: Metadata = { title: STRINGS.admin.title };
+export async function generateMetadata(): Promise<Metadata> {
+  const STRINGS = await getStrings();
+  return { title: STRINGS.admin.title };
+}
 
 export default async function AdminPage() {
+  const STRINGS = await getStrings();
   const { actor } = await requireSession();
   const pages = adminPages(actor);
   if (pages.length === 0) notFound();

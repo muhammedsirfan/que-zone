@@ -19,7 +19,8 @@ import { getAvailableTransitions, listStages } from '@/server/services/workflow'
 import { formatDate, formatDateTime } from '@/shared/domain/dates';
 import { formatPhone } from '@/shared/domain/phone';
 import { can, scopeOf } from '@/shared/permissions/can';
-import { fmt, STRINGS } from '@/shared/strings/en';
+import { fmt } from '@/shared/strings/en';
+import { getStrings } from '@/server/auth/words';
 import { NextStep } from './next-step';
 import { NotesSection } from './notes-section';
 import { PhotoUploader } from './photo-uploader';
@@ -27,7 +28,10 @@ import { RecordsPanel } from './records-panel';
 import { stagePanel } from './stage-panel';
 import { TagPanel } from './tag-panel';
 
-export const metadata: Metadata = { title: STRINGS.tickets.title };
+export async function generateMetadata(): Promise<Metadata> {
+  const STRINGS = await getStrings();
+  return { title: STRINGS.tickets.title };
+}
 
 /** A label and its value side by side. Nothing at all when there is no value. */
 function Detail({ label, value }: { label: string; value: React.ReactNode }) {
@@ -43,6 +47,7 @@ function Detail({ label, value }: { label: string; value: React.ReactNode }) {
 const DETAILS = 'grid grid-cols-[7rem_minmax(0,1fr)] gap-x-3 gap-y-2 text-sm';
 
 export default async function TicketPage({ params, searchParams }: PageProps<'/tickets/[id]'>) {
+  const STRINGS = await getStrings();
   const { actor } = await requireSession();
   const { id } = await params;
   const ticket = await orNotFound(getTicket(actor, id));
@@ -66,7 +71,7 @@ export default async function TicketPage({ params, searchParams }: PageProps<'/t
   const mayAssign = can(actor, 'ticket.assign', resource);
   const records = await listRecords(actor, id);
   const transitions = await getAvailableTransitions(actor, id);
-  const panel = stagePanel({ ticket, business, records, transitions });
+  const panel = await stagePanel({ ticket, business, records, transitions });
   const canPrint = can(actor, 'label.print', resource);
   const canManageTag = can(actor, 'qr.manage', resource);
   const tag =

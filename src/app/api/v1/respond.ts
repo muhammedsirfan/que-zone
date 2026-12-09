@@ -11,6 +11,7 @@ import {
 } from '@/server/lib/errors';
 import type { ActorContext } from '@/server/services/permissions';
 import { hit } from '@/server/services/ratelimit';
+import { DEFAULT_VOCABULARY, fill } from '@/shared/domain/vocabulary';
 import { STRINGS } from '@/shared/strings/en';
 
 // Answers hold personal data of one user's business: nothing may keep a copy.
@@ -44,5 +45,9 @@ export async function respond(work: (actor: ActorContext) => Promise<unknown>): 
       throw error;
     }
   });
-  return Response.json(result, { status, headers });
+  // The API speaks the product's default words; a business's own words are for its screens.
+  const body = result.ok
+    ? result
+    : { ...result, error: { ...result.error, message: fill(result.error.message, DEFAULT_VOCABULARY) } };
+  return Response.json(body, { status, headers });
 }

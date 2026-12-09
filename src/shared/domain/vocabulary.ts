@@ -50,3 +50,15 @@ export function fill(text: string, vocabulary: Vocabulary): string {
     return upper ? value.charAt(0).toUpperCase() + value.slice(1) : value;
   });
 }
+
+type Deep<T> = T extends string ? string : { [K in keyof T]: Deep<T[K]> };
+
+/** A copy of a strings object with every text filled in. Used once per request, not per string. */
+export function fillDeep<T>(strings: T, vocabulary: Vocabulary): Deep<T> {
+  if (typeof strings === 'string') return fill(strings, vocabulary) as Deep<T>;
+  const copy: Record<string, unknown> = {};
+  for (const [key, value] of Object.entries(strings as Record<string, unknown>)) {
+    copy[key] = fillDeep(value, vocabulary);
+  }
+  return copy as Deep<T>;
+}

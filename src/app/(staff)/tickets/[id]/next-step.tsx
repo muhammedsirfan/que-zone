@@ -8,7 +8,8 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/u
 import { Textarea } from '@/components/ui/textarea';
 import type { AvailableTransition } from '@/server/services/workflow';
 import { HOLD_REASONS } from '@/shared/domain/enums';
-import { fmt, STRINGS } from '@/shared/strings/en';
+import { fmt } from '@/shared/strings/en';
+import { useFill, useStrings } from '@/components/app/vocabulary';
 import { assignAction, releaseHoldAction, setHoldAction, transitionAction } from './actions';
 
 interface Props {
@@ -34,6 +35,8 @@ const newKey = () =>
 type Run = (work: () => Promise<{ ok: boolean; error?: string }>, onDone?: (ok: boolean) => void) => void;
 
 export function NextStep(props: Props) {
+  const STRINGS = useStrings();
+  const fill = useFill();
   const { ticketId, stageKey, version, closed, hold, transitions, canHold, assignment, form } = props;
   const [error, setError] = useState<string>();
   const [pending, start] = useTransition();
@@ -120,7 +123,7 @@ export function NextStep(props: Props) {
               </Button>
               {t.enabled ? null : (
                 <p id={`blocked-${t.transitionId}`} className="mt-1 text-sm text-muted-foreground">
-                  {STRINGS.nextStep.needed} {t.blockedBy.map((b) => b.message).join(' ')}
+                  {STRINGS.nextStep.needed} {fill(t.blockedBy.map((b) => b.message).join(' '))}
                 </p>
               )}
             </li>
@@ -187,6 +190,7 @@ function Assignment({
   pending: boolean;
   onSave: (technicianId: string | null, done: (ok: boolean) => void) => void;
 }) {
+  const STRINGS = useStrings();
   const saved = current ?? '';
   const [selected, setSelected] = useState(saved);
   const [seen, setSeen] = useState(saved);
@@ -240,6 +244,7 @@ function Assignment({
 }
 
 function DialogButtons({ pending }: { pending: boolean }) {
+  const STRINGS = useStrings();
   return (
     <Button type="submit" className="h-11" disabled={pending}>
       {pending ? STRINGS.common.saving : STRINGS.nextStep.confirm}
@@ -256,6 +261,7 @@ function ReasonForm({
   pending: boolean;
   onSubmit: (reason: string) => void;
 }) {
+  const STRINGS = useStrings();
   const [reason, setReason] = useState('');
   return (
     <form
@@ -283,6 +289,7 @@ function HoldForm({
   pending: boolean;
   onSubmit: (reason: string, note: string) => void;
 }) {
+  const STRINGS = useStrings();
   const [reason, setReason] = useState<string>(HOLD_REASONS[0]);
   const [note, setNote] = useState('');
   return (

@@ -9,6 +9,7 @@ import * as events from '@/server/services/events';
 import { assertCanOnTicket, can, type ActorContext, type Resource } from '@/server/services/permissions';
 import { getBranding, type Branding } from '@/server/services/tenancy';
 import { BusinessSettingsSchema, FeatureFlagsSchema } from '@/shared/schemas/tenancy';
+import { fill, type Vocabulary } from '@/shared/domain/vocabulary';
 import { STRINGS } from '@/shared/strings/en';
 import { decodeToken, encodeToken } from './token';
 
@@ -95,6 +96,8 @@ export async function resolveToken(token: string): Promise<{ ticketId: string; b
 /** Everything a customer may see (PLAN D17). Add nothing here without a decision. */
 export interface PublicTicketStatus {
   business: Branding;
+  /** The business's own words, so the page speaks them. */
+  vocabulary: Vocabulary;
   /** Null when the business has switched the status page off. */
   ticket: {
     ticketNumber: string;
@@ -136,12 +139,16 @@ export async function getPublicStatus(token: string): Promise<PublicTicketStatus
   if (!row) return null;
 
   const business = await getBranding(found.businessId);
-  if (!FeatureFlagsSchema.parse(row.featureFlags).customerStatusPage) return { business, ticket: null };
+  const { vocabulary } = BusinessSettingsSchema.parse(row.settings);
+  if (!FeatureFlagsSchema.parse(row.featureFlags).customerStatusPage) {
+    return { business, vocabulary, ticket: null };
+  }
 
   const { statusPage } = BusinessSettingsSchema.parse(row.settings);
   const closed = row.closedAt !== null;
   return {
     business,
+    vocabulary,
     ticket: {
       ticketNumber: row.ticketNumber,
       itemSummary: statusPage.showItemSummary
@@ -153,7 +160,8 @@ export async function getPublicStatus(token: string): Promise<PublicTicketStatus
         row.onHold && row.holdReason ? STRINGS.publicStatus.holdReasons[row.holdReason] : null,
       expectedDate: statusPage.showExpectedDate && !closed ? row.expectedDate : null,
       closed,
-      resolutionPublic: closed && row.resolution ? STRINGS.publicStatus.resolutions[row.resolution] : null,
+      resolutionPublic:
+        closed && row.resolution ? fill(STRINGS.publicStatus.resolutions[row.resolution], vocabulary) : null,
     },
   };
 }

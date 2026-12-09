@@ -7,12 +7,13 @@ import { ForbiddenError, NotFoundError } from '@/server/lib/errors';
 import { getPublicStatus, resolveToken, type PublicTicketStatus } from '@/server/services/qr';
 import { getTicket } from '@/server/services/tickets';
 import { formatDate } from '@/shared/domain/dates';
+import { DEFAULT_VOCABULARY, fillDeep } from '@/shared/domain/vocabulary';
 import { fmt, STRINGS } from '@/shared/strings/en';
 
-export const metadata: Metadata = { title: STRINGS.publicStatus.title };
+export const metadata: Metadata = { title: fillDeep(STRINGS, DEFAULT_VOCABULARY).publicStatus.title };
 export const dynamic = 'force-dynamic';
 
-const text = STRINGS.publicStatus;
+const defaultText = fillDeep(STRINGS.publicStatus, DEFAULT_VOCABULARY);
 
 /** The ticket page for this visitor, if they are staff who may open it. */
 async function staffTicketPath(token: string): Promise<string | null> {
@@ -40,15 +41,16 @@ export default async function TagPage({ params }: PageProps<'/t/[token]'>) {
         <Status {...status} />
       ) : (
         <Panel>
-          <h1 className="text-xl font-semibold">{text.invalidTitle}</h1>
-          <p className="mt-2 text-muted-foreground">{text.invalidBody}</p>
+          <h1 className="text-xl font-semibold">{defaultText.invalidTitle}</h1>
+          <p className="mt-2 text-muted-foreground">{defaultText.invalidBody}</p>
         </Panel>
       )}
     </main>
   );
 }
 
-function Status({ business, ticket }: PublicTicketStatus) {
+function Status({ business, ticket, vocabulary }: PublicTicketStatus) {
+  const text = fillDeep(STRINGS.publicStatus, vocabulary);
   const { phone, email, address, website } = business;
   const link = 'inline-flex min-h-11 items-center underline';
   return (

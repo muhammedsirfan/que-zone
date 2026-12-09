@@ -1,12 +1,13 @@
 import { cn } from 'cn';
 import Link from 'next/link';
 import type { DashboardCounts } from '@/server/services/search';
-import { STRINGS } from '@/shared/strings/en';
+import { getStrings } from '@/server/auth/words';
 
 /** Every number opens the list of exactly the tickets it counted, which is why each link says "open". */
 const list = (query: string) => `/tickets?${query}&open=1`;
 
-export function Totals({ counts, userId }: { counts: DashboardCounts; userId: string }) {
+export async function Totals({ counts, userId }: { counts: DashboardCounts; userId: string }) {
+  const STRINGS = await getStrings();
   const totals = [
     { query: `technician=${userId}`, label: STRINGS.dashboard.mine, count: counts.mine },
     { query: 'hold=1', label: STRINGS.dashboard.onHold, count: counts.onHold },
@@ -38,7 +39,8 @@ export function Totals({ counts, userId }: { counts: DashboardCounts; userId: st
 }
 
 /** The open work, step by step, in the order it flows: a column on phones, a strip on computers. */
-export function ByStep({ stages }: { stages: DashboardCounts['stages'] }) {
+export async function ByStep({ stages }: { stages: DashboardCounts['stages'] }) {
+  const STRINGS = await getStrings();
   return (
     <section>
       <h2 className="mb-3 font-semibold">{STRINGS.dashboard.openByStep}</h2>

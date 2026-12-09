@@ -6,10 +6,8 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { LABEL_FIELDS, type LabelField } from '@/shared/domain/enums';
 import { MIN_READABLE_QR_MM } from '@/shared/schemas/labels';
-import { STRINGS } from '@/shared/strings/en';
+import { useStrings } from '@/components/app/vocabulary';
 import { savePresetAction } from './actions';
-
-const text = STRINGS.presets;
 
 export interface PresetValues {
   id: string;
@@ -22,6 +20,8 @@ export interface PresetValues {
 
 /** Edits one label size, or adds one when `preset` is not given. */
 export function PresetForm({ preset }: { preset?: PresetValues }) {
+  const STRINGS = useStrings();
+  const text = STRINGS.presets;
   const prefix = useId();
   const [qr, setQr] = useState(String(preset?.qrSizeMm ?? ''));
   const [error, setError] = useState<string>();

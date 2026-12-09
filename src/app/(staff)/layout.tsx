@@ -1,11 +1,14 @@
 import { AppHeader } from '@/components/app/app-header';
 import { requireSession } from '@/server/auth/actor';
+import { getVocabulary } from '@/server/auth/words';
+import { VocabularyProvider } from '@/components/app/vocabulary';
 import { getBranding } from '@/server/services/tenancy';
 import { signOut } from '../(public)/login/actions';
 
 export default async function StaffLayout({ children }: LayoutProps<'/'>) {
   const { actor, member, roleNames } = await requireSession();
   const brand = await getBranding(actor.businessId);
+  const vocabulary = await getVocabulary();
   const theme = `:root { --brand-primary: ${brand.color}; }`;
   return (
     <div className="flex flex-1 flex-col lg:flex-row print:block">
@@ -21,7 +24,9 @@ export default async function StaffLayout({ children }: LayoutProps<'/'>) {
       />
       {/* The bottom padding keeps content clear of the phone tab bar. */}
       <main className="min-w-0 flex-1 p-4 pb-24 lg:p-8">
-        <div className="mx-auto w-full max-w-6xl">{children}</div>
+        <div className="mx-auto w-full max-w-6xl">
+          <VocabularyProvider vocabulary={vocabulary}>{children}</VocabularyProvider>
+        </div>
       </main>
     </div>
   );

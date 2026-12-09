@@ -3,7 +3,8 @@
 import { useState } from 'react';
 import { Panel } from '@/components/app/panel';
 import { Button } from '@/components/ui/button';
-import { fmt, STRINGS } from '@/shared/strings/en';
+import { fmt } from '@/shared/strings/en';
+import { useStrings } from '@/components/app/vocabulary';
 import { ApprovalForm, EstimateForm, InspectionForm, RepairForm, TestForm } from './record-forms';
 
 interface Version {
@@ -30,6 +31,7 @@ export interface RecordView {
 }
 
 export function RecordsPanel({ ticketId, records }: { ticketId: string; records: RecordView[] }) {
+  const STRINGS = useStrings();
   if (records.length === 0) return null;
   return (
     <Panel title={STRINGS.records.title}>
@@ -76,6 +78,7 @@ function EditForm({
 }
 
 function Item({ ticketId, record }: { ticketId: string; record: RecordView }) {
+  const STRINGS = useStrings();
   const [editing, setEditing] = useState(false);
   const { heading, current, previous, edit } = record;
   const target = { ticketId, recordId: current.id };

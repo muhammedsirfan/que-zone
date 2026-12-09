@@ -6,10 +6,11 @@ import { ErrorText, FormRow } from '@/components/app/form';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import type { Customer } from '@/server/services/customers';
-import { STRINGS } from '@/shared/strings/en';
+import { useStrings } from '@/components/app/vocabulary';
 import { searchCustomersAction } from './actions';
 
 export function CustomerSearch({ initial }: { initial: Customer[] }) {
+  const STRINGS = useStrings();
   const [customers, setCustomers] = useState(initial);
   const [q, setQ] = useState('');
   const [error, setError] = useState<string>();

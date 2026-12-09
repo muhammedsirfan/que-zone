@@ -19,7 +19,7 @@ import {
   RepairFields,
   TestFields,
 } from '@/shared/schemas/records';
-import { STRINGS } from '@/shared/strings/en';
+import { useStrings } from '@/components/app/vocabulary';
 import {
   approvalAction,
   correctRecordAction,
@@ -59,6 +59,7 @@ function useSave<T extends FieldValues, O>(form: UseFormReturn<T, unknown, O>, o
 }
 
 function Submit({ busy, label }: { busy: boolean; label: string }) {
+  const STRINGS = useStrings();
   return (
     <Button type="submit" className="h-12 self-start px-6 text-base" disabled={busy}>
       {busy ? STRINGS.common.saving : label}
@@ -67,6 +68,7 @@ function Submit({ busy, label }: { busy: boolean; label: string }) {
 }
 
 export function InspectionForm({ target, onSaved, findings = '' }: Props & { findings?: string }) {
+  const STRINGS = useStrings();
   const form = useForm({ resolver: zodResolver(InspectionFields), defaultValues: { findings } });
   const { error, save } = useSave(form, onSaved);
   const errors = form.formState.errors;
@@ -98,6 +100,7 @@ export function EstimateForm({
   currency,
   notes = '',
 }: Props & { amount?: string; currency: string; notes?: string }) {
+  const STRINGS = useStrings();
   const form = useForm({
     resolver: zodResolver(EstimateFields),
     defaultValues: { amount, currency, notes },
@@ -159,6 +162,7 @@ export interface Next {
  * from the workflow data.
  */
 function useThen(next: Next | undefined, result: string | null | undefined) {
+  const STRINGS = useStrings();
   const [chosen, setChosen] = useState<string>();
   const [reason, setReason] = useState('');
   const moves = (next?.moves ?? []).filter((move) => move.needs === null || move.needs === result);
@@ -207,6 +211,7 @@ function Choice({
   error?: string;
   field: React.ComponentProps<'input'>;
 }) {
+  const STRINGS = useStrings();
   return (
     <fieldset>
       <legend className="mb-2 text-sm font-medium">{legend}</legend>
@@ -236,6 +241,7 @@ export function ApprovalForm({
   /** Present when recording: the estimate asked about and the moves that can follow. */
   next?: Next & { estimateId: string };
 }) {
+  const STRINGS = useStrings();
   const form = useForm<z.input<typeof ApprovalFields>>({
     resolver: zodResolver(ApprovalFields),
     defaultValues: defaults,
@@ -284,6 +290,7 @@ export function ApprovalForm({
 }
 
 export function RepairForm({ target, onSaved, notes = '' }: Props & { notes?: string }) {
+  const STRINGS = useStrings();
   const form = useForm({ resolver: zodResolver(RepairFields), defaultValues: { notes } });
   const { error, save } = useSave(form, onSaved);
   const errors = form.formState.errors;
@@ -315,6 +322,7 @@ export function TestForm({
   notes = '',
   next,
 }: Props & { outcome?: 'passed' | 'failed'; notes?: string; next?: Next }) {
+  const STRINGS = useStrings();
   const form = useForm<z.input<typeof TestFields>>({
     resolver: zodResolver(TestFields),
     defaultValues: { outcome, notes },
@@ -357,6 +365,7 @@ export function HandoverForm({
   target: Target;
   defaults: { collectedByName: string; collectedAt: string };
 }) {
+  const STRINGS = useStrings();
   const form = useForm({ resolver: zodResolver(HandoverFields), defaultValues: { ...defaults, notes: '' } });
   const { error, save } = useSave(form);
   const errors = form.formState.errors;

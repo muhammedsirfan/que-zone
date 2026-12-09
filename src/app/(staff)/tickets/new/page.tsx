@@ -6,12 +6,16 @@ import { getBusiness } from '@/server/services/tenancy';
 import { listServiceTypes } from '@/server/services/tickets';
 import { listTechnicians } from '@/server/services/users';
 import { can } from '@/shared/permissions/can';
-import { STRINGS } from '@/shared/strings/en';
+import { getStrings } from '@/server/auth/words';
 import { IntakeForm } from './intake-form';
 
-export const metadata: Metadata = { title: STRINGS.intake.title };
+export async function generateMetadata(): Promise<Metadata> {
+  const STRINGS = await getStrings();
+  return { title: STRINGS.intake.title };
+}
 
 export default async function NewTicketPage() {
+  const STRINGS = await getStrings();
   const { actor } = await requireSession();
   if (!can(actor, 'ticket.create')) notFound();
   const business = await getBusiness(actor);

@@ -4,14 +4,18 @@ import { PageTitle } from '@/components/app/panel';
 import { requireSession } from '@/server/auth/actor';
 import { orNotFound } from '@/server/lib/or-not-found';
 import { getSettings } from '@/server/services/tenancy';
-import { STRINGS } from '@/shared/strings/en';
+import { getStrings } from '@/server/auth/words';
 import { SettingsForm } from './settings-form';
 
-export const metadata: Metadata = { title: STRINGS.settings.title };
+export async function generateMetadata(): Promise<Metadata> {
+  const STRINGS = await getStrings();
+  return { title: STRINGS.settings.title };
+}
 
 const countryNames = new Intl.DisplayNames(['en'], { type: 'region' });
 
 export default async function SettingsPage() {
+  const STRINGS = await getStrings();
   const { actor } = await requireSession();
   const settings = await orNotFound(getSettings(actor));
   return (
