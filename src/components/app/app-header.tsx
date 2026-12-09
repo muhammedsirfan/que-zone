@@ -76,7 +76,7 @@ export async function AppHeader({
 
       <MainNav links={links} />
 
-      <div className="flex min-w-0 items-center gap-2 lg:mt-auto lg:justify-between lg:rounded-lg lg:border lg:p-2">
+      <div className="flex min-w-0 items-center gap-2 lg:mt-auto lg:flex-wrap lg:rounded-lg lg:border lg:p-2">
         <span
           aria-hidden
           className="hidden size-9 shrink-0 items-center justify-center rounded-full bg-muted text-sm font-medium text-foreground lg:flex"
@@ -89,18 +89,21 @@ export async function AppHeader({
             {fmt(STRINGS.dashboard.roles, { roles: roleNames.join(', ') })}
           </span>
         </p>
-        <ThemeToggle />
-        <form action={signOut}>
-          <Button
-            type="submit"
-            variant="ghost"
-            className="size-11 text-muted-foreground hover:text-foreground"
-            title={STRINGS.nav.signOut}
-          >
-            <LogOut aria-hidden className="size-4" />
-            <span className="sr-only">{STRINGS.nav.signOut}</span>
-          </Button>
-        </form>
+        {/* On a computer the buttons get their own row, so the name is not cut short. */}
+        <div className="flex items-center lg:w-full lg:justify-between lg:border-t lg:pt-1">
+          <ThemeToggle />
+          <form action={signOut}>
+            <Button
+              type="submit"
+              variant="ghost"
+              className="size-11 text-muted-foreground hover:text-foreground"
+              title={STRINGS.nav.signOut}
+            >
+              <LogOut aria-hidden className="size-4" />
+              <span className="sr-only">{STRINGS.nav.signOut}</span>
+            </Button>
+          </form>
+        </div>
       </div>
     </header>
   );

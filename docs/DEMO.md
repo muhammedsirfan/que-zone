@@ -1,22 +1,35 @@
 # Demo accounts
 
-Run `pnpm db:seed` (it skips anything already seeded). The password for every account below is
-`SEED_DEFAULT_PASSWORD` from `.env.local`.
+Run `pnpm db:seed` (it skips anything already seeded; `pnpm db:reset` first for a clean start). The
+password for every account below is `SEED_DEFAULT_PASSWORD` from `.env.local`.
 
-## Platform owner (no business, never sees tickets)
-- `super@platform.test` signs in at the normal login page and lands on `/platform`.
-  Create a business there: choose the type, enter the admin's name and email, and hand over the
-  temporary password shown once.
+## Platform owner (no company, never sees tickets)
+- `super@platform.test` signs in at `/login` and lands on `/platform`.
 
-## Gulf Laptop Care (`laptops`, electronics, 32 tickets at every step)
-| Sign in | Person | Role | What to show |
-|---|---|---|---|
-| `admin@laptops.test` | Hana Rahman | Admin | everything, plus the Admin area |
-| `manager@laptops.test` | Omar Farouk | Manager | all tickets, assigns technicians, approves |
-| `frontdesk@laptops.test` | Sara Thomas | Reception | creates tickets, sends for approval, hands over |
-| `technician1@laptops.test` | Arjun Menon | Technician | only his own tickets |
-| `technician2@laptops.test` | Lina Haddad | Technician | only her own tickets, 3 on hold |
+## Demo companies
+Each company has its own sign-in page with its logo and colour: `/w/<slug>`. Every company has the
+same five logins: `admin@`, `manager@`, `frontdesk@` (reception), `technician1@`, `technician2@`
+followed by `<slug>.test`.
 
-The tickets include new, inspecting, estimating, waiting for approval, repairing, testing, ready to
-collect, collected, declined, cancelled, on hold (parts or customer), overdue, a failed test that went
-back to repair, and a returning customer.
+| Company | Slug | Trade | Label | Tickets | Show it for |
+|---|---|---|---|---|---|
+| Gulf Laptop Care | `laptops` | laptops and devices | 50 × 50 mm | 48 | the main walkthrough; every step and edge case |
+| Falcon Auto Service | `autocare` | car service (vehicles words: mechanic, service) | 100 × 75 mm | 38 | a different trade, large labels, odometer and fuel fields |
+| PhoneDoc Mobile Repair | `mobile` | phones and tablets | 40 × 30 mm | 38 | small labels; voice low-balance warning (from M19) |
+| Coolfix Appliances | `coolfix` | home appliances | 60 × 40 mm | 13 | a quiet trial company (no activity for weeks) |
+
+Tickets are spread over the last six months (finished ones) and the last two weeks (open ones), with
+tickets at every step, on hold (parts or customer), overdue, failed tests that went back to repair,
+declined estimates, cancellations, returning customers, internal notes and notes the customer can read.
+
+### Gulf Laptop Care people
+| Sign in | Person | Role |
+|---|---|---|
+| `admin@laptops.test` | Hana Rahman | Admin |
+| `manager@laptops.test` | Omar Farouk | Manager |
+| `frontdesk@laptops.test` | Sara Thomas | Reception |
+| `technician1@laptops.test` | Arjun Menon | Technician |
+| `technician2@laptops.test` | Lina Haddad | Technician |
+
+## Test-only companies
+`demo`, `vehicles` and `other` are used by the automated browser tests. Do not demo them.

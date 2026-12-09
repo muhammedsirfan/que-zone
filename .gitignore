@@ -12,3 +12,6 @@ next-env.d.ts
 supabase/.temp/
 supabase/.branches/
 .superpowers/
+
+# Playwright MCP screenshots and logs
+.playwright-mcp/

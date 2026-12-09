@@ -18,10 +18,11 @@ export async function generateMetadata({ params }: PageProps<'/w/[slug]'>): Prom
 export default async function BrandedLoginPage({ params }: PageProps<'/w/[slug]'>) {
   const brand = await getPublicBrandingBySlug((await params).slug);
   if (!brand) notFound();
-  // `getPublicBrandingBySlug` returns a checked #rrggbb colour only.
-  const style = { '--brand-primary': brand.color } as React.CSSProperties;
+  // At the root, where --primary is computed. `getPublicBrandingBySlug` returns a checked #rrggbb only.
+  const theme = `:root { --brand-primary: ${brand.color}; }`;
   return (
-    <main style={style} className="flex flex-1 items-center justify-center bg-background p-4">
+    <main className="flex flex-1 items-center justify-center bg-background p-4">
+      <style>{theme}</style>
       <div className="w-full max-w-sm">
         <div className="mb-6 flex flex-col items-center gap-3 text-center">
           {brand.logoUrl ? (
