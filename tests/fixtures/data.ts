@@ -66,7 +66,14 @@ export async function makeTicket(
         assignedTechnicianId: options.technicianId,
       })
       .returning({ id: s.tickets.id });
-    // Real tickets always start with this history row.
+    // Real tickets always have their first item and start with this history row.
+    await tx.insert(s.ticketItems).values({
+      businessId,
+      ticketId: row!.id,
+      position: 1,
+      itemType: 'Laptop',
+      problem: 'Does not start',
+    });
     await tx
       .insert(s.ticketHistory)
       .values({ businessId, ticketId: row!.id, event: 'created', toStageId: stageId, actorType: 'system' });

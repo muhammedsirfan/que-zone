@@ -42,8 +42,7 @@ const intake = (extra: Record<string, unknown> = {}) => ({
   phone: `05${Math.floor(Math.random() * 1e8)}`.padEnd(10, '1'),
   fullName: 'Asha Menon',
   serviceTypeId,
-  itemType: 'Laptop',
-  problemDescription: 'Screen flickers',
+  items: [{ itemType: 'Laptop', problem: 'Screen flickers' }],
   ...extra,
 });
 
@@ -260,8 +259,7 @@ describe('custom fields at intake', () => {
       phone: '0509876543',
       fullName: 'Lena Park',
       serviceTypeId: type,
-      itemType: 'Sedan',
-      problemDescription: 'Noise',
+      items: [{ itemType: 'Sedan', problem: 'Noise' }],
     };
 
     await expect(createTicket(desk.actor, base)).rejects.toThrow(); // required field missing

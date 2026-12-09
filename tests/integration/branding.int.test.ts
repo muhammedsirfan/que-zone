@@ -23,7 +23,9 @@ describe('company logo', () => {
     const admin = await makeUser(businessId, 'admin');
     await uploadLogo(admin.actor, PNG);
     const brand = await getBranding(businessId);
-    expect(brand.logoUrl).toMatch(new RegExp(`/storage/v1/object/public/brand-assets/${businessId}/logo-.+\.png$`));
+    expect(brand.logoUrl).toMatch(
+      new RegExp(`/storage/v1/object/public/brand-assets/${businessId}/logo-.+\.png$`),
+    );
     const served = await fetch(brand.logoUrl!);
     expect(served.status).toBe(200);
 

@@ -5,6 +5,7 @@ import type { TicketSummary } from '@/server/services/tickets';
 import type { Stage } from '@/server/services/workflow';
 import { formatDate } from '@/shared/domain/dates';
 import { getStrings } from '@/server/auth/words';
+import { fmt } from '@/shared/strings/en';
 import { stageTone } from './stage-tone';
 import { StageBar } from './stage-track';
 import { TicketTag } from './ticket-tag';
@@ -74,6 +75,11 @@ export async function TicketList({
                 <span className="col-span-2 min-w-0 @2xl:col-span-1">
                   <span className="line-clamp-2 font-medium break-words">
                     {[ticket.itemBrand, ticket.itemModel, ticket.itemType].filter(Boolean).join(' ')}
+                    {ticket.itemCount > 1 ? (
+                      <span className="ml-1.5 text-sm font-normal text-muted-foreground">
+                        {fmt(STRINGS.items.more, { n: ticket.itemCount - 1 })}
+                      </span>
+                    ) : null}
                   </span>
                   <span className="block truncate text-sm text-muted-foreground">{ticket.customerName}</span>
                 </span>

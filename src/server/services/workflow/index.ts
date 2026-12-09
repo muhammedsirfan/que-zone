@@ -1,3 +1,4 @@
+export { editWindow, type EditWindow } from './edit-window';
 export { GUARD_PARAMS, type GuardKey, type GuardRef } from './guard-keys';
 export type { GuardFailure } from './guards';
 export {

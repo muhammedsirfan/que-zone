@@ -7,7 +7,7 @@ export const TICKET_RESOLUTIONS = ['repaired', 'returned_unrepaired', 'cancelled
 export const APPROVAL_DECISIONS = ['approved', 'rejected'] as const;
 export const TEST_OUTCOMES = ['passed', 'failed'] as const;
 export const TRANSITION_KINDS = ['forward', 'back', 'cancel', 'reopen'] as const;
-export const PHOTO_KINDS = ['intake', 'inspection', 'repair', 'handover', 'other'] as const;
+export const PHOTO_KINDS = ['intake', 'inspection', 'repair', 'handover', 'other', 'signature'] as const;
 export const PREFERRED_LANGUAGES = ['en', 'ar', 'hi'] as const;
 /** Starting points for a new business (M11). */
 export const TEMPLATE_KEYS = ['electronics', 'vehicles', 'appliances', 'other'] as const;

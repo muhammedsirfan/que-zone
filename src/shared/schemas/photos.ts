@@ -15,3 +15,5 @@ export const ConfirmUploadSchema = z.object({
   width: z.number().int().positive().max(20000).optional(),
   height: z.number().int().positive().max(20000).optional(),
 });
+
+export const RemovePhotoSchema = z.object({ ticketId: z.uuid(), photoId: z.uuid() });

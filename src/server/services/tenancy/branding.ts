@@ -42,10 +42,17 @@ export async function removeLogo(actor: ActorContext): Promise<void> {
 async function setLogoPath(actor: ActorContext, path: string | undefined): Promise<string | undefined> {
   return withActor(actor, async (tx) => {
     const where = eq(businesses.id, actor.businessId);
-    const [row] = await tx.select({ branding: businesses.branding }).from(businesses).where(where).for('update');
+    const [row] = await tx
+      .select({ branding: businesses.branding })
+      .from(businesses)
+      .where(where)
+      .for('update');
     if (!row) throw new NotFoundError();
     const branding = BrandingSchema.parse(row.branding);
-    await tx.update(businesses).set({ branding: { ...branding, logoPath: path } }).where(where);
+    await tx
+      .update(businesses)
+      .set({ branding: { ...branding, logoPath: path } })
+      .where(where);
     await audit.record(
       tx,
       actor,

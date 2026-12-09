@@ -30,6 +30,12 @@ const startOfDay = (day: string, timeZone: string) => fromZonedInput(`${day}T00:
 const dayAfter = (day: string) =>
   new Date(Date.parse(`${day}T00:00Z`) + 86_400_000).toISOString().slice(0, 10);
 
+/** A serial number, plate or IMEI of any live item, ignoring case (M15). EXISTS keeps one row per ticket. */
+const identifierIs = (q: string) => sql`exists (
+  select 1 from ticket_items i
+  where i.ticket_id = ${tickets.id} and i.business_id = ${tickets.businessId} and i.deleted_at is null
+    and upper(i.identifier) = upper(${q.trim()}))`;
+
 function matches(q: string, country: string): SQL {
   const { seq, phone, phoneEnd } = parseSearchTerm(q, country);
   const any = [
@@ -37,6 +43,7 @@ function matches(q: string, country: string): SQL {
     phone ? eq(customers.phoneE164, phone) : undefined,
     // Digits only, so there is nothing to escape.
     phoneEnd ? like(customers.phoneE164, `%${phoneEnd}`) : undefined,
+    q.trim() ? identifierIs(q) : undefined,
   ];
   return or(...any) ?? sql`false`;
 }

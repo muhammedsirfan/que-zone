@@ -3,20 +3,41 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
+import { Plus, Trash2 } from 'lucide-react';
 import { useState } from 'react';
-import { useForm, useWatch } from 'react-hook-form';
+import { Controller, useFieldArray, useForm, useWatch } from 'react-hook-form';
 import { CheckboxRow, describedBy, ErrorText, FormRow, NativeSelect } from '@/components/app/form';
 import { CustomFieldInputs } from '@/components/app/custom-fields';
+import { ItemFields } from '@/components/app/item-fields';
+import { SignaturePad } from '@/components/app/signature-pad';
 import { Step } from '@/components/app/step';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { PREFERRED_LANGUAGES, TICKET_PRIORITIES } from '@/shared/domain/enums';
 import { buildValuesSchema, type FieldDefinition } from '@/shared/schemas/fields';
-import { IntakeSchema, type IntakeData, type IntakeInput } from '@/shared/schemas/tickets';
+import { IntakeSchema, MAX_ITEMS, type IntakeData, type IntakeInput } from '@/shared/schemas/tickets';
+import { fmt } from '@/shared/strings/en';
 import { useStrings } from '@/components/app/vocabulary';
-import { uploadPhotos } from '../upload-photos';
+import { uploadPhotos, uploadSignature } from '../upload-photos';
 import { createTicketAction, lookupCustomerAction } from './actions';
+
+const EMPTY_ITEM = { itemType: '', accessories: [] };
+
+/**
+ * Enter moves to the next field instead of sending the form, so reception can type a whole intake
+ * without the mouse. Text areas, buttons and fields that handle Enter themselves are left alone.
+ */
+function nextFieldOnEnter(event: React.KeyboardEvent<HTMLFormElement>) {
+  const target = event.target as HTMLElement;
+  if (event.key !== 'Enter' || event.defaultPrevented || !(target instanceof HTMLInputElement)) return;
+  if (['checkbox', 'radio', 'file', 'submit', 'button'].includes(target.type)) return;
+  event.preventDefault();
+  const fields = [...event.currentTarget.querySelectorAll<HTMLElement>('input, select, textarea')].filter(
+    (element) => !element.hasAttribute('disabled') && element.offsetParent !== null,
+  );
+  fields[fields.indexOf(target) + 1]?.focus();
+}
 
 interface Found {
   id: string;
@@ -41,6 +62,7 @@ export function IntakeForm({
   const [found, setFound] = useState<Found | null>(null);
   const [finding, setFinding] = useState(false);
   const [files, setFiles] = useState<File[]>([]);
+  const [signature, setSignature] = useState<Blob | null>(null);
   const [status, setStatus] = useState<'idle' | 'uploading' | 'done'>('idle');
   const [error, setError] = useState<string>();
   const form = useForm<IntakeInput, unknown, IntakeData>({
@@ -51,10 +73,10 @@ export function IntakeForm({
       priority: 'normal',
       preferredLanguage: 'en',
       recordingConsent: false,
-      itemType: '',
-      problemDescription: '',
+      items: [EMPTY_ITEM],
     },
   });
+  const items = useFieldArray({ control: form.control, name: 'items' });
   const { register, handleSubmit, setValue, getValues, formState } = form;
   const errors = formState.errors;
   const serviceTypeId = useWatch({ control: form.control, name: 'serviceTypeId' });
@@ -95,9 +117,10 @@ export function IntakeForm({
     const result = await createTicketAction({ ...data, customFields: checked.data });
     if (!result.ok) return setError(result.error.message);
     let failed: string | undefined;
-    if (photo && files.length > 0) {
+    if (photo && (files.length > 0 || signature)) {
       setStatus('uploading');
-      failed = await uploadPhotos(result.data.id, files, photo.maxLongEdgePx);
+      if (files.length > 0) failed = await uploadPhotos(result.data.id, files, photo.maxLongEdgePx);
+      if (signature) failed ??= await uploadSignature(result.data.id, signature);
     }
     setStatus('done');
     router.push(`/tickets/${result.data.id}${failed ? '?photos=failed' : ''}`);
@@ -106,6 +129,7 @@ export function IntakeForm({
   return (
     <form
       onSubmit={submit}
+      onKeyDown={nextFieldOnEnter}
       noValidate
       className="grid items-start gap-5 lg:grid-cols-[minmax(20rem,26rem)_minmax(0,1fr)]"
     >
@@ -220,43 +244,63 @@ export function IntakeForm({
             ) : null}
           </fieldset>
         ) : null}
-        <div className="grid gap-4 md:grid-cols-3">
-          <FormRow id="itemType" label={STRINGS.tickets.itemType} error={errors.itemType?.message}>
-            <Input
-              className="h-11"
-              {...describedBy('itemType', errors.itemType?.message)}
-              {...register('itemType')}
-            />
-          </FormRow>
-          <FormRow id="itemBrand" label={STRINGS.tickets.brand}>
-            <Input id="itemBrand" className="h-11" {...register('itemBrand')} />
-          </FormRow>
-          <FormRow id="itemModel" label={STRINGS.tickets.model}>
-            <Input id="itemModel" className="h-11" {...register('itemModel')} />
-          </FormRow>
-        </div>
-        <CustomFieldInputs definitions={definitions} register={register} errors={fieldErrors} />
-        {identifierLabel ? (
-          <FormRow id="itemIdentifier" label={identifierLabel}>
-            <Input id="itemIdentifier" className="h-11" {...register('itemIdentifier')} />
-          </FormRow>
-        ) : null}
-        <div className="grid gap-4 md:grid-cols-2">
-          <FormRow id="itemConditionNotes" label={STRINGS.tickets.condition}>
-            <Textarea id="itemConditionNotes" className="min-h-28" {...register('itemConditionNotes')} />
-          </FormRow>
-          <FormRow
-            id="problemDescription"
-            label={STRINGS.tickets.problem}
-            error={errors.problemDescription?.message}
+        <ol className="flex flex-col gap-4">
+          {items.fields.map((item, index) => {
+            const itemErrors = errors.items?.[index];
+            return (
+              <li key={item.id} className="rounded-xl border p-4">
+                <div className="mb-3 flex min-h-11 items-center justify-between gap-2">
+                  <h3 className="font-semibold">{fmt(STRINGS.intake.itemHeading, { n: index + 1 })}</h3>
+                  {items.fields.length > 1 ? (
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      className="h-11"
+                      aria-label={fmt(STRINGS.intake.removeItem, { n: index + 1 })}
+                      onClick={() => items.remove(index)}
+                    >
+                      <Trash2 aria-hidden className="size-4" />
+                      {STRINGS.intake.remove}
+                    </Button>
+                  ) : null}
+                </div>
+                <Controller
+                  control={form.control}
+                  name={`items.${index}.accessories`}
+                  render={({ field: chips }) => (
+                    <ItemFields
+                      idPrefix={`item-${index}`}
+                      field={(name) => register(`items.${index}.${name}`)}
+                      errors={{
+                        itemType: itemErrors?.itemType?.message,
+                        problem: itemErrors?.problem?.message,
+                      }}
+                      identifierLabel={identifierLabel}
+                      accessories={{ value: chips.value ?? [], onChange: chips.onChange }}
+                      problemRequired={index === 0}
+                    />
+                  )}
+                />
+              </li>
+            );
+          })}
+        </ol>
+        {items.fields.length < MAX_ITEMS ? (
+          <Button
+            type="button"
+            variant="outline"
+            className="h-11 self-start"
+            onClick={() => items.append(EMPTY_ITEM, { focusName: `items.${items.fields.length}.itemType` })}
           >
-            <Textarea
-              className="min-h-28"
-              {...describedBy('problemDescription', errors.problemDescription?.message)}
-              {...register('problemDescription')}
-            />
-          </FormRow>
-        </div>
+            <Plus aria-hidden className="size-4" />
+            {STRINGS.intake.addItem}
+          </Button>
+        ) : null}
+        <CustomFieldInputs
+          definitions={definitions}
+          field={(key) => register(`customFields.${key}`)}
+          errors={fieldErrors}
+        />
         <div className="grid gap-4 md:grid-cols-3">
           <FormRow id="priority" label={STRINGS.tickets.priority}>
             <NativeSelect id="priority" {...register('priority')}>
@@ -288,6 +332,9 @@ export function IntakeForm({
             </FormRow>
           ) : null}
         </div>
+        <FormRow id="intakeNote" label={STRINGS.intake.intakeNote}>
+          <Textarea id="intakeNote" className="min-h-20" {...register('intakeNote')} />
+        </FormRow>
       </Step>
 
       {photo ? (
@@ -302,6 +349,7 @@ export function IntakeForm({
               onChange={(event) => setFiles([...(event.target.files ?? [])])}
             />
           </FormRow>
+          <SignaturePad onChange={setSignature} />
         </Step>
       ) : null}
 

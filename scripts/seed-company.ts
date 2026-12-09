@@ -46,7 +46,15 @@ export interface Job {
   email?: string;
   item: [type: string, brand: string, model: string];
   identifier?: string;
+  accessories?: string[];
   problem: string;
+  /** More items on the same ticket (M15). */
+  extraItems?: {
+    item: [type: string, brand: string, model: string];
+    identifier?: string;
+    accessories?: string[];
+    problem?: string;
+  }[];
   tech: 1 | 2 | null;
   stop: Stop;
   /** Days from today; negative means overdue. */
@@ -181,11 +189,17 @@ export async function seedCompany(spec: CompanySpec, password: string): Promise<
     const created = await createTicket(front, {
       ...(known ? { customerId: known } : { fullName: job.customer, phone: job.phone, email: job.email }),
       serviceTypeId: serviceType!.id,
-      itemType: job.item[0],
-      itemBrand: job.item[1],
-      itemModel: job.item[2],
-      itemIdentifier: job.identifier,
-      problemDescription: job.problem,
+      items: [
+        { item: job.item, identifier: job.identifier, accessories: job.accessories, problem: job.problem },
+        ...(job.extraItems ?? []),
+      ].map((it) => ({
+        itemType: it.item[0],
+        brand: it.item[1],
+        model: it.item[2],
+        identifier: it.identifier,
+        accessories: it.accessories ?? [],
+        problem: it.problem,
+      })),
       priority: job.priority ?? 'normal',
       expectedDate: job.due === undefined || CLOSED.has(job.stop) ? undefined : dayOffset(job.due),
       customFields: job.customFields,

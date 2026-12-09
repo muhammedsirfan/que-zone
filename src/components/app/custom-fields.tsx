@@ -1,38 +1,36 @@
 'use client';
 
-import type { UseFormRegister } from 'react-hook-form';
+import type { UseFormRegisterReturn } from 'react-hook-form';
 import { CheckboxRow, describedBy, FormRow, NativeSelect } from '@/components/app/form';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import type { FieldDefinition } from '@/shared/schemas/fields';
-import type { IntakeInput } from '@/shared/schemas/tickets';
 
 /**
- * The inputs for a business's own fields. Each one is registered as `customFields.<key>` on the intake
- * form; `errors` holds the message per key, from the same schema the server uses.
+ * The inputs for a business's own fields. `field(key)` registers one (as `customFields.<key>` on the
+ * intake form); `errors` holds the message per key, from the same schema the server uses.
  */
 export function CustomFieldInputs({
   definitions,
-  register,
+  field,
   errors,
 }: {
   definitions: FieldDefinition[];
-  register: UseFormRegister<IntakeInput>;
+  field: (key: string) => UseFormRegisterReturn;
   errors: Record<string, string>;
 }) {
   return (
     <>
       {definitions.map((definition) => {
-        const name = `customFields.${definition.key}` as const;
         const id = `custom-${definition.key}`;
         const error = errors[definition.key];
         if (definition.type === 'boolean') {
-          return <CheckboxRow key={definition.id} label={definition.label} {...register(name)} />;
+          return <CheckboxRow key={definition.id} label={definition.label} {...field(definition.key)} />;
         }
         return (
           <FormRow key={definition.id} id={id} label={definition.label} error={error}>
             {definition.type === 'select' ? (
-              <NativeSelect {...describedBy(id, error)} {...register(name)}>
+              <NativeSelect {...describedBy(id, error)} {...field(definition.key)}>
                 <option value="" />
                 {definition.options.map((option) => (
                   <option key={option} value={option}>
@@ -41,7 +39,7 @@ export function CustomFieldInputs({
                 ))}
               </NativeSelect>
             ) : definition.type === 'text' ? (
-              <Textarea {...describedBy(id, error)} {...register(name)} />
+              <Textarea {...describedBy(id, error)} {...field(definition.key)} />
             ) : (
               <Input
                 type={definition.type === 'number' ? 'number' : 'date'}
@@ -49,7 +47,7 @@ export function CustomFieldInputs({
                 step={definition.type === 'number' ? 'any' : undefined}
                 className="h-11"
                 {...describedBy(id, error)}
-                {...register(name)}
+                {...field(definition.key)}
               />
             )}
           </FormRow>

@@ -120,7 +120,10 @@ export function SettingsForm({
 
       <Panel title={text.look}>
         <div className="flex flex-col gap-4">
-          <LogoUpload logoUrl={logoUrl} uploaded={logoUrl !== null && logoUrl !== (settings.logoUrl || null)} />
+          <LogoUpload
+            logoUrl={logoUrl}
+            uploaded={logoUrl !== null && logoUrl !== (settings.logoUrl || null)}
+          />
           {field('logoUrl', 'url')}
           <FormRow id="color" label={text.color} error={problem('color')}>
             <input

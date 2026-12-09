@@ -17,6 +17,7 @@ export interface Backdate {
 /** Table, the column that names the ticket, and its time columns. Later milestones add their tables. */
 const TABLES: [table: string, ticketColumn: string, columns: string[]][] = [
   ['tickets', 'id', ['created_at', 'updated_at', 'closed_at', 'hold_since']],
+  ['ticket_items', 'ticket_id', ['created_at', 'updated_at']],
   ['ticket_history', 'ticket_id', ['occurred_at']],
   ['inspections', 'ticket_id', ['created_at']],
   ['estimates', 'ticket_id', ['created_at']],

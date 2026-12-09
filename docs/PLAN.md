@@ -989,6 +989,11 @@ Design (binding, and it overrides the §2 decisions and §16 answers it lists in
 | Q58 | Which words can a business change, and where do the new words show? | Item, technician, repair and ticket, each singular and plural, English only. They appear on every staff screen, error messages in the app and the customer status page. The `/api/v1` answers and the page title of the status page use the default words. |
 | Q59 | Do custom fields appear on labels, in search or on the dashboard? | No. The ticket page shows them; the status page shows only fields marked public. |
 | Q60 | Can a field's type or key, or a service type's key, change? | No. Archive instead of delete. A field switched off still shows on tickets that have a value for it. |
+| Q72 | Is the problem per item or per ticket? (M15) | Per item. The first item's problem is required, later items' problem is optional; `tickets.problem_description` mirrors the first item that has one. |
+| Q73 | How many items and accessories? (M15) | At most 10 items per ticket; at most 20 accessories per item, 60 characters each. The electronics template no longer has an "Accessories received" custom field, because every item now has accessories. |
+| Q74 | Who may remove a photo? (M15) | Staff with `ticket.update` (admin, manager, reception). Technicians may add photos but not remove them. Removal hides the photo (soft delete); the file stays for the audit trail. |
+| Q75 | Until when can custom field values change? (M15, answers Q57) | The same window as items: while the ticket is open and before the Repair step. Audit records the changed keys only. |
+| Q76 | How is the intake signature stored? (M15) | A PNG as photo kind `signature` in the private bucket. It does not count toward the photo limit, is shown apart from the photos, a new one replaces the old one, and it follows the photo upload switch. |
 
 ---
 

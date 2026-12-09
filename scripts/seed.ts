@@ -54,10 +54,7 @@ async function seedTickets(adminUserId: string, technicianUserId: string) {
       fullName,
       phone,
       serviceTypeId: electronics.id,
-      itemType,
-      itemBrand,
-      itemModel,
-      problemDescription: problem,
+      items: [{ itemType, brand: itemBrand, model: itemModel, problem }],
       assignedTechnicianId: index < 2 ? technicianUserId : undefined,
     });
   }

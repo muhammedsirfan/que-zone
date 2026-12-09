@@ -11,6 +11,10 @@ export interface Catalog {
   notes: string[];
   publicNotes: string[];
   customFields?: (index: number) => Record<string, unknown>;
+  /** Accessories handed in with an item, per item type. */
+  accessories?: Record<string, string[]>;
+  /** Some tickets bring a second item (M15). */
+  multiItem?: boolean;
 }
 
 /** How many tickets end at each step. Enough closed ones to fill six months of reports. */
@@ -49,7 +53,9 @@ export function makeJobs(catalog: Catalog, scale = 1, only?: Stop[]): Job[] {
             : undefined,
         item: [type, brand, model],
         identifier: `${identifier}${String(1000 + i)}`,
+        accessories: i % 3 === 1 ? [] : catalog.accessories?.[type]?.slice(0, 1 + (i % 2)),
         problem: problems[i % problems.length]!,
+        extraItems: catalog.multiItem && i % 5 === 2 ? [extraItem(catalog, i)] : undefined,
         // Tickets still at the front desk are often not assigned yet.
         tech:
           stop === 'intake' && i % 2 === 0 ? null : stop === 'cancelled' ? null : (((i % 2) + 1) as 1 | 2),
@@ -72,4 +78,16 @@ export function makeJobs(catalog: Catalog, scale = 1, only?: Stop[]): Job[] {
     }
   }
   return jobs;
+}
+
+/** A second, different item for the same ticket. */
+function extraItem(catalog: Catalog, i: number): NonNullable<Job['extraItems']>[number] {
+  const [type, brand, model, identifier] = catalog.items[(i * 5 + 3) % catalog.items.length]!;
+  const problems = catalog.problems[type] ?? catalog.problems.default!;
+  return {
+    item: [type, brand, model],
+    identifier: `${identifier}${String(2000 + i)}`,
+    accessories: catalog.accessories?.[type]?.slice(0, 1),
+    problem: problems[(i + 1) % problems.length]!,
+  };
 }

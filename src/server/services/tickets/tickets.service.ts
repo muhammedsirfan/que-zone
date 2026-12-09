@@ -1,4 +1,4 @@
-import { and, desc, eq, inArray, isNull } from 'drizzle-orm';
+import { and, desc, eq, inArray, isNull, sql } from 'drizzle-orm';
 import { z } from 'zod';
 import { customers, memberships, serviceTypes, tickets, workflowStages } from '@/server/db/schema';
 import { withActor } from '@/server/db/with-actor';
@@ -13,14 +13,16 @@ import * as audit from '@/server/services/audit';
 import { createCustomer, getCustomer } from '@/server/services/customers';
 import * as events from '@/server/services/events';
 import { listFields } from '@/server/services/fields';
+import { addNote } from '@/server/services/notes';
 import { assertCan, assertCanOnTicket, scopeOf, type ActorContext } from '@/server/services/permissions';
 import { getBusiness, nextTicketNumber } from '@/server/services/tenancy';
 import { listTechnicians } from '@/server/services/users';
-import { initialStageId, recordAssigned, recordCreated } from '@/server/services/workflow';
+import { editWindow, initialStageId, recordAssigned, recordCreated } from '@/server/services/workflow';
 import { buildValuesSchema, type FieldDefinition, type FieldValue } from '@/shared/schemas/fields';
 import { IntakeSchema } from '@/shared/schemas/tickets';
 import { AssignTechnicianSchema } from '@/shared/schemas/workflow';
 import { STRINGS } from '@/shared/strings/en';
+import { insertItems, listItems } from './items.service';
 
 export async function listServiceTypes(
   actor: ActorContext,
@@ -85,15 +87,17 @@ export async function createTicket(
 
     const business = await getBusiness(actor);
     const stageId = await initialStageId(actor, input.serviceTypeId);
+    const first = input.items[0]!;
     const details = {
       serviceTypeId: input.serviceTypeId,
       priority: input.priority,
-      itemType: input.itemType,
-      itemBrand: input.itemBrand,
-      itemModel: input.itemModel,
-      itemIdentifier: input.itemIdentifier,
-      itemConditionNotes: input.itemConditionNotes,
-      problemDescription: input.problemDescription,
+      // Deprecated mirror of the first item (M15).
+      itemType: first.itemType,
+      itemBrand: first.brand,
+      itemModel: first.model,
+      itemIdentifier: first.identifier,
+      itemConditionNotes: first.conditionNotes,
+      problemDescription: first.problem!,
       expectedDate: input.expectedDate,
       assignedTechnicianId: input.assignedTechnicianId,
       customerId: customer.id,
@@ -111,9 +115,13 @@ export async function createTicket(
       .returning({ id: tickets.id, ticketNumber: tickets.ticketNumber });
     if (!row) throw new Error('Insert returned no row');
 
+    await insertItems(tx, actor, row.id, input.items);
     await recordCreated(actor, row.id, stageId);
+    if (input.intakeNote)
+      await addNote(actor, { ticketId: row.id, body: input.intakeNote, isInternal: true });
     await audit.record(tx, actor, 'ticket.create', 'ticket', row.id, undefined, {
       ...details,
+      items: input.items,
       // Keys only: a value may be personal (PLAN Q57).
       customFieldKeys: Object.keys(customFields),
       ticketNumber: row.ticketNumber,
@@ -144,6 +152,10 @@ const summaryColumns = {
   resolution: tickets.resolution,
   customerName: customers.fullName,
   technicianName: memberships.displayName,
+  itemCount: sql<number>`(select count(*) from ticket_items i
+    where i.ticket_id = ${tickets.id} and i.business_id = ${tickets.businessId} and i.deleted_at is null)`.mapWith(
+    Number,
+  ),
 };
 
 const technicianJoin = and(
@@ -214,7 +226,13 @@ export async function getTicket(actor: ActorContext, id: string) {
   if (!row) throw new NotFoundError();
   assertCan(actor, 'ticket.read', { type: 'ticket', assignedTechnicianId: row.assignedTechnicianId });
   const { storedFields, ...rest } = row;
-  return { ...rest, customFields: await describeFields(actor, row.serviceTypeId, storedFields) };
+  return {
+    ...rest,
+    storedFields: (storedFields ?? {}) as Record<string, FieldValue>,
+    customFields: await describeFields(actor, row.serviceTypeId, storedFields),
+    items: await listItems(actor, id),
+    editWindow: await editWindow(actor, id),
+  };
 }
 
 export interface TicketField {

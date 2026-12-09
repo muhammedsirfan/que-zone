@@ -38,10 +38,7 @@ export const TEMPLATES: Record<TemplateKey, BusinessTemplate> = {
         name: 'Laptop & electronics repair',
         itemIdentifierLabel: 'Serial number',
         presetRef: 'small',
-        fields: [
-          { key: 'accessories', label: 'Accessories received', type: 'text' },
-          { key: 'data_backup', label: 'Data backup needed', type: 'boolean' },
-        ],
+        fields: [{ key: 'data_backup', label: 'Data backup needed', type: 'boolean' }],
       },
     ],
   },

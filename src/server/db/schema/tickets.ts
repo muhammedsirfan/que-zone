@@ -118,6 +118,44 @@ export const tickets = pgTable(
   ],
 );
 
+/**
+ * The things a ticket covers (M15). `tickets.item_*` and `problem_description` mirror the first live item
+ * and are deprecated. Editable until the ticket reaches Repair (PLAN Q61); removal is a soft delete.
+ */
+export const ticketItems = pgTable(
+  'ticket_items',
+  {
+    id: id(),
+    businessId: businessId(),
+    ticketId: uuid('ticket_id').notNull(),
+    position: integer('position').notNull(),
+    itemType: text('item_type').notNull(),
+    brand: text('brand'),
+    model: text('model'),
+    identifier: text('identifier'),
+    accessories: text('accessories')
+      .array()
+      .notNull()
+      .default(sql`'{}'::text[]`),
+    conditionNotes: text('condition_notes'),
+    problem: text('problem'),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+    createdBy: createdBy(),
+    deletedAt: deletedAt(),
+  },
+  (t) => [
+    unique('ticket_items_id_business').on(t.id, t.businessId),
+    index('ticket_items_ticket').on(t.businessId, t.ticketId, t.position),
+    index('ticket_items_identifier').on(t.businessId, sql`upper(${t.identifier})`),
+    foreignKey({
+      name: 'ticket_items_ticket_same_business',
+      columns: [t.ticketId, t.businessId],
+      foreignColumns: [tickets.id, tickets.businessId],
+    }),
+  ],
+);
+
 export const ticketPhotos = pgTable(
   'ticket_photos',
   {

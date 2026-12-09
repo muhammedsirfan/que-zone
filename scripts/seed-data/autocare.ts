@@ -4,6 +4,12 @@ import { makeJobs } from './generate';
 export const AUTOCARE_JOBS = makeJobs({
   phonePrefix: '0503000',
   emailDomain: 'example.com',
+  accessories: Object.fromEntries(
+    ['Sedan', 'SUV', 'Hatchback', 'Pickup', 'Coupe', 'Van'].map((type) => [
+      type,
+      ['Spare key', 'Service book'],
+    ]),
+  ),
   customers: [
     'Khalid Al Suwaidi',
     'Maryam Al Hammadi',

@@ -4,6 +4,8 @@ import { makeJobs } from './generate';
 export const MOBILE_JOBS = makeJobs({
   phonePrefix: '0504000',
   emailDomain: 'example.com',
+  accessories: { Phone: ['Case', 'Charger'], Tablet: ['Charger', 'Stylus'], Watch: ['Charger'] },
+  multiItem: true,
   customers: [
     'Reem Al Falasi',
     'Sanjay Gupta',

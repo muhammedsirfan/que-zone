@@ -349,8 +349,7 @@ describe('AT3: services', () => {
         createTicket(u.actor, {
           customerId: (await makeTicket(businessId)).customerId,
           serviceTypeId: (await initialStage(businessId)).serviceTypeId,
-          itemType: 'Phone',
-          problemDescription: 'Cracked screen',
+          items: [{ itemType: 'Phone', problem: 'Cracked screen' }],
         }),
     ],
     [

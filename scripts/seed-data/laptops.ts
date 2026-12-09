@@ -8,7 +8,17 @@ export const LAPTOP_JOBS: Job[] = [
     customer: 'Ahmed Al Mansoori',
     phone: '0502000001',
     item: ['Laptop', 'Dell', 'Latitude 5420'],
+    identifier: 'CN0DL54201',
+    accessories: ['Charger', 'Laptop bag'],
     problem: 'Does not power on after a power cut',
+    extraItems: [
+      {
+        item: ['Monitor', 'Dell', 'P2422H'],
+        identifier: 'CN0P2422H7',
+        accessories: ['HDMI cable'],
+        problem: 'Flickers when the laptop is connected',
+      },
+    ],
     tech: 1,
     stop: 'intake',
     due: 4,
@@ -341,6 +351,8 @@ LAPTOP_JOBS.push(
     {
       phonePrefix: '0502100',
       emailDomain: 'example.com',
+      accessories: { Laptop: ['Charger', 'Laptop bag'], Desktop: ['Power cable', 'Keyboard'] },
+      multiItem: true,
       customers: [
         'Nadia Karim',
         'Thomas Reid',

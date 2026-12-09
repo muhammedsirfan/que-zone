@@ -85,8 +85,7 @@ describe('archiving a service type', () => {
         phone: '0501110000',
         fullName: 'Pat Doe',
         serviceTypeId: electronics.id,
-        itemType: 'Laptop',
-        problemDescription: 'Dead',
+        items: [{ itemType: 'Laptop', problem: 'Dead' }],
       }),
     ).rejects.toMatchObject({ code: 'QZ_SERVICE_TYPE' });
     await move(manager.actor, ticket.id, 'intake', 'inspection');

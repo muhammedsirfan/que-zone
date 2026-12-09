@@ -1,1 +1,8 @@
-export { confirmUpload, listPhotos, requestUpload, type Photo } from './photos.service';
+export {
+  confirmUpload,
+  getSignature,
+  listPhotos,
+  removePhoto,
+  requestUpload,
+  type Photo,
+} from './photos.service';

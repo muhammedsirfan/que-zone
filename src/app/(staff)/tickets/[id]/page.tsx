@@ -10,7 +10,8 @@ import { Badge } from '@/components/ui/badge';
 import { requireSession } from '@/server/auth/actor';
 import { orNotFound } from '@/server/lib/or-not-found';
 import { listNotes } from '@/server/services/notes';
-import { listPhotos } from '@/server/services/photos';
+import { listFields } from '@/server/services/fields';
+import { getSignature, listPhotos } from '@/server/services/photos';
 import { getTagUrl } from '@/server/services/qr';
 import { listRecords } from '@/server/services/records';
 import { getBusiness } from '@/server/services/tenancy';
@@ -19,12 +20,16 @@ import { listTechnicians } from '@/server/services/users';
 import { getAvailableTransitions, listStages } from '@/server/services/workflow';
 import { formatDate, formatDateTime } from '@/shared/domain/dates';
 import { formatFieldValue } from '@/shared/schemas/fields';
+import { itemTitle } from '@/shared/domain/items';
 import { formatPhone } from '@/shared/domain/phone';
 import { can, scopeOf } from '@/shared/permissions/can';
 import { fmt } from '@/shared/strings/en';
 import { getStrings } from '@/server/auth/words';
+import { FieldsEditor } from './fields-editor';
+import { ItemsPanel } from './items-panel';
 import { NextStep } from './next-step';
 import { NotesSection } from './notes-section';
+import { PhotoGrid } from './photo-grid';
 import { PhotoUploader } from './photo-uploader';
 import { RecordsPanel } from './records-panel';
 import { stagePanel } from './stage-panel';
@@ -61,7 +66,12 @@ export default async function TicketPage({ params, searchParams }: PageProps<'/t
     await listNotes(actor, id),
     await getTimeline(actor, id),
   ];
+  const signature = await getSignature(actor, id);
   const photoFailed = (await searchParams).photos === 'failed';
+  const mayUpdate = can(actor, 'ticket.update', resource);
+  const fieldDefinitions =
+    mayUpdate && ticket.editWindow.edit ? await listFields(actor, ticket.serviceTypeId) : [];
+  const [firstItem, ...otherItems] = ticket.items;
 
   const steps = (await listStages(actor)).filter(
     (stage) => stage.serviceTypeId === ticket.serviceTypeId && !stage.closesOnEnter,
@@ -105,7 +115,12 @@ export default async function TicketPage({ params, searchParams }: PageProps<'/t
           ) : null}
         </div>
         <p className="mt-4 text-2xl font-semibold tracking-tight">
-          {[ticket.itemBrand, ticket.itemModel, ticket.itemType].filter(Boolean).join(' ')}
+          {firstItem ? itemTitle(firstItem) : ticket.itemType}
+          {otherItems.length > 0 ? (
+            <span className="ml-2 text-base font-normal text-muted-foreground">
+              {fmt(STRINGS.items.more, { n: otherItems.length })}
+            </span>
+          ) : null}
         </p>
         <p className="mb-4 whitespace-pre-wrap text-muted-foreground">{ticket.problemDescription}</p>
         {steps.some((step) => step.key === ticket.stageKey) ? (
@@ -181,7 +196,6 @@ export default async function TicketPage({ params, searchParams }: PageProps<'/t
           <Panel title={STRINGS.tickets.details}>
             <dl className={DETAILS}>
               <Detail label={STRINGS.tickets.serviceType} value={ticket.serviceTypeName} />
-              <Detail label={ticket.itemIdentifierLabel} value={ticket.itemIdentifier} />
               <Detail
                 label={STRINGS.tickets.technician}
                 value={ticket.technicianName ?? STRINGS.tickets.unassigned}
@@ -191,40 +205,59 @@ export default async function TicketPage({ params, searchParams }: PageProps<'/t
                 label={STRINGS.tickets.expected}
                 value={ticket.expectedDate ? formatDate(ticket.expectedDate) : null}
               />
-              <Detail label={STRINGS.tickets.condition} value={ticket.itemConditionNotes} />
               {ticket.customFields.map((field) => (
                 <Detail key={field.key} label={field.label} value={formatFieldValue(field.value)} />
               ))}
             </dl>
+            {fieldDefinitions.length > 0 ? (
+              <FieldsEditor
+                ticketId={id}
+                version={ticket.version}
+                definitions={fieldDefinitions}
+                values={ticket.storedFields}
+              />
+            ) : null}
           </Panel>
 
           {tag ? <TagPanel ticketId={id} {...tag} /> : null}
         </aside>
 
         <div className="flex min-w-0 flex-col gap-4">
+          <Panel title={STRINGS.items.title}>
+            <ItemsPanel
+              ticketId={id}
+              version={ticket.version}
+              items={ticket.items}
+              identifierLabel={ticket.itemIdentifierLabel}
+              canEdit={mayUpdate && ticket.editWindow.edit}
+              canRemove={mayUpdate && ticket.editWindow.remove}
+              locked={mayUpdate && !closed && !ticket.editWindow.edit}
+            />
+          </Panel>
+
           <RecordsPanel {...panel.history} />
 
           <Panel title={STRINGS.photos.title}>
-            {photos.length === 0 ? (
-              <p className="text-muted-foreground">{STRINGS.photos.empty}</p>
-            ) : (
-              <ul className="grid grid-cols-3 gap-2 sm:grid-cols-4">
-                {photos.map((photo, index) => (
-                  <li key={photo.id}>
-                    <a href={photo.url} target="_blank" rel="noreferrer">
-                      <Image
-                        src={photo.url}
-                        alt={fmt(STRINGS.photos.alt, { n: index + 1 })}
-                        width={300}
-                        height={300}
-                        unoptimized
-                        className="aspect-square w-full rounded-lg border object-cover"
-                      />
-                    </a>
-                  </li>
-                ))}
-              </ul>
-            )}
+            <PhotoGrid
+              ticketId={id}
+              photos={photos.map((photo) => ({ id: photo.id, url: photo.url }))}
+              canRemove={mayUpdate}
+            />
+            {signature ? (
+              <figure className="mt-4">
+                <figcaption className="mb-1 text-sm text-muted-foreground">
+                  {STRINGS.photos.signature}
+                </figcaption>
+                <Image
+                  src={signature.url}
+                  alt={STRINGS.photos.signature}
+                  width={320}
+                  height={120}
+                  unoptimized
+                  className="h-24 w-auto rounded-lg border bg-white"
+                />
+              </figure>
+            ) : null}
             {business.featureFlags.photoUpload && can(actor, 'photo.upload', resource) ? (
               <div className="mt-3">
                 <PhotoUploader ticketId={id} maxLongEdge={business.settings.photo.maxLongEdgePx} />
