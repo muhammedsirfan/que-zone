@@ -1,6 +1,7 @@
 import { isSupportedCountry } from 'libphonenumber-js';
 import { z } from 'zod';
 import { isReadableOnWhite } from '@/shared/domain/colour';
+import { VocabularySchema } from '@/shared/domain/vocabulary';
 import { emptyAsUndefined, optionalText } from './common';
 
 /** `z.url()` alone would also accept `javascript:` addresses. */
@@ -32,6 +33,7 @@ export const BusinessSettingsSchema = z
         showItemSummary: z.boolean().default(true),
       })
       .prefault({}),
+    vocabulary: VocabularySchema,
   })
   .prefault({});
 
