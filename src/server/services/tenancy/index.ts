@@ -3,6 +3,8 @@ export {
   archiveServiceType,
   restoreServiceType,
   getBranding,
+  getPublicBrandingBySlug,
+  toBranding,
   getBusiness,
   getSettings,
   listServiceTypeSettings,
@@ -29,3 +31,4 @@ export {
 } from './platform.service';
 export { TEMPLATES, type BusinessTemplate } from './defaults/templates';
 export { DEFAULT_ROLE_PERMISSIONS, DEFAULT_ROLES, type DefaultRoleKey } from './defaults/roles';
+export { detectImageType, LOGO_MAX_BYTES, removeLogo, uploadLogo } from './branding';

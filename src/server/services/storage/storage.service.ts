@@ -8,9 +8,15 @@ export interface StorageProvider {
   stat(path: string): Promise<{ sizeBytes: number; contentType: string } | null>;
   getSignedViewUrls(paths: string[], ttlSeconds: number): Promise<Map<string, string>>;
   remove(path: string): Promise<void>;
+  /** Public assets (logos). Callers check permissions and file contents first. */
+  uploadPublic(bucket: string, path: string, bytes: Uint8Array, contentType: string): Promise<void>;
+  removePublic(bucket: string, path: string): Promise<void>;
+  publicUrl(bucket: string, path: string): string;
 }
 
 const BUCKET = 'ticket-photos';
+/** Public bucket for company logos (migration 0008). */
+export const BRAND_BUCKET = 'brand-assets';
 
 function failed(): never {
   throw new AppError('QZ_PHOTO_UPLOAD', STRINGS.errors.QZ_PHOTO_UPLOAD);
@@ -18,11 +24,25 @@ function failed(): never {
 
 /** Uses the secret key: callers must check permissions before calling. */
 class SupabaseStorageProvider implements StorageProvider {
-  private bucket() {
+  private bucket(name = BUCKET) {
     const env = getEnv();
     return createClient(env.NEXT_PUBLIC_SUPABASE_URL, env.SUPABASE_SECRET_KEY, {
       auth: { persistSession: false, autoRefreshToken: false },
-    }).storage.from(BUCKET);
+    }).storage.from(name);
+  }
+
+  async uploadPublic(bucket: string, path: string, bytes: Uint8Array, contentType: string) {
+    const { error } = await this.bucket(bucket).upload(path, bytes, { contentType, upsert: false });
+    if (error) failed();
+  }
+
+  async removePublic(bucket: string, path: string) {
+    await this.bucket(bucket).remove([path]);
+  }
+
+  /** Built by hand: the same address the storage client returns, without a network call. */
+  publicUrl(bucket: string, path: string) {
+    return `${getEnv().NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/public/${bucket}/${path}`;
   }
 
   async createSignedUpload(path: string) {

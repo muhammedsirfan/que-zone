@@ -7,6 +7,9 @@
 - `provisionBusiness(input)`: system only.
 - `getBusiness(actor)`, `nextTicketNumber(tx, prefix)`.
 - `getBranding(businessId)`: the only source of a business's name, logo, colour and contact details.
+- `getPublicBrandingBySlug(slug)`: public, name, logo and colour for `/w/{slug}`.
+- `uploadLogo(actor, bytes)`, `removeLogo(actor)`: `business.settings.manage`. PNG or JPEG, at most 1 MB,
+  checked by its first bytes; stored in the public `brand-assets` bucket.
 - `getSettings(actor)`, `updateSettings(actor, input)`: `business.settings.manage`.
 - `listServiceTypeSettings(actor)`, `updateServiceType(actor, input)`: `service_type.manage`.
 

@@ -12,6 +12,7 @@ import {
 } from '@/server/db/schema';
 import { withSystem } from '@/server/db/system';
 import { withActor, type Tx } from '@/server/db/with-actor';
+import { BRAND_BUCKET, getStorage } from '@/server/services/storage';
 import { ConflictError, NotFoundError } from '@/server/lib/errors';
 import * as audit from '@/server/services/audit';
 import * as events from '@/server/services/events';
@@ -205,10 +206,31 @@ export async function getBranding(businessId: string): Promise<Branding> {
       .where(eq(businesses.id, businessId)),
   );
   if (!row) throw new NotFoundError();
-  const { displayName, logoUrl, colors, contact } = BrandingSchema.parse(row.branding);
+  return toBranding(row.name, row.branding);
+}
+
+/** For the branded sign-in page `/w/{slug}`: name, logo and colour only. Null for an unknown slug. */
+export async function getPublicBrandingBySlug(
+  slug: string,
+): Promise<Pick<Branding, 'name' | 'logoUrl' | 'color'> | null> {
+  if (!/^[a-z0-9-]{1,64}$/.test(slug)) return null;
+  const [row] = await withSystem((tx) =>
+    tx
+      .select({ name: businesses.name, branding: businesses.branding })
+      .from(businesses)
+      .where(and(eq(businesses.slug, slug), isNull(businesses.deletedAt))),
+  );
+  if (!row) return null;
+  const { name, logoUrl, color } = toBranding(row.name, row.branding);
+  return { name, logoUrl, color };
+}
+
+/** One place that turns stored branding into what screens, labels and emails show. */
+export function toBranding(businessName: string, stored: unknown): Branding {
+  const { displayName, logoUrl, logoPath, colors, contact } = BrandingSchema.parse(stored);
   return {
-    name: displayName ?? row.name,
-    logoUrl: logoUrl ?? null,
+    name: displayName ?? businessName,
+    logoUrl: logoPath ? getStorage().publicUrl(BRAND_BUCKET, logoPath) : (logoUrl ?? null),
     color: brandColour(colors.primary),
     phone: contact.phone ?? null,
     email: contact.email ?? null,
@@ -477,6 +499,7 @@ export async function updateSettings(actor: ActorContext, raw: unknown): Promise
       defaultCountry: input.defaultCountry,
       ticketPrefix: input.ticketPrefix,
       settings: {
+        ...(row.settings as object),
         photo: { ...settings.photo, maxPerTicket: input.maxPerTicket },
         statusPage: {
           showItemSummary: input.showItemSummary,
@@ -487,6 +510,8 @@ export async function updateSettings(actor: ActorContext, raw: unknown): Promise
       branding: BrandingSchema.parse({
         displayName: input.displayName,
         logoUrl: input.logoUrl,
+        // Uploaded separately (branding.ts); the settings form never clears it.
+        logoPath: BrandingSchema.parse(row.branding).logoPath,
         colors: { primary: input.color },
         contact: {
           phone: input.phone,

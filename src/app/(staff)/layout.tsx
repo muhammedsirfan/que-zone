@@ -3,7 +3,17 @@ import { requireSession } from '@/server/auth/actor';
 import { getVocabulary } from '@/server/auth/words';
 import { VocabularyProvider } from '@/components/app/vocabulary';
 import { getBranding } from '@/server/services/tenancy';
+import type { Metadata } from 'next';
+import { tryGetActorContext } from '@/server/auth/actor';
 import { signOut } from '../(public)/login/actions';
+
+/** The business's logo is the browser tab icon too. */
+export async function generateMetadata(): Promise<Metadata> {
+  const actor = await tryGetActorContext();
+  if (!actor) return {};
+  const brand = await getBranding(actor.businessId);
+  return brand.logoUrl ? { icons: { icon: brand.logoUrl } } : {};
+}
 
 export default async function StaffLayout({ children }: LayoutProps<'/'>) {
   const { actor, member, roleNames } = await requireSession();

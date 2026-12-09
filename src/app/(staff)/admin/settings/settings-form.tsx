@@ -10,6 +10,7 @@ import type { SettingsForm as Settings } from '@/server/services/tenancy';
 import { useStrings } from '@/components/app/vocabulary';
 import { WORD_KEYS } from '@/shared/domain/vocabulary';
 import { saveSettingsAction } from './actions';
+import { LogoUpload } from './logo-upload';
 
 const CHECKS = ['customerStatusPage', 'showItemSummary', 'showExpectedDate', 'photoUpload'] as const;
 
@@ -19,7 +20,15 @@ interface Options {
   countries: { code: string; name: string }[];
 }
 
-export function SettingsForm({ settings, options }: { settings: Settings; options: Options }) {
+export function SettingsForm({
+  settings,
+  options,
+  logoUrl,
+}: {
+  settings: Settings;
+  options: Options;
+  logoUrl: string | null;
+}) {
   const STRINGS = useStrings();
   const text = STRINGS.settings;
   const [errors, setErrors] = useState<Record<string, string[]>>({});
@@ -111,6 +120,7 @@ export function SettingsForm({ settings, options }: { settings: Settings; option
 
       <Panel title={text.look}>
         <div className="flex flex-col gap-4">
+          <LogoUpload logoUrl={logoUrl} uploaded={logoUrl !== null && logoUrl !== (settings.logoUrl || null)} />
           {field('logoUrl', 'url')}
           <FormRow id="color" label={text.color} error={problem('color')}>
             <input

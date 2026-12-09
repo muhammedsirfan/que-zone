@@ -6,6 +6,7 @@ import { getStrings } from '@/server/auth/words';
 import { fmt } from '@/shared/strings/en';
 import { adminPages } from './admin-pages';
 import { MainNav, type NavLink } from './main-nav';
+import { ThemeToggle } from './theme-toggle';
 
 /**
  * The business's own brand and the menu: a slim bar on top of a phone or tablet, a sidebar on a
@@ -88,6 +89,7 @@ export async function AppHeader({
             {fmt(STRINGS.dashboard.roles, { roles: roleNames.join(', ') })}
           </span>
         </p>
+        <ThemeToggle />
         <form action={signOut}>
           <Button
             type="submit"

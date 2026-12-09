@@ -50,6 +50,11 @@ export const BrandingSchema = z
   .object({
     displayName: z.string().optional(),
     logoUrl: logoUrl.optional(),
+    /** An uploaded logo in the public `brand-assets` bucket (M14). Wins over `logoUrl`. */
+    logoPath: z
+      .string()
+      .regex(/^[0-9a-f-]{36}\/logo-[0-9a-f-]{36}\.(png|jpg)$/)
+      .optional(),
     colors: z
       .object({
         primary: colour.default('#1d4ed8'),

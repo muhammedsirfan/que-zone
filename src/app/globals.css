@@ -98,8 +98,12 @@
   --card-foreground: oklch(0.985 0 0);
   --popover: oklch(0.205 0 0);
   --popover-foreground: oklch(0.985 0 0);
-  --primary: oklch(0.922 0 0);
-  --primary-foreground: oklch(0.205 0 0);
+  /* The brand colour stays: buttons keep white text on it. Brand-coloured text is lightened below. */
+  --primary: var(--brand-primary);
+  --primary-foreground: #ffffff;
+  --success: #4ade80;
+  --warning: #fbbf24;
+  --warning-surface: oklch(0.32 0.06 75);
   --secondary: oklch(0.269 0 0);
   --secondary-foreground: oklch(0.985 0 0);
   --muted: oklch(0.269 0 0);
@@ -109,7 +113,7 @@
   --destructive: oklch(0.704 0.191 22.216);
   --border: oklch(1 0 0 / 10%);
   --input: oklch(1 0 0 / 15%);
-  --ring: oklch(0.556 0 0);
+  --ring: color-mix(in oklab, var(--brand-primary) 60%, white);
   --chart-1: oklch(0.87 0 0);
   --chart-2: oklch(0.556 0 0);
   --chart-3: oklch(0.439 0 0);
@@ -179,6 +183,14 @@
 }
 .label-text p:first-child {
   font-weight: 700;
+}
+
+/* Brand colours are dark (they carry white text), so as text on a dark page they are lightened. */
+.dark .text-primary {
+  color: color-mix(in oklab, var(--brand-primary) 45%, white);
+}
+.dark .border-primary {
+  border-color: color-mix(in oklab, var(--brand-primary) 60%, white);
 }
 
 /* One line weight for every icon. */

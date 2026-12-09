@@ -7,6 +7,8 @@ const nextConfig: NextConfig = {
   // phone numbers.
   logging: { serverFunctions: false, incomingRequests: { ignore: [/[?&]q=/] } },
   poweredByHeader: false,
+  // Logo uploads (1 MB at most, checked by the service) plus form overhead.
+  experimental: { serverActions: { bodySizeLimit: '2mb' } },
   // The content security policy is set per request in src/proxy.ts. Later rules win over earlier ones.
   headers: async () => [
     {

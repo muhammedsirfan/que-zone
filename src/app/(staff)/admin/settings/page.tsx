@@ -3,7 +3,7 @@ import type { Metadata } from 'next';
 import { PageTitle } from '@/components/app/panel';
 import { requireSession } from '@/server/auth/actor';
 import { orNotFound } from '@/server/lib/or-not-found';
-import { getSettings } from '@/server/services/tenancy';
+import { getBranding, getSettings } from '@/server/services/tenancy';
 import { getStrings } from '@/server/auth/words';
 import { SettingsForm } from './settings-form';
 
@@ -18,11 +18,13 @@ export default async function SettingsPage() {
   const STRINGS = await getStrings();
   const { actor } = await requireSession();
   const settings = await orNotFound(getSettings(actor));
+  const brand = await getBranding(actor.businessId);
   return (
     <>
       <PageTitle>{STRINGS.settings.title}</PageTitle>
       <SettingsForm
         settings={settings}
+        logoUrl={brand.logoUrl}
         options={{
           // The saved value stays selectable even when the list spells it differently ("UTC").
           timezones: [...new Set([settings.timezone, ...Intl.supportedValuesOf('timeZone')])],

@@ -1,1 +1,1 @@
-export { getStorage, type StorageProvider } from './storage.service';
+export { BRAND_BUCKET, getStorage, type StorageProvider } from './storage.service';
