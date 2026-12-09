@@ -24,5 +24,11 @@ export function adminPages(subject: PermissionSubject) {
       hint: admin.serviceTypesHint,
       show: can(subject, 'service_type.manage'),
     },
+    {
+      href: '/admin/fields',
+      title: admin.fields,
+      hint: admin.fieldsHint,
+      show: can(subject, 'workflow.manage'),
+    },
   ].filter((page) => page.show);
 }
