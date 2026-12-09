@@ -23,7 +23,7 @@ const LATEST = 4;
 export default async function DashboardPage() {
   const STRINGS = await getStrings();
   const text = STRINGS.dashboard;
-  const { actor, member } = await requireSession();
+  const { actor } = await requireSession();
   const reads = !!scopeOf(actor, 'ticket.read');
   const counts = reads && scopeOf(actor, 'dashboard.view') ? await dashboardCounts(actor) : null;
 
@@ -50,14 +50,11 @@ export default async function DashboardPage() {
 
   return (
     <>
-      <h1 className="sr-only">{text.title}</h1>
-      <section className="mb-6 flex flex-wrap items-center justify-between gap-4 rounded-2xl bg-gradient-to-br from-primary via-primary to-slate-900 p-5 text-primary-foreground shadow-md sm:p-7">
+      <header className="mb-6 flex flex-wrap items-center justify-between gap-4">
         <div className="min-w-0">
-          <p className="text-2xl font-semibold tracking-tight sm:text-3xl">
-            {fmt(text.welcome, { name: member.displayName.split(' ')[0] ?? member.displayName })}
-          </p>
+          <h1 className="text-2xl font-semibold tracking-tight">{text.title}</h1>
           {counts ? (
-            <p className="mt-1 text-sm text-primary-foreground/80">
+            <p className="mt-1 text-sm text-muted-foreground">
               {fmt(text.summary, {
                 open: String(counts.stages.reduce((sum, stage) => sum + stage.count, 0)),
                 overdue: String(counts.overdue),
@@ -67,48 +64,48 @@ export default async function DashboardPage() {
           ) : null}
         </div>
         {can(actor, 'ticket.create') ? (
-          <Link
-            href="/tickets/new"
-            className={buttonVariants({
-              variant: 'secondary',
-              className: 'h-11 gap-2 bg-white px-5 text-slate-900 shadow-sm hover:bg-white/90',
-            })}
-          >
+          <Link href="/tickets/new" className={buttonVariants({ className: 'h-11 gap-2 px-5' })}>
             <Plus aria-hidden className="size-4" />
             {STRINGS.nav.newTicket}
           </Link>
         ) : null}
-      </section>
+      </header>
 
       <div className="flex flex-col gap-6">
         {counts && actor.userId ? <Totals counts={counts} userId={actor.userId} /> : null}
 
-        {reads ? (
-          <section>
-            <h2 className="mb-3 font-semibold">{text.needsNow}</h2>
-            {groups.length === 0 ? (
-              <p className="rounded-xl border border-dashed p-4 text-muted-foreground">{text.nothingNow}</p>
-            ) : (
-              <div className="flex flex-col gap-4">
-                {groups.map((group) => (
-                  <div key={group.title}>
-                    <h3 className="mb-2 text-sm text-muted-foreground">{group.title}</h3>
-                    <TicketList tickets={group.tickets} stages={stages} empty={STRINGS.tickets.empty} />
+        <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_24rem]">
+          <div className="flex min-w-0 flex-col gap-6">
+            {reads ? (
+              <section>
+                <h2 className="mb-3 text-base font-medium">{text.needsNow}</h2>
+                {groups.length === 0 ? (
+                  <p className="rounded-lg border border-dashed p-4 text-muted-foreground">
+                    {text.nothingNow}
+                  </p>
+                ) : (
+                  <div className="flex flex-col gap-4">
+                    {groups.map((group) => (
+                      <div key={group.title}>
+                        <h3 className="mb-2 text-sm text-muted-foreground">{group.title}</h3>
+                        <TicketList tickets={group.tickets} stages={stages} empty={STRINGS.tickets.empty} />
+                      </div>
+                    ))}
                   </div>
-                ))}
-              </div>
-            )}
-          </section>
-        ) : null}
+                )}
+              </section>
+            ) : null}
 
-        {counts ? <ByStep stages={counts.stages} /> : null}
+            {reads && (latest.length > 0 || shown.size === 0) ? (
+              <section>
+                <h2 className="mb-3 text-base font-medium">{text.latest}</h2>
+                <TicketList tickets={latest} stages={stages} empty={STRINGS.tickets.empty} />
+              </section>
+            ) : null}
+          </div>
 
-        {reads && (latest.length > 0 || shown.size === 0) ? (
-          <section>
-            <h2 className="mb-3 font-semibold">{text.latest}</h2>
-            <TicketList tickets={latest} stages={stages} empty={STRINGS.tickets.empty} />
-          </section>
-        ) : null}
+          {counts ? <ByStep stages={counts.stages} /> : null}
+        </div>
       </div>
     </>
   );

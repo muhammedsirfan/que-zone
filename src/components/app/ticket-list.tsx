@@ -23,11 +23,11 @@ export async function TicketList({
 }) {
   const STRINGS = await getStrings();
   if (tickets.length === 0) {
-    return <p className="rounded-xl border border-dashed p-6 text-center text-muted-foreground">{empty}</p>;
+    return <p className="rounded-lg border border-dashed p-6 text-center text-muted-foreground">{empty}</p>;
   }
   const text = STRINGS.tickets;
   return (
-    <div className="@container overflow-hidden rounded-xl border bg-card shadow-sm">
+    <div className="@container overflow-hidden rounded-lg border bg-card">
       <div
         aria-hidden
         className={`hidden border-b bg-muted/60 px-4 py-2.5 text-xs font-medium text-muted-foreground @2xl:grid ${COLUMNS}`}
@@ -51,7 +51,7 @@ export async function TicketList({
                 <span className="flex flex-wrap items-center gap-2 @2xl:flex-col @2xl:items-start @2xl:gap-1">
                   <TicketTag number={ticket.ticketNumber} />
                   {ticket.onHold ? (
-                    <Badge className="bg-warning-surface text-warning">
+                    <Badge variant="outline" className="text-warning">
                       <PauseCircle aria-hidden />
                       {STRINGS.nextStep.hold}
                     </Badge>
@@ -61,9 +61,9 @@ export async function TicketList({
                       variant="outline"
                       className={
                         ticket.priority === 'urgent'
-                          ? 'border-red-200 bg-red-50 text-red-700'
+                          ? 'text-destructive'
                           : ticket.priority === 'high'
-                            ? 'border-amber-200 bg-amber-50 text-amber-800'
+                            ? 'text-warning'
                             : ''
                       }
                     >

@@ -104,8 +104,12 @@ export function IntakeForm({
   });
 
   return (
-    <form onSubmit={submit} noValidate className="mx-auto flex max-w-3xl flex-col gap-5">
-      <Step n={1} title={STRINGS.intake.customerStep}>
+    <form
+      onSubmit={submit}
+      noValidate
+      className="grid items-start gap-5 lg:grid-cols-[minmax(20rem,26rem)_minmax(0,1fr)]"
+    >
+      <Step n={1} title={STRINGS.intake.customerStep} className="lg:col-start-1">
         {found ? (
           <div className="rounded-xl border bg-muted/40 p-4">
             <p className="text-sm text-muted-foreground">{STRINGS.intake.existing}</p>
@@ -189,7 +193,7 @@ export function IntakeForm({
         )}
       </Step>
 
-      <Step n={2} title={STRINGS.intake.itemStep}>
+      <Step n={2} title={STRINGS.intake.itemStep} className="lg:col-start-2 lg:row-span-3 lg:row-start-1">
         {serviceTypes.length > 1 ? (
           <fieldset aria-describedby={errors.serviceTypeId ? 'serviceTypeId-error' : undefined}>
             <legend className="mb-2 text-sm font-medium">{STRINGS.tickets.serviceType}</legend>
@@ -216,14 +220,14 @@ export function IntakeForm({
             ) : null}
           </fieldset>
         ) : null}
-        <FormRow id="itemType" label={STRINGS.tickets.itemType} error={errors.itemType?.message}>
-          <Input
-            className="h-11"
-            {...describedBy('itemType', errors.itemType?.message)}
-            {...register('itemType')}
-          />
-        </FormRow>
-        <div className="grid gap-4 sm:grid-cols-2">
+        <div className="grid gap-4 md:grid-cols-3">
+          <FormRow id="itemType" label={STRINGS.tickets.itemType} error={errors.itemType?.message}>
+            <Input
+              className="h-11"
+              {...describedBy('itemType', errors.itemType?.message)}
+              {...register('itemType')}
+            />
+          </FormRow>
           <FormRow id="itemBrand" label={STRINGS.tickets.brand}>
             <Input id="itemBrand" className="h-11" {...register('itemBrand')} />
           </FormRow>
@@ -237,20 +241,23 @@ export function IntakeForm({
             <Input id="itemIdentifier" className="h-11" {...register('itemIdentifier')} />
           </FormRow>
         ) : null}
-        <FormRow id="itemConditionNotes" label={STRINGS.tickets.condition}>
-          <Textarea id="itemConditionNotes" {...register('itemConditionNotes')} />
-        </FormRow>
-        <FormRow
-          id="problemDescription"
-          label={STRINGS.tickets.problem}
-          error={errors.problemDescription?.message}
-        >
-          <Textarea
-            {...describedBy('problemDescription', errors.problemDescription?.message)}
-            {...register('problemDescription')}
-          />
-        </FormRow>
-        <div className="grid gap-4 sm:grid-cols-2">
+        <div className="grid gap-4 md:grid-cols-2">
+          <FormRow id="itemConditionNotes" label={STRINGS.tickets.condition}>
+            <Textarea id="itemConditionNotes" className="min-h-28" {...register('itemConditionNotes')} />
+          </FormRow>
+          <FormRow
+            id="problemDescription"
+            label={STRINGS.tickets.problem}
+            error={errors.problemDescription?.message}
+          >
+            <Textarea
+              className="min-h-28"
+              {...describedBy('problemDescription', errors.problemDescription?.message)}
+              {...register('problemDescription')}
+            />
+          </FormRow>
+        </div>
+        <div className="grid gap-4 md:grid-cols-3">
           <FormRow id="priority" label={STRINGS.tickets.priority}>
             <NativeSelect id="priority" {...register('priority')}>
               {TICKET_PRIORITIES.map((priority) => (
@@ -268,23 +275,23 @@ export function IntakeForm({
               {...register('expectedDate')}
             />
           </FormRow>
+          {technicians.length > 0 ? (
+            <FormRow id="assignedTechnicianId" label={STRINGS.tickets.technician}>
+              <NativeSelect id="assignedTechnicianId" {...register('assignedTechnicianId')}>
+                <option value="">{STRINGS.tickets.unassigned}</option>
+                {technicians.map((technician) => (
+                  <option key={technician.userId} value={technician.userId}>
+                    {technician.displayName}
+                  </option>
+                ))}
+              </NativeSelect>
+            </FormRow>
+          ) : null}
         </div>
-        {technicians.length > 0 ? (
-          <FormRow id="assignedTechnicianId" label={STRINGS.tickets.technician}>
-            <NativeSelect id="assignedTechnicianId" {...register('assignedTechnicianId')}>
-              <option value="">{STRINGS.tickets.unassigned}</option>
-              {technicians.map((technician) => (
-                <option key={technician.userId} value={technician.userId}>
-                  {technician.displayName}
-                </option>
-              ))}
-            </NativeSelect>
-          </FormRow>
-        ) : null}
       </Step>
 
       {photo ? (
-        <Step n={3} title={STRINGS.intake.photoStep}>
+        <Step n={3} title={STRINGS.intake.photoStep} className="lg:col-start-1">
           <FormRow id="photos" label={STRINGS.intake.photos}>
             <Input
               id="photos"
@@ -298,14 +305,16 @@ export function IntakeForm({
         </Step>
       ) : null}
 
-      <ErrorText message={error} />
-      <Button type="submit" className="h-12 text-base shadow-md" disabled={busy}>
-        {status === 'uploading'
-          ? STRINGS.intake.uploading
-          : busy
-            ? STRINGS.intake.submitting
-            : STRINGS.intake.submit}
-      </Button>
+      <div className="flex flex-col gap-3 lg:col-start-1">
+        <ErrorText message={error} />
+        <Button type="submit" className="h-12 text-base shadow-md" disabled={busy}>
+          {status === 'uploading'
+            ? STRINGS.intake.uploading
+            : busy
+              ? STRINGS.intake.submitting
+              : STRINGS.intake.submit}
+        </Button>
+      </div>
     </form>
   );
 }

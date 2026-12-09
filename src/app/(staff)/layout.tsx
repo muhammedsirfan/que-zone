@@ -24,7 +24,7 @@ export default async function StaffLayout({ children }: LayoutProps<'/'>) {
       />
       {/* The bottom padding keeps content clear of the phone tab bar. */}
       <main className="min-w-0 flex-1 p-4 pb-24 lg:p-8">
-        <div className="mx-auto w-full max-w-6xl">
+        <div className="mx-auto w-full max-w-[1800px]">
           <VocabularyProvider vocabulary={vocabulary}>{children}</VocabularyProvider>
         </div>
       </main>

@@ -35,7 +35,7 @@ export function MainNav({ links }: { links: NavLink[] }) {
               <Link
                 href={link.href}
                 aria-current={link.href === active ? 'page' : undefined}
-                className="flex min-h-14 flex-col items-center justify-center gap-1 text-xs text-muted-foreground transition-colors aria-[current=page]:font-semibold aria-[current=page]:text-primary lg:min-h-11 lg:flex-row lg:justify-start lg:gap-3 lg:rounded-lg lg:px-3 lg:text-sm lg:font-medium lg:text-slate-300 lg:hover:bg-white/10 lg:hover:text-white lg:aria-[current=page]:bg-primary lg:aria-[current=page]:text-primary-foreground"
+                className="flex min-h-14 flex-col items-center justify-center gap-1 text-xs text-muted-foreground transition-colors aria-[current=page]:font-semibold aria-[current=page]:text-primary lg:min-h-11 lg:flex-row lg:justify-start lg:gap-3 lg:rounded-lg lg:px-3 lg:text-sm lg:font-medium lg:hover:bg-muted lg:hover:text-foreground lg:aria-[current=page]:bg-muted lg:aria-[current=page]:text-foreground"
               >
                 <Icon aria-hidden className="size-5 lg:size-4" />
                 {link.label}

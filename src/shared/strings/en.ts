@@ -230,7 +230,6 @@ export const STRINGS = {
     latest: 'Latest {tickets}',
     openByStep: 'Open {tickets} by step',
     open: 'Open {tickets}',
-    welcome: 'Welcome back, {name}',
     summary: '{open} open, {overdue} overdue, {hold} on hold',
     mine: 'Assigned to me',
     onHold: 'On hold',

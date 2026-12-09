@@ -8,7 +8,7 @@ export const metadata: Metadata = { title: STRINGS.auth.title };
 export default async function LoginPage({ searchParams }: PageProps<'/login'>) {
   const { error } = await searchParams;
   return (
-    <main className="flex flex-1 items-center justify-center bg-gradient-to-br from-primary/10 via-background to-background p-4">
+    <main className="flex flex-1 items-center justify-center bg-background p-4">
       <div className="w-full max-w-sm">
         <div className="mb-6 flex flex-col items-center gap-3 text-center">
           <span className="flex size-14 items-center justify-center rounded-2xl bg-primary text-primary-foreground shadow-md">
