@@ -11,6 +11,7 @@ export {
   type Stage,
 } from './history.service';
 export { completeTicket, releaseHold, setHold } from './hold.service';
+export { listStepLabels, renameSteps, type StepLabels } from './steps.service';
 export type { TicketState } from './ticket-state';
 export {
   getAvailableTransitions,

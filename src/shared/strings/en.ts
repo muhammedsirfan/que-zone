@@ -370,6 +370,8 @@ export const STRINGS = {
     serviceTypesHint: 'Add kinds of job, and change their names and labels.',
     fields: 'Extra questions',
     fieldsHint: 'Questions your staff answer when something is taken in.',
+    steps: 'Step names',
+    stepsHint: 'Rename the steps, what customers read and the buttons.',
   },
   tag: {
     title: 'Label and QR tag',
@@ -426,6 +428,18 @@ export const STRINGS = {
     archivedBadge: 'Switched off',
     archivedHint: '— Not offered for new {tickets}. Open {tickets} carry on.',
     added: 'Added.',
+  },
+  steps: {
+    title: 'Step names',
+    intro:
+      'Rename steps and buttons to suit your business. The order of steps and who may do what do not change.',
+    stepsTitle: 'Steps',
+    stepName: 'Step name',
+    publicLabel: 'What the customer reads',
+    buttonsTitle: 'Buttons',
+    button: '{from} to {to}',
+    save: 'Save names',
+    saved: 'Saved.',
   },
   fields: {
     title: 'Extra questions',

@@ -30,5 +30,11 @@ export function adminPages(subject: PermissionSubject) {
       hint: admin.fieldsHint,
       show: can(subject, 'workflow.manage'),
     },
+    {
+      href: '/admin/steps',
+      title: admin.steps,
+      hint: admin.stepsHint,
+      show: can(subject, 'workflow.manage'),
+    },
   ].filter((page) => page.show);
 }
