@@ -82,6 +82,16 @@ describe('searching tickets', () => {
     expect(await ids(admin, { to: '2026-03-04' })).toEqual([cancelled, plain]);
   });
 
+  it('puts a ticket taken in after midnight on the local day, not the UTC one', async () => {
+    const other = await makeBusiness();
+    const boss = await makeUser(other, 'admin');
+    const night = (await makeTicket(other)).id;
+    // 01:30 on 6 March in Dubai is still 5 March in UTC.
+    await created(night, '2026-03-05T21:30:00Z');
+    expect(await ids(boss, { from: '2026-03-06', to: '2026-03-06' })).toEqual([night]);
+    expect(await ids(boss, { to: '2026-03-05' })).toEqual([]);
+  });
+
   it('shows a technician only assigned tickets', async () => {
     expect(await ids(technician, {})).toEqual([held]);
     expect(await ids(technician, { q: '4567' })).toEqual([]);
