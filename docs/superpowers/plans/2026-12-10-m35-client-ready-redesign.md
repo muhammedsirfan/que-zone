@@ -24,4 +24,10 @@ and the Cue Zone logo should be used. Everything must be ready to deploy on Verc
 - **Bug fixed.** `fillDeep` turned string lists into objects (billing page crashed); unit test added.
 
 ## Checks
-typecheck, lint, `pnpm test`, `pnpm build`, screenshots of every page at desktop, tablet and phone, light and dark.
+- typecheck, lint, `pnpm test` (219), `pnpm build`.
+- Screenshots (Playwright, production build) at desktop, tablet and phone, light and dark: no console errors,
+  no sideways scroll.
+- `pnpm test:e2e`: 95 passed, 4 skipped by design, 7 failed on the first run (colour contrast in the sidebar
+  and tracking card, and the tracking page showing the phone twice). After the fixes, `a11y`, `platform`, `qr`
+  and `settings` re-run: 24 passed. `pnpm test:int` not run (no service or schema change besides the default
+  colour constant).
