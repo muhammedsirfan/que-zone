@@ -22,7 +22,7 @@ commercial platform design (`docs/superpowers/specs/2026-12-09-commercial-platfo
 | Gap | Note |
 |---|---|
 | Edit custom field values after intake | Q57 |
-| Edit item details after the Repair step, remove a photo | Item edits stop at Repair by design (Q61); photo removal was never built |
+| Edit item details after the Repair step | Item edits stop at Repair by design (Q61); photos can be removed (Q74) |
 | Reactivate a switched-off user from a screen | SRS AD-03 |
 | A `handover.check` permission | Ticking handover items uses `handover.record` |
 | Arabic right-to-left layout | SRS PWA-06 |
