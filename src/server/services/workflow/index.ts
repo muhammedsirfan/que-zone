@@ -17,6 +17,7 @@ export { listStepLabels, renameSteps, type StepLabels } from './steps.service';
 export type { TicketState } from './ticket-state';
 export {
   getAvailableTransitions,
+  listMoves,
   transition,
   type AvailableTransition,
   type TransitionResult,

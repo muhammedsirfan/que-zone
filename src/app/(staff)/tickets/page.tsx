@@ -6,7 +6,7 @@ import { requireSession } from '@/server/auth/actor';
 import { orNotFound } from '@/server/lib/or-not-found';
 import { searchTickets } from '@/server/services/search';
 import { listTechnicians } from '@/server/services/users';
-import { listStages } from '@/server/services/workflow';
+import { listMoves, listStages } from '@/server/services/workflow';
 import { can, scopeOf } from '@/shared/permissions/can';
 import { TicketFilterSchema, type TicketFilter } from '@/shared/schemas/search';
 import { getBusinessToday, getStrings } from '@/server/auth/words';
@@ -124,7 +124,11 @@ export default async function TicketsPage({ searchParams }: PageProps<'/tickets'
       />
       {board ? (
         <>
-          <TicketBoard steps={steps.filter((s) => !s.closesOnEnter)} tickets={cards} />
+          <TicketBoard
+            steps={steps.filter((s) => !s.closesOnEnter)}
+            tickets={cards}
+            moves={await listMoves(actor)}
+          />
           {nextBefore ? (
             <p className="text-sm text-muted-foreground">
               {fmt(STRINGS.tickets.boardMore, { n: BOARD_SIZE })}

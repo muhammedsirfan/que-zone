@@ -33,9 +33,12 @@ export interface BoardTicket {
 export function TicketBoard({
   steps,
   tickets,
+  moves,
 }: {
   steps: { key: string; name: string }[];
   tickets: BoardTicket[];
+  /** From each step, the steps this person may move a ticket to (`workflow.listMoves`). */
+  moves: Record<string, string[]>;
 }) {
   const STRINGS = useStrings();
   const fill = useFill();
@@ -47,14 +50,22 @@ export function TicketBoard({
   function move(ticket: BoardTicket, to: string) {
     setOver(undefined);
     if (to === ticket.stageKey) return;
+    if (!moves[ticket.stageKey]?.includes(to)) {
+      const target = steps.find((s) => s.key === to)?.name ?? to;
+      setNote(fmt(STRINGS.tickets.moveNotAllowed, { number: ticket.ticketNumber, step: target }));
+      return;
+    }
     start(async () => {
       const result = await boardMoveAction({ ticketId: ticket.id, from: ticket.stageKey, to });
       if (result.moved) {
         setNote(undefined);
         router.refresh();
-      } else {
-        setNote(fmt(STRINGS.tickets.moveOpened, { ticket: ticket.ticketNumber }));
+      } else if (result.needsDetails) {
+        setNote(fmt(STRINGS.tickets.moveOpened, { number: ticket.ticketNumber }));
         router.push(`/tickets/${ticket.id}`);
+      } else {
+        setNote(`${ticket.ticketNumber}: ${result.message}`);
+        router.refresh();
       }
     });
   }
@@ -146,22 +157,24 @@ export function TicketBoard({
                         ) : null}
                       </span>
                     </Link>
-                    <NativeSelect
-                      aria-label={fmt(fill(STRINGS.tickets.moveTo), { ticket: ticket.ticketNumber })}
-                      value=""
-                      disabled={busy}
-                      onChange={(e) => move(ticket, e.target.value)}
-                      className="mt-2 h-11 text-sm"
-                    >
-                      <option value="">{STRINGS.tickets.moveChoose}</option>
-                      {steps
-                        .filter((s) => s.key !== ticket.stageKey)
-                        .map((s) => (
-                          <option key={s.key} value={s.key}>
-                            {s.name}
-                          </option>
-                        ))}
-                    </NativeSelect>
+                    {(moves[ticket.stageKey] ?? []).length > 0 ? (
+                      <NativeSelect
+                        aria-label={fmt(STRINGS.tickets.moveTo, { number: ticket.ticketNumber })}
+                        value=""
+                        disabled={busy}
+                        onChange={(e) => move(ticket, e.target.value)}
+                        className="mt-2 h-11 text-sm"
+                      >
+                        <option value="">{STRINGS.tickets.moveChoose}</option>
+                        {steps
+                          .filter((s) => moves[ticket.stageKey]?.includes(s.key))
+                          .map((s) => (
+                            <option key={s.key} value={s.key}>
+                              {s.name}
+                            </option>
+                          ))}
+                      </NativeSelect>
+                    ) : null}
                   </li>
                 ))}
               </ul>

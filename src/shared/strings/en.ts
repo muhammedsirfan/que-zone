@@ -128,9 +128,10 @@ export const STRINGS = {
     views: 'Show as',
     boardEmpty: 'Nothing here',
     boardMore: 'Showing the newest {n}. Use the filters to find others.',
-    moveTo: 'Move {ticket} to',
+    moveTo: 'Move {number} to',
     moveChoose: 'Move to…',
-    moveOpened: 'This move needs more details, so {ticket} was opened.',
+    moveOpened: 'This move needs more details, so {number} was opened.',
+    moveNotAllowed: '{number} cannot go straight to {step}. Use the steps offered in its "Move to" list.',
   },
   intake: {
     fixOne: '1 field above needs fixing.',
@@ -825,7 +826,8 @@ export const STRINGS = {
       includedChats: 'Chats included a month',
       includedMinutes: 'Voice minutes included a month',
       chatPrice: 'Price of an extra chat (AED)',
-      extraHint: 'Extra voice minutes are charged at each company’s voice rate (Billing tab, default AED 1.00).',
+      extraHint:
+        'Extra voice minutes are charged at each company’s voice rate (Billing tab, default AED 1.00).',
       onSale: 'On sale',
       bands: 'Price bands',
       minStaff: 'From (staff)',
@@ -1365,7 +1367,8 @@ export const STRINGS = {
       body: '{business} is ready on QUE ZONE. Choose your password with the button below to sign in.',
       button: 'Set my password',
       username: 'After that, sign in with your email address: {email}',
-      expires: 'The link works once and for 24 hours. If it has expired, use "Forgot password" on the sign-in page.',
+      expires:
+        'The link works once and for 24 hours. If it has expired, use "Forgot password" on the sign-in page.',
     },
     trackingLink: {
       subject: 'Follow your {ticket} {number}',

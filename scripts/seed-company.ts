@@ -81,6 +81,8 @@ export interface Person {
   local: string;
   name: string;
   roleKey: 'admin' | 'manager' | 'reception' | 'technician';
+  /** A real address to sign in with; defaults to `{local}@{slug}.test`. */
+  email?: string;
 }
 
 export interface CompanySpec {
@@ -91,6 +93,8 @@ export interface CompanySpec {
   defaultCountry: string;
   ticketPrefix: string;
   template: TemplateKey;
+  /** File name in seed-assets without `.png`; defaults to the slug. */
+  logo?: string;
   color: string;
   contact: { phone: string; email: string; address: string; website?: string };
   team: readonly Person[];
@@ -149,7 +153,7 @@ export async function seedCompany(spec: CompanySpec, password: string): Promise<
   for (const person of spec.team) {
     ids[person.local] = await createStaff({
       businessId,
-      email: `${person.local}@${spec.slug}.test`,
+      email: person.email ?? `${person.local}@${spec.slug}.test`,
       displayName: person.name,
       roleKey: person.roleKey,
       mustChangePassword: false,
@@ -179,7 +183,7 @@ export async function seedCompany(spec: CompanySpec, password: string): Promise<
       .set({ branding: { ...branding, colors: { primary: spec.color }, contact: spec.contact } })
       .where(eq(businesses.id, businessId));
   });
-  const logo = await readFile(path.join(import.meta.dirname, 'seed-assets', `${spec.slug}.png`));
+  const logo = await readFile(path.join(import.meta.dirname, 'seed-assets', `${spec.logo ?? spec.slug}.png`));
   await uploadLogo(admin, new Uint8Array(logo));
 
   const [serviceType] = await listServiceTypes(front);
@@ -334,7 +338,6 @@ export async function seedCompany(spec: CompanySpec, password: string): Promise<
     return ticketId;
   }
 
-  process.stdout.write(
-    `${spec.slug}: created with ${spec.team.map((p) => p.local).join('|')}@${spec.slug}.test and ${spec.jobs.length} tickets\n`,
-  );
+  const logins = spec.team.map((p) => p.email ?? `${p.local}@${spec.slug}.test`).join(', ');
+  process.stdout.write(`${spec.slug}: created with ${logins} and ${spec.jobs.length} tickets\n`);
 }

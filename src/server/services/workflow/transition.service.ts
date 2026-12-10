@@ -4,7 +4,7 @@ import { currentTx, withActor, type Tx } from '@/server/db/with-actor';
 import { ConflictError, ForbiddenError, ValidationError, WorkflowError } from '@/server/lib/errors';
 import * as audit from '@/server/services/audit';
 import * as events from '@/server/services/events';
-import { assertCan, can, type ActorContext } from '@/server/services/permissions';
+import { assertCan, can, scopeOf, type ActorContext } from '@/server/services/permissions';
 import { TransitionSchema } from '@/shared/schemas/workflow';
 import { STRINGS } from '@/shared/strings/en';
 import { GUARD_PARAMS } from './guard-keys';
@@ -183,6 +183,40 @@ export async function transition(actor: ActorContext, raw: unknown): Promise<Tra
 
   if (!joined && !result.replayed) await events.dispatchPending();
   return result;
+}
+
+/**
+ * For the board: from each step, the steps this person's role may move an open ticket to (the graph only;
+ * records and rules are still checked by `transition`). Keyed by step key, merged across service types.
+ */
+export async function listMoves(actor: ActorContext): Promise<Record<string, string[]>> {
+  // A technician may move only their own tickets; the engine checks that per ticket.
+  if (!scopeOf(actor, 'ticket.transition')) return {};
+  return withActor(actor, async (tx) => {
+    const rows = await tx
+      .select({
+        from: workflowStages.key,
+        toStageId: workflowTransitions.toStageId,
+        edge: workflowTransitions,
+      })
+      .from(workflowTransitions)
+      .innerJoin(workflowStages, eq(workflowStages.id, workflowTransitions.fromStageId))
+      .where(
+        and(eq(workflowTransitions.businessId, actor.businessId), eq(workflowTransitions.isActive, true)),
+      );
+    const stages = await tx
+      .select({ id: workflowStages.id, key: workflowStages.key })
+      .from(workflowStages)
+      .where(eq(workflowStages.businessId, actor.businessId));
+    const keyOf = new Map(stages.map((s) => [s.id, s.key]));
+    const moves: Record<string, Set<string>> = {};
+    for (const { from, toStageId, edge } of rows) {
+      if (edge.kind === 'reopen' || !roleAllowed(actor, edge)) continue;
+      const to = keyOf.get(toStageId);
+      if (to) (moves[from] ??= new Set()).add(to);
+    }
+    return Object.fromEntries(Object.entries(moves).map(([k, v]) => [k, [...v]]));
+  });
 }
 
 /**
