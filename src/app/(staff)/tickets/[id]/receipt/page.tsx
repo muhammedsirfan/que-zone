@@ -3,7 +3,9 @@ import { Fact, PrintSheet, printFormat } from '@/components/app/print-sheet';
 import { getStrings } from '@/server/auth/words';
 import { requireSession } from '@/server/auth/actor';
 import { orNotFound } from '@/server/lib/or-not-found';
-import { getTrackingQr } from '@/server/services/qr';
+import { listPresets } from '@/server/services/labels';
+import { getTrackingUrl } from '@/server/services/qr';
+import { qrSvg } from '@/shared/labels/qr';
 import { getBusiness, getBranding } from '@/server/services/tenancy';
 import { getTicket } from '@/server/services/tickets';
 import { formatDate, formatDateTime } from '@/shared/domain/dates';
@@ -21,11 +23,24 @@ export default async function ReceiptPage({ params, searchParams }: PageProps<'/
   const { id } = await params;
   const format = printFormat((await searchParams).format);
   const ticket = await orNotFound(getTicket(actor, id));
-  const [business, brand, tracking] = await Promise.all([
+  const [business, brand, trackingUrl, presets] = await Promise.all([
     getBusiness(actor),
     getBranding(actor.businessId),
-    getTrackingQr(actor, id),
+    getTrackingUrl(actor, id),
+    listPresets(actor),
   ]);
+  // The customer's QR carries the same branding as the company's default label (spec §17 item 7).
+  const style = (presets.find((p) => p.isDefault) ?? presets[0])?.layout;
+  const qrLogo = !!style?.qrLogo && !!brand.logoUrl;
+  const tracking = trackingUrl
+    ? {
+        svg: qrSvg(
+          trackingUrl,
+          { color: style?.qrColor ?? '#000000', logo: qrLogo },
+          qrLogo ? brand.logoUrl : null,
+        ),
+      }
+    : null;
 
   return (
     <PrintSheet

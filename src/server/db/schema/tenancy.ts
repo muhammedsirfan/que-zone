@@ -1,6 +1,7 @@
 import { sql } from 'drizzle-orm';
 import { bigint, char, check, jsonb, pgTable, primaryKey, text, uuid } from 'drizzle-orm/pg-core';
 import { createdAt, deletedAt, id, updatedAt } from './columns';
+import { businessTypes } from './platform';
 
 export const businesses = pgTable(
   'businesses',
@@ -15,6 +16,8 @@ export const businesses = pgTable(
     settings: jsonb('settings').notNull().default({}),
     branding: jsonb('branding').notNull().default({}),
     featureFlags: jsonb('feature_flags').notNull().default({}),
+    /** The type it was created from (M19). Null for businesses made before M19 or without a type. */
+    businessTypeId: uuid('business_type_id').references(() => businessTypes.id),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
     deletedAt: deletedAt(),

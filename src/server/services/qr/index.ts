@@ -1,7 +1,6 @@
 export {
   getPublicStatus,
   getTagUrl,
-  getTrackingQr,
   getTrackingUrl,
   regenerateTracking,
   revokeTracking,

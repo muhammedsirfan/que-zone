@@ -167,7 +167,7 @@ describe('label designer', () => {
       code: 'QZ_NOT_FOUND',
     });
     const sample = await getDesignerSample(admin.actor);
-    expect(sample.qrSvg).toMatch(/^<svg/);
+    expect(sample.qrUrl).toMatch(/\/s\/x+$/);
     expect(sample.values.item_index).toBe('Item 1 of 2');
   });
 });

@@ -37,3 +37,29 @@ export const DEFAULT_SERVICE_TYPES = [
   },
   { key: 'car', name: 'Car service', itemIdentifierLabel: 'Plate number', presetRef: 'large' },
 ] as const;
+
+/**
+ * The first label design of a company made from a business type (spec §17 item 7): the type's size, the
+ * logo, name and phone on by default. A wide label puts the QR on the left, a squarish one on top.
+ */
+export function presetForSize(widthMm: number, heightMm: number) {
+  const wide = widthMm / heightMm >= 1.25;
+  const qrSizeMm = wide
+    ? Math.round(Math.min(heightMm - 3, widthMm * 0.6))
+    : Math.round(Math.min(widthMm, heightMm) * 0.5);
+  return {
+    name: `${widthMm} × ${heightMm} mm`,
+    widthMm,
+    heightMm,
+    qrSizeMm,
+    fields: [
+      'ticket_number',
+      'item_index',
+      'item_summary',
+      'item_identifier',
+      'business_name',
+      'business_phone',
+    ] satisfies LabelField[],
+    layout: { qrPosition: wide ? 'left' : 'top', showLogo: true, align: wide ? 'left' : 'center' },
+  } as const;
+}

@@ -1,5 +1,4 @@
 import { and, eq, isNull, sql } from 'drizzle-orm';
-import QRCode from 'qrcode';
 import { businesses, customFieldDefinitions, tickets, workflowStages } from '@/server/db/schema';
 import { withSystem } from '@/server/db/system';
 import { withActor } from '@/server/db/with-actor';
@@ -119,16 +118,6 @@ export async function getTrackingUrl(actor: ActorContext, ticketId: string): Pro
   assertCan(actor, 'ticket.read', { type: 'ticket', assignedTechnicianId: ticket.technicianId });
   if (ticket.revokedAt) return null;
   return trackingUrl(ticketId, ticket.version);
-}
-
-/** The customer link as a QR drawing for the receipt (Q68), or null when the link is switched off. */
-export async function getTrackingQr(
-  actor: ActorContext,
-  ticketId: string,
-): Promise<{ url: string; svg: string } | null> {
-  const url = await getTrackingUrl(actor, ticketId);
-  if (!url) return null;
-  return { url, svg: await QRCode.toString(url, { type: 'svg', errorCorrectionLevel: 'M', margin: 1 }) };
 }
 
 /** The same address from a ticket id and version, for the emails that run without a signed-in user. */

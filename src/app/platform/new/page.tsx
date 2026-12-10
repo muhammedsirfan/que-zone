@@ -3,13 +3,17 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { PageTitle } from '@/components/app/panel';
 import { requirePlatformAdmin } from '@/server/auth/platform';
+import { listBusinessTypes } from '@/server/services/tenancy';
 import { STRINGS } from '@/shared/strings/en';
 import { NewBusinessForm } from './new-business-form';
 
 export const metadata: Metadata = { title: STRINGS.platform.newBusiness };
 
 export default async function NewBusinessPage() {
-  await requirePlatformAdmin();
+  const { context } = await requirePlatformAdmin();
+  const types = (await listBusinessTypes(context))
+    .filter((type) => type.isActive)
+    .map(({ id, name, description }) => ({ id, name, description }));
   return (
     <div className="mx-auto max-w-2xl">
       <Link href="/platform" className="mb-2 inline-flex min-h-11 items-center gap-2 text-sm text-primary">
@@ -17,7 +21,7 @@ export default async function NewBusinessPage() {
         {STRINGS.platform.back}
       </Link>
       <PageTitle>{STRINGS.platform.newBusiness}</PageTitle>
-      <NewBusinessForm />
+      <NewBusinessForm types={types} />
     </div>
   );
 }

@@ -4,7 +4,7 @@ import { requireSession } from '@/server/auth/actor';
 import { getStrings } from '@/server/auth/words';
 import { orNotFound } from '@/server/lib/or-not-found';
 import { listPresets } from '@/server/services/labels';
-import { listServiceTypeSettings, TEMPLATES } from '@/server/services/tenancy';
+import { listServiceTypeSettings, listTypesForCompany } from '@/server/services/tenancy';
 import { AddServiceType, type TemplateChoice } from './add-service-type';
 import { ServiceTypeForm } from './service-type-form';
 import { TypeActiveButton } from './type-active-button';
@@ -14,22 +14,20 @@ export async function generateMetadata(): Promise<Metadata> {
   return { title: STRINGS.serviceTypes.title };
 }
 
-const templateChoices: TemplateChoice[] = Object.entries(TEMPLATES).flatMap(([template, definition]) =>
-  definition.serviceTypes.map((type) => ({
-    value: `${template}:${type.key}`,
-    name: type.name,
-    itemIdentifierLabel: type.itemIdentifierLabel,
-  })),
-);
-
 export default async function ServiceTypesPage() {
   const STRINGS = await getStrings();
   const { actor } = await requireSession();
   const types = await orNotFound(listServiceTypeSettings(actor));
   const presets = await listPresets(actor);
+  const templateChoices: TemplateChoice[] = (await listTypesForCompany(actor)).map((type) => ({
+    value: type.id,
+    name: type.serviceName,
+    itemIdentifierLabel: type.itemIdentifierLabel,
+  }));
   return (
     <>
       <PageTitle>{STRINGS.serviceTypes.title}</PageTitle>
+      <p className="-mt-3 mb-5 max-w-xl text-sm text-muted-foreground">{STRINGS.serviceTypes.advancedHint}</p>
       <div className="flex max-w-xl flex-col gap-4">
         {types.map((type) => (
           <Panel key={type.id} title={type.name}>

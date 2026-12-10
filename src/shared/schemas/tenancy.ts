@@ -1,7 +1,6 @@
 import { isSupportedCountry } from 'libphonenumber-js';
 import { z } from 'zod';
 import { isReadableOnWhite } from '@/shared/domain/colour';
-import { TEMPLATE_KEYS } from '@/shared/domain/enums';
 import { VocabularySchema } from '@/shared/domain/vocabulary';
 import { emptyAsUndefined, optionalText } from './common';
 
@@ -22,8 +21,8 @@ export const AddServiceTypeSchema = z.object({
   name: z.string().trim().min(1).max(60),
   itemIdentifierLabel: z.string().trim().min(1).max(40),
   labelPresetId: z.uuid(),
-  /** Copy the custom fields of one of the template service types. */
-  fromTemplate: z.object({ template: z.enum(TEMPLATE_KEYS), typeKey: z.string().min(1).max(60) }).optional(),
+  /** Copy the custom fields of a business type (M19). */
+  fromBusinessType: emptyAsUndefined(z.uuid()),
 });
 
 export const BusinessSettingsSchema = z
@@ -132,7 +131,11 @@ export const SettingsFormSchema = z.object({
 });
 
 export const ProvisionBusinessSchema = z.object({
-  template: z.enum(TEMPLATE_KEYS).optional(),
+  /** A business type key (M19). Without one the product's two-type defaults are used (Q100). */
+  template: z
+    .string()
+    .regex(/^[a-z][a-z0-9_]{1,40}$/)
+    .optional(),
   name: z.string().trim().min(2).max(120),
   slug: z
     .string()

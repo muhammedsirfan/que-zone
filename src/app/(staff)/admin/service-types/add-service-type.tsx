@@ -8,7 +8,7 @@ import { Input } from '@/components/ui/input';
 import { addServiceTypeAction } from './actions';
 
 export interface TemplateChoice {
-  /** `template:typeKey`, or empty for a blank start. */
+  /** A business type id, or empty for a blank start. */
   value: string;
   name: string;
   itemIdentifierLabel: string;
@@ -41,14 +41,13 @@ export function AddServiceType({
     event.preventDefault();
     const data = new FormData(event.currentTarget);
     const from = String(data.get('startFrom') ?? '');
-    const [template, typeKey] = from.split(':');
     setAdded(false);
     start(async () => {
       const result = await addServiceTypeAction({
         name,
         itemIdentifierLabel: identifier,
         labelPresetId: String(data.get('labelPresetId') ?? ''),
-        fromTemplate: from ? { template, typeKey } : undefined,
+        fromBusinessType: from || undefined,
       });
       setError(result.ok ? undefined : result.error.message);
       setAdded(result.ok);

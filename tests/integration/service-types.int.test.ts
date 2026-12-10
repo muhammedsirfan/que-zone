@@ -4,6 +4,7 @@ import {
   addServiceType,
   archiveServiceType,
   listServiceTypeSettings,
+  listTypesForCompany,
   restoreServiceType,
 } from '@/server/services/tenancy';
 import { createTicket, listServiceTypes } from '@/server/services/tickets';
@@ -46,13 +47,14 @@ describe('adding a service type', () => {
     expect((await listServiceTypes(reception.actor)).map((t) => t.id)).toContain(first.id);
   });
 
-  it('can start from a template type and copies its fields', async () => {
+  it('can start from a business type and copies its fields (M19)', async () => {
     const { admin, presetId } = await setup();
+    const vehicles = (await listTypesForCompany(admin.actor)).find((t) => t.serviceName === 'Car service')!;
     const created = await addServiceType(admin.actor, {
       name: 'Truck service',
       itemIdentifierLabel: 'Plate number',
       labelPresetId: presetId,
-      fromTemplate: { template: 'vehicles', typeKey: 'car' },
+      fromBusinessType: vehicles.id,
     });
     const fields = (await listAllFields(admin.actor)).filter((f) => f.serviceTypeId === created.id);
     expect(fields.map((f) => f.label)).toEqual(['Odometer (km)', 'Fuel level', 'Keys handed over']);

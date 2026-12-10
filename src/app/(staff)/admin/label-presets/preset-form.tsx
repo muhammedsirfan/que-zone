@@ -1,6 +1,6 @@
 'use client';
 
-import { useId, useState, useTransition } from 'react';
+import { useId, useMemo, useState, useTransition } from 'react';
 import { CheckboxRow, ErrorText, FormRow, NativeSelect } from '@/components/app/form';
 import { LabelView } from '@/components/app/label-view';
 import { useStrings } from '@/components/app/vocabulary';
@@ -8,6 +8,8 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { LABEL_FIELDS, type LabelField } from '@/shared/domain/enums';
 import { labelLines } from '@/shared/labels/lines';
+import { qrSvg } from '@/shared/labels/qr';
+import { isReadableOnWhite } from '@/shared/domain/colour';
 import {
   DEFAULT_LABEL_LAYOUT,
   LABEL_ALIGNS,
@@ -30,7 +32,8 @@ export interface PresetValues {
 }
 
 export interface DesignerSample {
-  qrSvg: string;
+  /** A sample address as long as a real one; the preview draws its QR. */
+  qrUrl: string;
   logoUrl: string | null;
   values: Record<LabelField, string | null>;
 }
@@ -73,6 +76,12 @@ export function PresetForm({ preset, sample }: { preset?: PresetValues; sample: 
   const height = positive(size.heightMm);
   const qr = positive(size.qrSizeMm);
   const previewable = width && height && qr && qr <= Math.min(width, height) && parsedLayout.success;
+  const qrLogo = parsedLayout.success && parsedLayout.data.qrLogo;
+  const qrColor = parsedLayout.success ? parsedLayout.data.qrColor : '#000000';
+  const previewQr = useMemo(
+    () => qrSvg(sample.qrUrl, { color: qrColor, logo: qrLogo }, qrLogo ? sample.logoUrl : null),
+    [sample.qrUrl, sample.logoUrl, qrColor, qrLogo],
+  );
 
   function submit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -81,8 +90,10 @@ export function PresetForm({ preset, sample }: { preset?: PresetValues; sample: 
     startTransition(async () => {
       const result = await savePresetAction(input);
       if (!result.ok) {
-        const tooBig = result.error.fieldErrors?.qrSizeMm?.includes('qr_too_big');
-        return setError(tooBig ? text.qrTooBig : result.error.message);
+        const reasons = Object.values(result.error.fieldErrors ?? {}).flat();
+        if (reasons.includes('qr_too_big')) return setError(text.qrTooBig);
+        if (reasons.includes('qr_too_light')) return setError(text.qrTooLight);
+        return setError(result.error.message);
       }
       setError(undefined);
       setSaved(true);
@@ -202,6 +213,28 @@ export function PresetForm({ preset, sample }: { preset?: PresetValues; sample: 
           {layout.showLogo && !sample.logoUrl ? (
             <p className="text-sm text-muted-foreground">{text.noLogo}</p>
           ) : null}
+          <div className="grid gap-3 sm:grid-cols-2">
+            <FormRow id={`${prefix}-qrColor`} label={text.qrColor}>
+              <input
+                id={`${prefix}-qrColor`}
+                type="color"
+                value={layout.qrColor}
+                onChange={(e) => setLayout({ ...layout, qrColor: e.target.value })}
+                className="h-11 w-24 cursor-pointer rounded-md border bg-background p-1"
+              />
+            </FormRow>
+            <CheckboxRow
+              label={text.qrLogo}
+              checked={layout.qrLogo}
+              onChange={(e) => setLayout({ ...layout, qrLogo: e.target.checked })}
+            />
+          </div>
+          {isReadableOnWhite(layout.qrColor) ? null : (
+            <p role="alert" className="text-sm text-destructive">
+              {text.qrTooLight}
+            </p>
+          )}
+          <p className="text-sm text-muted-foreground">{text.qrLogoHint}</p>
         </fieldset>
 
         <fieldset>
@@ -242,7 +275,7 @@ export function PresetForm({ preset, sample }: { preset?: PresetValues; sample: 
             <LabelView
               size={{ widthMm: width, heightMm: height, qrSizeMm: qr }}
               layout={parsedLayout.data}
-              qrSvg={sample.qrSvg}
+              qrSvg={previewQr}
               lines={labelLines(fields, sample.values)}
               logo={parsedLayout.data.showLogo ? sample.logoUrl : null}
             />

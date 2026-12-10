@@ -6,7 +6,14 @@ import { accessToken, dbError, makeBusiness, makeUser, rawSql, sql, type TestUse
 import { fillTables, uploadPhoto, userClient } from '../fixtures/data';
 
 /** AT4: business A cannot read or write business B's data. */
-const GLOBAL_TABLES = ['businesses', 'permissions', 'rate_limit_buckets'];
+const GLOBAL_TABLES = [
+  'businesses',
+  'permissions',
+  'rate_limit_buckets',
+  'business_types',
+  'business_type_fields',
+  'platform_audit_log',
+];
 
 let a: TestUser;
 let b: TestUser;

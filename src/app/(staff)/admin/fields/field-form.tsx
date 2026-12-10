@@ -71,6 +71,11 @@ export function FieldForm({
       aria-label={field?.label ?? text.add}
       className="flex flex-col gap-3 rounded-lg border p-3"
     >
+      {field?.fromBusinessType ? (
+        <p className="self-start rounded bg-primary/10 px-2 py-0.5 text-xs font-medium text-primary">
+          {text.fromType}
+        </p>
+      ) : null}
       <FormRow id={`${key}-label`} label={text.label}>
         <Input
           id={`${key}-label`}

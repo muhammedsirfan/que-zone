@@ -22,6 +22,7 @@ const columns = {
   isActive: customFieldDefinitions.isActive,
   position: customFieldDefinitions.position,
   serviceTypeId: customFieldDefinitions.serviceTypeId,
+  fromBusinessType: customFieldDefinitions.fromBusinessType,
 };
 
 type Row = Omit<FieldDefinition, 'options'> & { options: unknown };

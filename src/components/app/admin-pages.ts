@@ -19,12 +19,6 @@ export function adminPages(subject: PermissionSubject) {
       show: can(subject, 'label_preset.manage'),
     },
     {
-      href: '/admin/service-types',
-      title: admin.serviceTypes,
-      hint: admin.serviceTypesHint,
-      show: can(subject, 'service_type.manage'),
-    },
-    {
       href: '/admin/fields',
       title: admin.fields,
       hint: admin.fieldsHint,
@@ -35,6 +29,12 @@ export function adminPages(subject: PermissionSubject) {
       title: admin.steps,
       hint: admin.stepsHint,
       show: can(subject, 'workflow.manage'),
+    },
+    {
+      href: '/admin/service-types',
+      title: admin.serviceTypes,
+      hint: admin.serviceTypesHint,
+      show: can(subject, 'service_type.manage'),
     },
   ].filter((page) => page.show);
 }

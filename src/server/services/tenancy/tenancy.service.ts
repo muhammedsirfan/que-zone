@@ -1,7 +1,6 @@
-import { and, eq, isNull, max, sql } from 'drizzle-orm';
+import { and, eq, isNull, sql } from 'drizzle-orm';
 import {
   businesses,
-  customFieldDefinitions,
   labelPresets,
   rolePermissions,
   roles,
@@ -34,9 +33,13 @@ import {
   type ProvisionBusinessInput,
 } from '@/shared/schemas/tenancy';
 import { VocabularySchema } from '@/shared/domain/vocabulary';
-import type { TemplateKey } from '@/shared/domain/enums';
-import { DEFAULT_LABEL_PRESETS, DEFAULT_SERVICE_TYPES } from './defaults/labels';
-import { TEMPLATES } from './defaults/templates';
+import { DEFAULT_LABEL_PRESETS, DEFAULT_SERVICE_TYPES, presetForSize } from './defaults/labels';
+import {
+  addMissingTypeFields,
+  listTypeFieldsForCompany,
+  loadTypeForProvisioning,
+  type ProvisioningType,
+} from './business-types.service';
 import { DEFAULT_ROLE_PERMISSIONS, DEFAULT_ROLES } from './defaults/roles';
 import { DEFAULT_STAGES, DEFAULT_TRANSITIONS } from './defaults/workflow';
 
@@ -66,23 +69,19 @@ async function copyRoles(tx: Tx, businessId: string) {
   );
 }
 
-async function copyServiceTypes(tx: Tx, businessId: string, template?: TemplateKey) {
-  const types = template ? TEMPLATES[template].serviceTypes : DEFAULT_SERVICE_TYPES;
-  // Only the label sizes this kind of business uses: a laptop shop gets no vehicle-sized label.
-  // The admin can add other sizes later. The first one is the default.
-  const used = new Set<string>(types.map((t) => t.presetRef));
+/** The product's own two service types and label sizes: a business made without a type (Q100). */
+async function copyDefaultServiceTypes(tx: Tx, businessId: string) {
   const presetIds = new Map<string, string>();
-  for (const { ref, fields, ...preset } of DEFAULT_LABEL_PRESETS.filter((p) => used.has(p.ref))) {
+  for (const { ref, fields, ...preset } of DEFAULT_LABEL_PRESETS) {
     const row = one(
       await tx
         .insert(labelPresets)
-        .values({ ...preset, isDefault: presetIds.size === 0, fields: [...fields], businessId })
+        .values({ ...preset, fields: [...fields], businessId })
         .returning({ id: labelPresets.id }),
     );
     presetIds.set(ref, row.id);
   }
-
-  for (const { presetRef, fields, ...type } of types.map((t) => ({ fields: [], ...t }))) {
+  for (const { presetRef, ...type } of DEFAULT_SERVICE_TYPES) {
     const serviceType = one(
       await tx
         .insert(serviceTypes)
@@ -90,18 +89,32 @@ async function copyServiceTypes(tx: Tx, businessId: string, template?: TemplateK
         .returning({ id: serviceTypes.id }),
     );
     await copyWorkflow(tx, businessId, serviceType.id);
-    if (fields.length > 0) {
-      await tx.insert(customFieldDefinitions).values(
-        fields.map((field, index) => ({
-          ...field,
-          options: field.options ?? [],
-          position: index + 1,
-          businessId,
-          serviceTypeId: serviceType.id,
-        })),
-      );
-    }
   }
+}
+
+/** One service type, one label design and the fields of the business type (spec §17 item 3). */
+async function copyFromBusinessType(tx: Tx, businessId: string, type: ProvisioningType) {
+  const { layout, fields, ...preset } = presetForSize(type.labelWidthMm, type.labelHeightMm);
+  const labelPreset = one(
+    await tx
+      .insert(labelPresets)
+      .values({ ...preset, fields: [...fields], layout, isDefault: true, businessId })
+      .returning({ id: labelPresets.id }),
+  );
+  const serviceType = one(
+    await tx
+      .insert(serviceTypes)
+      .values({
+        businessId,
+        key: type.serviceKey,
+        name: type.serviceName,
+        itemIdentifierLabel: type.itemIdentifierLabel,
+        labelPresetId: labelPreset.id,
+      })
+      .returning({ id: serviceTypes.id }),
+  );
+  await copyWorkflow(tx, businessId, serviceType.id);
+  await addMissingTypeFields(tx, businessId, type.fields);
 }
 
 export async function copyWorkflow(tx: Tx, businessId: string, serviceTypeId: string) {
@@ -126,18 +139,18 @@ export async function copyWorkflow(tx: Tx, businessId: string, serviceTypeId: st
 /** Creates a tenant and copies the product defaults into it, inside the caller's transaction. */
 export async function provisionInTx(tx: Tx, input: ProvisionBusinessInput): Promise<{ businessId: string }> {
   const { template, ...data } = ProvisionBusinessSchema.parse(input);
-  // A template's words go into the business's settings; without one the settings start empty.
-  const settings = template
-    ? { vocabulary: VocabularySchema.parse(TEMPLATES[template].vocabulary) }
-    : undefined;
+  // A business type's words go into the business's settings; without one the settings start empty.
+  const type = template ? await loadTypeForProvisioning(tx, template) : undefined;
+  const settings = type ? { vocabulary: VocabularySchema.parse(type.vocabulary ?? {}) } : undefined;
   const business = one(
     await tx
       .insert(businesses)
-      .values({ ...data, settings })
+      .values({ ...data, settings, businessTypeId: type?.id ?? null })
       .returning({ id: businesses.id }),
   );
   await copyRoles(tx, business.id);
-  await copyServiceTypes(tx, business.id, template);
+  if (type) await copyFromBusinessType(tx, business.id, type);
+  else await copyDefaultServiceTypes(tx, business.id);
   return { businessId: business.id };
 }
 
@@ -299,10 +312,9 @@ export async function addServiceType(actor: ActorContext, raw: unknown): Promise
         ),
       );
     if (!preset) throw new NotFoundError();
-    const templateType = input.fromTemplate
-      ? TEMPLATES[input.fromTemplate.template].serviceTypes.find((t) => t.key === input.fromTemplate!.typeKey)
-      : undefined;
-    if (input.fromTemplate && !templateType) throw new NotFoundError();
+    const typeFields = input.fromBusinessType
+      ? await listTypeFieldsForCompany(tx, input.fromBusinessType)
+      : [];
 
     const takenKeys = await tx
       .select({ key: serviceTypes.key })
@@ -323,38 +335,8 @@ export async function addServiceType(actor: ActorContext, raw: unknown): Promise
         .returning({ id: serviceTypes.id }),
     );
     await copyWorkflow(tx, actor.businessId, created.id);
-
-    if (templateType && templateType.fields.length > 0) {
-      const taken = new Set(
-        (
-          await tx
-            .select({ key: customFieldDefinitions.key })
-            .from(customFieldDefinitions)
-            .where(eq(customFieldDefinitions.businessId, actor.businessId))
-        ).map((row) => row.key),
-      );
-      const [highest] = await tx
-        .select({ last: max(customFieldDefinitions.position) })
-        .from(customFieldDefinitions)
-        .where(eq(customFieldDefinitions.businessId, actor.businessId));
-      let position = highest?.last ?? 0;
-      const values = templateType.fields.map((field) => {
-        const fieldKey = fieldKeyFromLabel(field.label, taken);
-        taken.add(fieldKey);
-        return {
-          businessId: actor.businessId,
-          serviceTypeId: created.id,
-          key: fieldKey,
-          label: field.label,
-          type: field.type,
-          options: field.options ?? [],
-          isRequired: field.isRequired ?? false,
-          isPublic: field.isPublic ?? false,
-          position: ++position,
-        };
-      });
-      await tx.insert(customFieldDefinitions).values(values);
-    }
+    // Only fields the business does not have yet; they belong to the new service type.
+    if (typeFields.length > 0) await addMissingTypeFields(tx, actor.businessId, typeFields, created.id);
     await audit.record(tx, actor, 'service_type.create', 'service_type', created.id, undefined, {
       key,
       name: input.name,

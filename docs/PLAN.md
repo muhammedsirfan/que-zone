@@ -1009,6 +1009,15 @@ Design (binding, and it overrides the §2 decisions and §16 answers it lists in
 | Q89 | Which emails, to whom? (M18) | Four, each switchable in admin settings (`settings.notifications`, all on): received, step changed (not closing steps), estimate ready (enters `approval`), ready to collect (enters `handover`). Only to a customer with an email. Plus staff "Email the link". |
 | Q90 | What if an email fails? (M18) | Logged in `notification_log` as `failed` and in the server log; no retry. `notification_log.event_id` stops a re-delivered event sending twice. Without `SMTP_HOST` messages are only logged. |
 | Q91 | Password reset and invites (M18) | "Forgot your password?" uses Supabase Auth's own reset email (local: Mailpit) and lands on `/auth/confirm` then `/account/password`. Same answer whether or not the address has an account. Invites stay as today (temporary password shown once); staff can send themselves a reset link. |
+| Q92 | Does editing a business type change companies that already use it? (M19) | No. It applies to new companies; existing ones keep their copy. |
+| Q93 | How do existing companies get a new type field? (M19) | The platform owner presses "Copy new fields to existing companies"; only missing keys are added, nothing is changed or removed. |
+| Q94 | Can a company delete a field that came from its type? (M19) | No, only switch it off (there is no delete for any field), so reports across one type stay comparable. |
+| Q95 | Logo inside the QR (M19) | Optional, off by default. Error correction H, logo square at most 20% of the code width; the worst case (square blank) is decoded with jsQR before the design is saved. QR colour must be dark (4.5:1 on white). |
+| Q96 | Where are platform changes audited? (M19) | Global table `platform_audit_log` (no grants to app roles), written by the platform service through `withSystem`. `audit_log` needs a business. |
+| Q97 | "Common sizes" at print time (M19) | A fixed list in code (40×30, 50×25, 50×50, 62×29, 100×50, 100×75 mm) plus a custom size, applied to the chosen design. A different shape moves the QR (side on wide, top on square). |
+| Q98 | Which service type does a business type give? (M19) | One, named by the type's `service_key`/`service_name` (columns added to the spec's list). |
+| Q99 | Where do type fields go? (M19) | Copied with `service_type_id = null` (every service type) and `from_business_type = true`. |
+| Q100 | Provisioning without a type (M19) | Keeps the product's two service types (tests rely on it). The `demo` seed business now has a type, so one service type and no choice at intake. |
 
 ---
 

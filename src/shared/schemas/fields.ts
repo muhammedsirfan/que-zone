@@ -16,6 +16,8 @@ export interface FieldDefinition {
   position: number;
   /** Null: the field applies to every service type of the business. */
   serviceTypeId: string | null;
+  /** Came with the business type (Q94): it can be hidden, not deleted. */
+  fromBusinessType: boolean;
 }
 
 export type FieldValue = string | number | boolean;

@@ -7,13 +7,12 @@ import { ErrorText, FormRow, NativeSelect } from '@/components/app/form';
 import { Panel } from '@/components/app/panel';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { TEMPLATE_KEYS } from '@/shared/domain/enums';
 import { fmt, STRINGS } from '@/shared/strings/en';
 import { createBusinessAction } from '../actions';
 
 type Created = { name: string; adminEmail: string; temporaryPassword: string };
 
-export function NewBusinessForm() {
+export function NewBusinessForm({ types }: { types: { id: string; name: string; description: string }[] }) {
   const text = STRINGS.platform;
   const [created, setCreated] = useState<Created>();
   const [errors, setErrors] = useState<Record<string, string[]>>({});
@@ -66,14 +65,15 @@ export function NewBusinessForm() {
           <FormRow id="name" label={text.name} error={fieldError('name')}>
             <Input id="name" name="name" autoComplete="off" />
           </FormRow>
-          <FormRow id="template" label={text.type} error={fieldError('template')}>
-            <NativeSelect id="template" name="template" defaultValue="electronics">
-              {TEMPLATE_KEYS.map((key) => (
-                <option key={key} value={key}>
-                  {text.templates[key]}
+          <FormRow id="businessTypeId" label={text.type} error={fieldError('businessTypeId')}>
+            <NativeSelect id="businessTypeId" name="businessTypeId" defaultValue={types[0]?.id}>
+              {types.map((type) => (
+                <option key={type.id} value={type.id}>
+                  {type.name}
                 </option>
               ))}
             </NativeSelect>
+            {types.length === 0 ? <p className="text-sm text-destructive">{text.typeNone}</p> : null}
             <p className="text-sm text-muted-foreground">{text.typeHint}</p>
           </FormRow>
         </div>

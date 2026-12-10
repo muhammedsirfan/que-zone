@@ -5,6 +5,7 @@ import { withSystem } from '@/server/db/system';
 import { logger } from '@/server/lib/logger';
 import { createAuthUser, deleteAuthUser, insertMembership } from '@/server/services/users';
 import { CreateBusinessSchema } from '@/shared/schemas/platform';
+import { activeTypeKey } from './business-types.service';
 import { provisionInTx } from './tenancy.service';
 
 /**
@@ -68,6 +69,8 @@ export async function createBusinessWithAdmin(
   raw: unknown,
 ): Promise<CreatedBusiness> {
   const input = CreateBusinessSchema.parse(raw);
+  // Only an active business type; checked before the login is made.
+  const template = await activeTypeKey(input.businessTypeId);
   const temporaryPassword = randomBytes(12).toString('base64url');
   const userId = await createAuthUser(input.adminEmail, temporaryPassword);
   try {
@@ -76,7 +79,7 @@ export async function createBusinessWithAdmin(
       const { businessId } = await provisionInTx(tx, {
         name: input.name,
         slug,
-        template: input.template,
+        template,
         timezone: input.timezone,
         currency: input.currency,
         defaultCountry: input.defaultCountry,
@@ -92,7 +95,7 @@ export async function createBusinessWithAdmin(
       });
       return { businessId };
     });
-    logger.info('business created', { businessId, template: input.template });
+    logger.info('business created', { businessId, businessType: template });
     return { businessId, name: input.name, adminEmail: input.adminEmail, temporaryPassword };
   } catch (error) {
     await deleteAuthUser(userId);
@@ -119,7 +122,8 @@ export async function listBusinesses(_platform: PlatformContext): Promise<Busine
         name: businesses.name,
         slug: businesses.slug,
         createdAt: businesses.createdAt,
-        staffCount: sql<number>`(select count(*)::int from ${memberships} m where m.business_id = ${businesses.id})`,
+        // Table name written out: Drizzle drops it from a column in a one-table select.
+        staffCount: sql<number>`(select count(*)::int from memberships m where m.business_id = businesses.id)`,
       })
       .from(businesses)
       .orderBy(sql`${businesses.createdAt} desc`);

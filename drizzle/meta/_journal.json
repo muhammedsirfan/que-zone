@@ -120,6 +120,20 @@
       "when": 1796864044936,
       "tag": "0016_high_frightful_four",
       "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "7",
+      "when": 1796865626238,
+      "tag": "0017_new_quasimodo",
+      "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1796865627564,
+      "tag": "0018_m19_business_types",
+      "breakpoints": true
     }
   ]
 }

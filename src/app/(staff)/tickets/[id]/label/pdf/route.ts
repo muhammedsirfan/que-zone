@@ -13,8 +13,14 @@ export async function GET(request: NextRequest, context: RouteContext<'/tickets/
   if (!z.uuid().safeParse(id).success) return notFound();
 
   try {
-    const copies = Number(request.nextUrl.searchParams.get('copies') ?? 1);
-    const { bytes, fileName } = await renderLabelPdf(actor, id, { copies });
+    // The print page's choices: design, size, items and copies (spec §17 item 6).
+    const params = request.nextUrl.searchParams;
+    const options = Object.fromEntries(
+      ['presetId', 'size', 'widthMm', 'heightMm', 'items', 'copies'].flatMap((key) =>
+        params.get(key) ? [[key, params.get(key)]] : [],
+      ),
+    );
+    const { bytes, fileName } = await renderLabelPdf(actor, id, options);
     return new Response(bytes as Uint8Array<ArrayBuffer>, {
       headers: {
         'Content-Type': 'application/pdf',

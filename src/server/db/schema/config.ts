@@ -181,6 +181,8 @@ export const customFieldDefinitions = pgTable(
     isPublic: boolean('is_public').notNull().default(false),
     position: integer('position').notNull().default(0),
     isActive: boolean('is_active').notNull().default(true),
+    /** Copied from the business type (Q94, Q99): it may be hidden, never deleted. */
+    fromBusinessType: boolean('from_business_type').notNull().default(false),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },

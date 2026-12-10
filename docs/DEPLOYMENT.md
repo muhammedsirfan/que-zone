@@ -39,6 +39,19 @@ data, and correct the guide where the Supabase or host screens differ.
 | `QR_ACTIVE_KID` | `a` |
 | `IP_HASH_SECRET` | another 32 random bytes in base64 |
 
+Email (optional; without `SMTP_HOST` emails are only written to the log). With **Brevo**:
+
+| variable | value |
+|---|---|
+| `SMTP_HOST` | `smtp-relay.brevo.com` |
+| `SMTP_PORT` | `587` |
+| `SMTP_USER` | the SMTP login shown in Brevo under SMTP & API (looks like `xxxx@smtp-brevo.com`) |
+| `SMTP_PASSWORD` | a Brevo **SMTP key** (not the API key) |
+| `SMTP_FROM` | a sender address you verified in Brevo, for example `noreply@yourdomain.com` |
+
+Also set Supabase Auth to send its password-reset email through the same SMTP server (Project settings,
+Authentication, SMTP settings), or Supabase's own low limit applies.
+
 Optional: `STATUS_PAGE_LIMIT` (default 30), `LOGIN_IP_LIMIT` (10), `LOGIN_EMAIL_LIMIT` (5), all per minute.
 Do not set `SEED_DEFAULT_PASSWORD`, and never run `pnpm db:seed` against the live database.
 

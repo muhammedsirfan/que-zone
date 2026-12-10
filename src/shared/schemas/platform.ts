@@ -1,5 +1,4 @@
 import { z } from 'zod';
-import { TEMPLATE_KEYS } from '@/shared/domain/enums';
 import { STRINGS } from '@/shared/strings/en';
 
 const optional = (schema: z.ZodType<string>) =>
@@ -8,7 +7,7 @@ const optional = (schema: z.ZodType<string>) =>
 /** What the platform owner types to create a business and its first admin. */
 export const CreateBusinessSchema = z.object({
   name: z.string().trim().min(2, STRINGS.validation.required).max(120),
-  template: z.enum(TEMPLATE_KEYS, { error: STRINGS.validation.required }),
+  businessTypeId: z.uuid({ error: STRINGS.validation.required }),
   adminName: z.string().trim().min(2, STRINGS.validation.required).max(120),
   adminEmail: z.string().trim().toLowerCase().pipe(z.email(STRINGS.validation.email)),
   timezone: optional(z.string().min(1)),

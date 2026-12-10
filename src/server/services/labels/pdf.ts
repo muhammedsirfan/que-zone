@@ -1,6 +1,6 @@
 import { PDFDocument, rgb, StandardFonts, type PDFFont, type PDFImage, type PDFPage } from 'pdf-lib';
-import QRCode from 'qrcode';
 import { fitImage, labelGeometry, MM_TO_PT, type LabelSize } from '@/shared/labels/geometry';
+import { QR_QUIET, qrMatrix } from '@/shared/labels/qr';
 import type { LabelLayout } from '@/shared/schemas/labels';
 
 export interface PdfLabel {
@@ -51,28 +51,66 @@ function fit(font: PDFFont, text: string, size: number, width: number): string {
   return cut ? `${cut}…` : '';
 }
 
-/** The QR as filled squares (one per run of dark modules in a row), so it stays sharp at any size. */
-function drawQr(page: PDFPage, url: string, x: number, top: number, size: number, pageHeight: number) {
-  const { modules } = QRCode.create(url, { errorCorrectionLevel: 'M' });
-  const quiet = 2;
-  const cell = size / (modules.size + 2 * quiet);
-  for (let row = 0; row < modules.size; row++) {
+const hexToRgb = (hex: string) =>
+  /^#[0-9a-f]{6}$/i.test(hex)
+    ? rgb(...([1, 3, 5].map((at) => parseInt(hex.slice(at, at + 2), 16) / 255) as [number, number, number]))
+    : BLACK;
+
+interface QrDraw {
+  url: string;
+  x: number;
+  top: number;
+  size: number;
+  pageHeight: number;
+  color: string;
+  logo: PDFImage | null;
+}
+
+/**
+ * The QR as filled squares (one per run of dark modules in a row), so it stays sharp at any size. With a
+ * logo the middle square is left white and the logo fitted into it (Q95), as `qrSvg` does.
+ */
+function drawQr(page: PDFPage, q: QrDraw) {
+  const matrix = qrMatrix(q.url, { logo: q.logo !== null });
+  const cell = q.size / (matrix.size + 2 * QR_QUIET);
+  const color = hexToRgb(q.color);
+  for (let row = 0; row < matrix.size; row++) {
     let col = 0;
-    while (col < modules.size) {
-      if (!modules.get(row, col)) {
+    while (col < matrix.size) {
+      if (!matrix.isDark(row, col)) {
         col++;
         continue;
       }
       const start = col;
-      while (col < modules.size && modules.get(row, col)) col++;
+      while (col < matrix.size && matrix.isDark(row, col)) col++;
       page.drawRectangle({
-        x: (x + (start + quiet) * cell) * MM_TO_PT,
-        y: (pageHeight - top - (row + quiet + 1) * cell) * MM_TO_PT,
+        x: (q.x + (start + QR_QUIET) * cell) * MM_TO_PT,
+        y: (q.pageHeight - q.top - (row + QR_QUIET + 1) * cell) * MM_TO_PT,
         width: (col - start) * cell * MM_TO_PT,
         height: cell * MM_TO_PT,
-        color: BLACK,
+        color,
       });
     }
+  }
+  if (q.logo && matrix.logoBox) {
+    const inset = 0.5;
+    const box = fitImage(
+      {
+        x: q.x + (matrix.logoBox.start + QR_QUIET + inset) * cell,
+        y: q.top + (matrix.logoBox.start + QR_QUIET + inset) * cell,
+        width: (matrix.logoBox.size - 2 * inset) * cell,
+        height: (matrix.logoBox.size - 2 * inset) * cell,
+      },
+      q.logo.width,
+      q.logo.height,
+      'center',
+    );
+    page.drawImage(q.logo, {
+      x: box.x * MM_TO_PT,
+      y: (q.pageHeight - box.y - box.height) * MM_TO_PT,
+      width: box.width * MM_TO_PT,
+      height: box.height * MM_TO_PT,
+    });
   }
 }
 
@@ -98,7 +136,7 @@ export async function buildLabelPdf(sheet: PdfLabelSheet): Promise<Uint8Array> {
   for (const label of sheet.labels) {
     const geometry = labelGeometry(sheet.size, sheet.layout, {
       lines: label.lines.length,
-      logo: logo !== null,
+      logo: logo !== null && sheet.layout.showLogo,
     });
     const { page: size, trim } = geometry;
     for (let copy = 0; copy < sheet.copies; copy++) {
@@ -107,7 +145,15 @@ export async function buildLabelPdf(sheet: PdfLabelSheet): Promise<Uint8Array> {
       page.setTrimBox(trim.x * MM_TO_PT, trim.y * MM_TO_PT, trim.width * MM_TO_PT, trim.height * MM_TO_PT);
 
       if (geometry.qr.size > 0)
-        drawQr(page, label.tagUrl, geometry.qr.x, geometry.qr.y, geometry.qr.size, size.height);
+        drawQr(page, {
+          url: label.tagUrl,
+          x: geometry.qr.x,
+          top: geometry.qr.y,
+          size: geometry.qr.size,
+          pageHeight: size.height,
+          color: sheet.layout.qrColor,
+          logo: sheet.layout.qrLogo ? logo : null,
+        });
 
       if (logo && geometry.logo) {
         const box = fitImage(geometry.logo, logo.width, logo.height, geometry.align);

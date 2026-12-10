@@ -11,6 +11,7 @@ const def = (over: Partial<FieldDefinition> & Pick<FieldDefinition, 'key' | 'typ
   isActive: true,
   position: 0,
   serviceTypeId: null,
+  fromBusinessType: false,
   ...over,
 });
 

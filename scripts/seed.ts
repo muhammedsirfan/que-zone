@@ -17,7 +17,15 @@ import { MOBILE_JOBS } from './seed-data/mobile';
 import { createStaff } from './staff';
 
 const BUSINESSES = [
-  { name: 'Demo Repair Co', slug: 'demo', timezone: 'Asia/Dubai', currency: 'AED', defaultCountry: 'AE' },
+  // One business type, so one service type: New ticket asks no "which kind of job" (spec §17 item 5).
+  {
+    name: 'Demo Repair Co',
+    slug: 'demo',
+    timezone: 'Asia/Dubai',
+    currency: 'AED',
+    defaultCountry: 'AE',
+    template: 'electronics' as const,
+  },
   {
     name: 'Vehicle Demo Co',
     slug: 'vehicles',
@@ -78,7 +86,7 @@ const COMPANIES: CompanySpec[] = [
     name: 'Gulf Laptop Care',
     slug: 'laptops',
     ticketPrefix: 'GLC',
-    template: 'electronics',
+    template: 'laptops',
     color: '#0e7490',
     contact: {
       phone: '+971 4 555 0142',
@@ -132,7 +140,7 @@ const COMPANIES: CompanySpec[] = [
     name: 'PhoneDoc Mobile Repair',
     slug: 'mobile',
     ticketPrefix: 'PD',
-    template: 'electronics',
+    template: 'mobile',
     color: '#be123c',
     contact: {
       phone: '+971 6 555 0190',

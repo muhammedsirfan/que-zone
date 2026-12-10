@@ -93,7 +93,14 @@ describe('architecture rules', () => {
   });
 
   it('every table has business_id unless it is global (PLAN D6)', () => {
-    const global = ['businesses', 'permissions', 'rate_limit_buckets'];
+    const global = [
+      'businesses',
+      'permissions',
+      'rate_limit_buckets',
+      'business_types',
+      'business_type_fields',
+      'platform_audit_log',
+    ];
     const tables = Object.values(schema).filter((v) => v instanceof PgTable) as PgTable[];
     expect(tables.length).toBeGreaterThan(0);
     for (const table of tables) {
