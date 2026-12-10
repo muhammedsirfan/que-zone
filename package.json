@@ -21,6 +21,7 @@
     "db:migrate": "tsx scripts/migrate.ts",
     "db:reset": "tsx scripts/db-reset.ts",
     "db:seed": "tsx scripts/seed.ts",
+    "db:clean-tests": "tsx scripts/clean-test-companies.ts",
     "provision:business": "tsx scripts/provision-business.ts",
     "user:create": "tsx scripts/create-user.ts",
     "platform:create-admin": "tsx scripts/create-platform-admin.ts",
