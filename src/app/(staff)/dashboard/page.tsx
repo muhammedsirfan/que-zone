@@ -1,136 +1,109 @@
-import { CheckCircle2, PhoneCall, Plus, Rocket } from 'lucide-react';
+import { Plus, ScanLine } from 'lucide-react';
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { EmptyState } from '@/components/app/empty-state';
 import { PageHeader } from '@/components/app/page-header';
-import { TicketList } from '@/components/app/ticket-list';
+import { SearchButton } from '@/components/app/shell/search-button';
 import { buttonVariants } from '@/components/ui/button';
 import { requireSession } from '@/server/auth/actor';
-import { dashboardCounts, searchTickets } from '@/server/services/search';
-import { listTickets, type TicketSummary } from '@/server/services/tickets';
-import { getOnboarding } from '@/server/services/tenancy';
-import { listOpenCallbacks } from '@/server/services/tracking';
-import { listStages } from '@/server/services/workflow';
-import { can, scopeOf } from '@/shared/permissions/can';
 import { getStrings } from '@/server/auth/words';
+import { dashboardCounts } from '@/server/services/search';
+import { getBusiness } from '@/server/services/tenancy';
+import { listStages } from '@/server/services/workflow';
+import { dashboardViews, greeting } from '@/shared/domain/dashboard';
+import { toZonedInput } from '@/shared/domain/dates';
+import { can, scopeOf } from '@/shared/permissions/can';
 import { fmt } from '@/shared/strings/en';
-import { ByStep, Totals } from './counts';
+import { FrontDesk } from './views/front-desk';
+import { General } from './views/general';
+import { Health } from './views/health';
+import { MyJobs } from './views/my-jobs';
+import { ShopFloor } from './views/shop-floor';
 
 export async function generateMetadata(): Promise<Metadata> {
   const STRINGS = await getStrings();
   return { title: STRINGS.dashboard.title };
 }
 
-const PER_GROUP = 5;
-const LATEST = 4;
-
+/** One home page; the parts shown follow the person's permissions, never their role names (spec §5.3). */
 export default async function DashboardPage() {
   const STRINGS = await getStrings();
   const text = STRINGS.dashboard;
-  const { actor } = await requireSession();
-  const reads = !!scopeOf(actor, 'ticket.read');
-  const counts = reads && scopeOf(actor, 'dashboard.view') ? await dashboardCounts(actor) : null;
+  const { actor, member } = await requireSession();
+  const views = dashboardViews(actor);
+  const reads = !!scopeOf(actor, 'ticket.read') && !!actor.userId;
+  const [counts, stages, business] = await Promise.all([
+    reads && scopeOf(actor, 'dashboard.view') ? dashboardCounts(actor) : null,
+    reads ? listStages(actor) : [],
+    getBusiness(actor),
+  ]);
+  const timezone = business.timezone;
+  const now = toZonedInput(new Date(), timezone);
+  const today = now.slice(0, 10);
+  const firstName = member.displayName.trim().split(/\s+/)[0] ?? member.displayName;
+  const props = counts ? { actor, counts, stages, timezone, today } : null;
 
-  // Most urgent first, and a ticket appears only once on the page.
-  const shown = new Set<string>();
-  const take = (tickets: TicketSummary[], most: number) => {
-    const fresh = tickets.filter((t) => !shown.has(t.id)).slice(0, most);
-    for (const t of fresh) shown.add(t.id);
-    return fresh;
-  };
-  const waiting = async (filter: Record<string, string>) =>
-    take((await searchTickets(actor, { ...filter, open: '1' })).tickets, PER_GROUP);
-
-  const groups =
-    reads && actor.userId
-      ? [
-          { title: text.overdue, tickets: await waiting({ overdue: '1' }) },
-          { title: text.onHold, tickets: await waiting({ hold: '1' }) },
-          { title: text.mine, tickets: await waiting({ technician: actor.userId }) },
-        ].filter((group) => group.tickets.length > 0)
-      : [];
-  const latest = reads ? take(await listTickets(actor), LATEST) : [];
-  const stages = reads ? await listStages(actor) : [];
-  const callbacks = can(actor, 'callback.manage') ? (await listOpenCallbacks(actor)).length : 0;
-  const onboarding = can(actor, 'business.settings.manage') ? await getOnboarding(actor) : null;
+  const title = views.shopFloor
+    ? text.shop.title
+    : views.myJobs
+      ? fmt(text.myJobs.title, { name: firstName })
+      : fmt(text.greeting[greeting(Number(now.slice(11, 13)))], { name: firstName });
+  const description = views.shopFloor
+    ? text.shop.hint
+    : views.myJobs
+      ? text.myJobs.hint
+      : views.frontDesk
+        ? text.frontDesk.hint
+        : counts
+          ? fmt(text.summary, {
+              open: String(counts.stages.reduce((sum, stage) => sum + stage.count, 0)),
+              overdue: String(counts.overdue),
+              hold: String(counts.onHold),
+            })
+          : undefined;
 
   return (
     <>
       <PageHeader
-        title={text.title}
-        description={
-          counts
-            ? fmt(text.summary, {
-                open: String(counts.stages.reduce((sum, stage) => sum + stage.count, 0)),
-                overdue: String(counts.overdue),
-                hold: String(counts.onHold),
-              })
-            : undefined
-        }
+        title={title}
+        description={description}
         actions={
-          can(actor, 'ticket.create') ? (
-            <Link href="/tickets/new" className={buttonVariants({ className: 'h-11 gap-2 px-5' })}>
-              <Plus aria-hidden className="size-4" />
-              {STRINGS.nav.newTicket}
-            </Link>
-          ) : undefined
+          <>
+            {reads ? (
+              <Link
+                href="/scan"
+                className={buttonVariants({ variant: 'outline', className: 'h-11 gap-2 px-4' })}
+              >
+                <ScanLine aria-hidden className="size-4" />
+                {STRINGS.nav.scan}
+              </Link>
+            ) : null}
+            {can(actor, 'ticket.create') ? (
+              <Link href="/tickets/new" className={buttonVariants({ className: 'h-11 gap-2 px-5' })}>
+                <Plus aria-hidden className="size-4" />
+                {STRINGS.nav.newTicket}
+              </Link>
+            ) : null}
+          </>
         }
       />
 
       <div className="flex flex-col gap-6">
-        {callbacks > 0 ? (
-          <Link
-            href="/callbacks"
-            className="flex min-h-11 items-center gap-3 self-start rounded-lg border border-warning bg-warning-surface px-4 py-2 text-sm font-medium"
-          >
-            <PhoneCall aria-hidden className="size-4" />
-            {fmt(STRINGS.callbacks.waiting, { count: callbacks })}
-          </Link>
+        {views.health ? <Health actor={actor} timezone={timezone} today={today} /> : null}
+        {views.frontDesk && reads ? (
+          <SearchButton variant="full" label={text.frontDesk.find} className="h-12 text-base shadow-xs" />
         ) : null}
-        {onboarding?.showCard ? (
-          <Link
-            href="/welcome"
-            className="flex min-h-11 flex-wrap items-center gap-3 rounded-xl border border-primary bg-card px-4 py-3 text-sm"
-          >
-            <Rocket aria-hidden className="size-5 text-primary" />
-            <span className="min-w-0 flex-1">
-              {fmt(STRINGS.welcome.card, { done: onboarding.doneCount, total: onboarding.total })}
-            </span>
-            <span className="font-medium text-primary">{STRINGS.welcome.cardAction}</span>
-          </Link>
+        {props ? (
+          views.shopFloor ? (
+            <ShopFloor {...props} />
+          ) : views.frontDesk || views.myJobs ? (
+            <>
+              {views.frontDesk ? <FrontDesk {...props} /> : null}
+              {views.myJobs ? <MyJobs {...props} /> : null}
+            </>
+          ) : (
+            <General {...props} />
+          )
         ) : null}
-        {counts && actor.userId ? <Totals counts={counts} userId={actor.userId} /> : null}
-
-        <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_24rem]">
-          <div className="flex min-w-0 flex-col gap-6">
-            {reads ? (
-              <section>
-                <h2 className="mb-3 text-base font-medium">{text.needsNow}</h2>
-                {groups.length === 0 ? (
-                  <EmptyState icon={CheckCircle2} message={text.nothingNow} />
-                ) : (
-                  <div className="flex flex-col gap-4">
-                    {groups.map((group) => (
-                      <div key={group.title}>
-                        <h3 className="mb-2 text-sm text-muted-foreground">{group.title}</h3>
-                        <TicketList tickets={group.tickets} stages={stages} empty={STRINGS.tickets.empty} />
-                      </div>
-                    ))}
-                  </div>
-                )}
-              </section>
-            ) : null}
-
-            {reads && (latest.length > 0 || shown.size === 0) ? (
-              <section>
-                <h2 className="mb-3 text-base font-medium">{text.latest}</h2>
-                <TicketList tickets={latest} stages={stages} empty={STRINGS.tickets.empty} />
-              </section>
-            ) : null}
-          </div>
-
-          {counts ? <ByStep stages={counts.stages} /> : null}
-        </div>
       </div>
     </>
   );

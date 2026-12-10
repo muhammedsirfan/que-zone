@@ -8,6 +8,9 @@ import { markCallbackDone } from '@/server/services/tracking';
 export async function callbackDoneAction(callbackId: string) {
   const actor = await getActorContext();
   const result = await toActionResult(() => markCallbackDone(actor, callbackId));
-  if (result.ok) revalidatePath('/callbacks');
+  if (result.ok) {
+    revalidatePath('/callbacks');
+    revalidatePath('/dashboard');
+  }
   return result;
 }

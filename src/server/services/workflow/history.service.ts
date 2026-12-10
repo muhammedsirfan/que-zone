@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, inArray } from 'drizzle-orm';
+import { and, asc, desc, eq, inArray, max } from 'drizzle-orm';
 import { ticketHistory, tickets, workflowStages } from '@/server/db/schema';
 import { withActor, type Tx } from '@/server/db/with-actor';
 import { NotFoundError } from '@/server/lib/errors';
@@ -138,4 +138,26 @@ export async function getCurrentStep(
     if (!row) throw new NotFoundError();
     return row;
   });
+}
+
+/** When each ticket entered the step it is at now, for "waiting 3 days" on lists (M27). */
+export async function enteredStepAt(actor: ActorContext, ticketIds: string[]): Promise<Map<string, Date>> {
+  if (ticketIds.length === 0) return new Map();
+  const rows = await withActor(actor, (tx) =>
+    tx
+      .select({ ticketId: tickets.id, enteredAt: max(ticketHistory.occurredAt) })
+      .from(tickets)
+      .innerJoin(
+        ticketHistory,
+        and(
+          eq(ticketHistory.ticketId, tickets.id),
+          eq(ticketHistory.businessId, tickets.businessId),
+          eq(ticketHistory.toStageId, tickets.stageId),
+          inArray(ticketHistory.event, ['created', 'stage_changed']),
+        ),
+      )
+      .where(and(eq(tickets.businessId, actor.businessId), inArray(tickets.id, ticketIds)))
+      .groupBy(tickets.id),
+  );
+  return new Map(rows.flatMap((r) => (r.enteredAt ? [[r.ticketId, r.enteredAt] as const] : [])));
 }

@@ -19,6 +19,8 @@ const filters = z.object({
   /** Only tickets on hold because they wait for parts (M17). */
   parts: flag,
   overdue: flag,
+  /** Nobody is assigned yet (M27). */
+  unassigned: flag,
   open: flag,
   /** How the page shows the result; the search itself ignores it. */
   view: emptyAsUndefined(z.enum(['board'])),

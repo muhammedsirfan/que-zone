@@ -1,4 +1,19 @@
-import { and, asc, count, desc, eq, gte, isNull, like, lt, or, sql, type SQL } from 'drizzle-orm';
+import {
+  and,
+  asc,
+  count,
+  desc,
+  eq,
+  gte,
+  isNotNull,
+  isNull,
+  like,
+  lt,
+  ne,
+  or,
+  sql,
+  type SQL,
+} from 'drizzle-orm';
 import { customers, tickets, workflowStages } from '@/server/db/schema';
 import { withActor } from '@/server/db/with-actor';
 import { ForbiddenError } from '@/server/lib/errors';
@@ -6,6 +21,7 @@ import { scopeOf, type ActorContext } from '@/server/services/permissions';
 import { searchCustomers } from '@/server/services/customers';
 import { getBusiness } from '@/server/services/tenancy';
 import { listTickets, type TicketSummary } from '@/server/services/tickets';
+import { weekStart } from '@/shared/domain/dashboard';
 import { fromZonedInput, toZonedInput } from '@/shared/domain/dates';
 import { parseSearchTerm } from '@/shared/domain/search-term';
 import { QuickSearchSchema, TicketFilterSchema } from '@/shared/schemas/search';
@@ -78,6 +94,7 @@ export async function searchTickets(
           filter.parts ? and(eq(tickets.onHold, true), eq(tickets.holdReason, 'waiting_parts')) : undefined,
           filter.open ? isNull(tickets.closedAt) : undefined,
           filter.overdue ? overdue(timezone) : undefined,
+          filter.unassigned ? isNull(tickets.assignedTechnicianId) : undefined,
           filter.before ? lt(tickets.seq, filter.before) : undefined,
         ),
       )
@@ -101,6 +118,15 @@ export interface DashboardCounts {
   mine: number;
   onHold: number;
   overdue: number;
+  /** Taken in since midnight in the business time zone, open or not. */
+  receivedToday: number;
+  /** Closed, not cancelled, since Monday; and in the whole week before (M27). */
+  doneThisWeek: number;
+  doneLastWeek: number;
+  /** Open and nobody assigned. */
+  unassigned: number;
+  /** Open, on hold because parts are on order. */
+  waitingParts: number;
 }
 
 export async function dashboardCounts(actor: ActorContext): Promise<DashboardCounts> {
@@ -128,9 +154,31 @@ export async function dashboardCounts(actor: ActorContext): Promise<DashboardCou
         mine: total(eq(tickets.assignedTechnicianId, actor.userId!)),
         onHold: total(eq(tickets.onHold, true)),
         overdue: total(overdue(timezone)),
+        unassigned: total(isNull(tickets.assignedTechnicianId)),
+        waitingParts: total(and(eq(tickets.onHold, true), eq(tickets.holdReason, 'waiting_parts'))!),
       })
       .from(tickets)
       .where(open);
+
+    const today = toZonedInput(new Date(), timezone).slice(0, 10);
+    const monday = weekStart(today);
+    const thisWeek = startOfDay(monday, timezone);
+    const lastWeek = startOfDay(
+      new Date(Date.parse(`${monday}T00:00Z`) - 7 * 86_400_000).toISOString().slice(0, 10),
+      timezone,
+    );
+    const done = and(
+      isNotNull(tickets.closedAt),
+      or(isNull(tickets.resolution), ne(tickets.resolution, 'cancelled')),
+    )!;
+    const [recent] = await tx
+      .select({
+        receivedToday: total(gte(tickets.createdAt, startOfDay(today, timezone))),
+        doneThisWeek: total(and(done, gte(tickets.closedAt, thisWeek))!),
+        doneLastWeek: total(and(done, gte(tickets.closedAt, lastWeek), lt(tickets.closedAt, thisWeek))!),
+      })
+      .from(tickets)
+      .where(and(base, or(gte(tickets.createdAt, lastWeek), gte(tickets.closedAt, lastWeek))));
 
     // Each service type has its own rows for the same steps, so they are merged by key.
     const names = new Map<string, string>();
@@ -144,6 +192,11 @@ export async function dashboardCounts(actor: ActorContext): Promise<DashboardCou
       mine: totals?.mine ?? 0,
       onHold: totals?.onHold ?? 0,
       overdue: totals?.overdue ?? 0,
+      unassigned: totals?.unassigned ?? 0,
+      waitingParts: totals?.waitingParts ?? 0,
+      receivedToday: recent?.receivedToday ?? 0,
+      doneThisWeek: recent?.doneThisWeek ?? 0,
+      doneLastWeek: recent?.doneLastWeek ?? 0,
     };
   });
 }

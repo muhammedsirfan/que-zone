@@ -65,7 +65,7 @@ test('home lists a ticket once, even when it is both on hold and mine', async ({
   });
 
   await signIn(page, owner);
-  await expect(page.getByRole('heading', { name: STRINGS.dashboard.needsNow })).toBeVisible();
+  await expect(page.getByRole('heading', { name: STRINGS.dashboard.shop.attention })).toBeVisible();
   await expect(page.getByRole('heading', { name: STRINGS.dashboard.onHold, level: 3 })).toBeVisible();
   await expect(page.getByRole('heading', { name: STRINGS.dashboard.mine, level: 3 })).toHaveCount(0);
   await expect(page.locator(`a[href="/tickets/${id}"]`)).toHaveCount(1);

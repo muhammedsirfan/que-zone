@@ -37,12 +37,15 @@ export async function TicketList({
   stages,
   empty,
   emptyAction,
+  notes,
 }: {
   tickets: TicketSummary[];
   stages: Stage[];
   empty: string;
   /** What to do when the list is empty, e.g. take in the first one. */
   emptyAction?: { href: string; label: string };
+  /** A short extra line per ticket id, e.g. "3 days waiting". */
+  notes?: Map<string, string>;
 }) {
   const STRINGS = await getStrings();
   const today = await getBusinessToday();
@@ -114,6 +117,9 @@ export async function TicketList({
                     ) : null}
                   </span>
                   <span className="block truncate text-sm text-muted-foreground">{ticket.customerName}</span>
+                  {notes?.get(ticket.id) ? (
+                    <span className="block text-xs font-medium text-warning">{notes.get(ticket.id)}</span>
+                  ) : null}
                 </span>
                 <span className="col-start-2 row-start-1 flex w-24 flex-col gap-1 self-center @2xl:col-start-auto @2xl:row-start-auto @2xl:w-auto">
                   <span

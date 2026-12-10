@@ -72,6 +72,13 @@ export async function SearchForm({
             <CheckboxRow name="hold" label={STRINGS.search.onHold} defaultChecked={filter.hold} />
             <CheckboxRow name="parts" label={STRINGS.search.parts} defaultChecked={filter.parts} />
             <CheckboxRow name="overdue" label={STRINGS.search.overdue} defaultChecked={filter.overdue} />
+            {technicians ? (
+              <CheckboxRow
+                name="unassigned"
+                label={STRINGS.search.unassigned}
+                defaultChecked={filter.unassigned}
+              />
+            ) : null}
           </div>
         </div>
       </details>

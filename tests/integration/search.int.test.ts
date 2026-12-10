@@ -1,6 +1,7 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import { hit } from '@/server/services/ratelimit';
 import { dashboardCounts, searchTickets } from '@/server/services/search';
+import { withSystem } from '@/server/db/system';
 import { toZonedInput } from '@/shared/domain/dates';
 import { makeBusiness, makeUser, rawSql, sql, type TestUser } from '../fixtures';
 import { makeTicket } from '../fixtures/data';
@@ -77,6 +78,8 @@ describe('searching tickets', () => {
     expect(await ids(admin, { overdue: true })).toEqual([held]);
     expect(await ids(admin, { stage: 'intake', open: true })).toEqual([plain]);
     expect(await ids(admin, { stage: 'intake', hold: true })).toEqual([]);
+    // Nobody is working on it yet (M27).
+    expect(await ids(admin, { unassigned: true, open: true })).toEqual([plain]);
   });
 
   it('reads the date range as days of the business time zone', async () => {
@@ -139,6 +142,51 @@ describe('dashboard counts', () => {
     const counts = await dashboardCounts(technician.actor);
     expect(stageCounts(counts)).toEqual({ inspection: 1 });
     expect(counts).toMatchObject({ mine: 1, onHold: 1, overdue: 1 });
+  });
+
+  it('counts the day, the week and the work nobody has picked up (M27)', async () => {
+    const other = await makeBusiness();
+    const boss = await makeUser(other, 'admin');
+    const tech = await makeUser(other, 'technician');
+    await makeTicket(other);
+    const old = (await makeTicket(other, { technicianId: tech.userId })).id;
+    const doneNow = (await makeTicket(other)).id;
+    const doneBefore = (await makeTicket(other)).id;
+    const cancelledNow = (await makeTicket(other)).id;
+    await created(old, '2026-01-15T08:00:00Z');
+    await move(boss.actor, cancelledNow, 'intake', 'cancelled', { reason: 'x' });
+    // Closed this week and last week, written straight to the rows: the workflow path is tested elsewhere.
+    await withSystem(async (tx) => {
+      await tx.execute(sql`select set_config('qz.engine', 'on', true)`);
+      await tx.execute(
+        sql`update tickets set closed_at = now(), resolution = 'repaired' where id = ${doneNow}`,
+      );
+      await tx.execute(sql`update tickets set closed_at = now() - interval '7 days', resolution = 'repaired'
+                            where id = ${doneBefore}`);
+    });
+    const counts = await dashboardCounts(boss.actor);
+    expect(counts).toMatchObject({ doneThisWeek: 1, doneLastWeek: 1, unassigned: 1, waitingParts: 0 });
+    // Taken in today: everything but the January one, whether open or not.
+    expect(counts.receivedToday).toBe(4);
+    expect((await dashboardCounts(tech.actor)).unassigned).toBe(0);
+    expect((await dashboardCounts(admin.actor)).waitingParts).toBe(1);
+  });
+
+  it('knows when each ticket entered the step it is at', async () => {
+    const { enteredStepAt } = await import('@/server/services/workflow');
+    const before = Date.now();
+    const other = await makeBusiness();
+    const boss = await makeUser(other, 'admin');
+    const moved = (await makeTicket(other)).id;
+    const waiting = (await makeTicket(other)).id;
+    await move(boss.actor, moved, 'intake', 'cancelled', { reason: 'x' });
+    const at = await enteredStepAt(boss.actor, [moved, waiting, held]);
+    expect(at.get(moved)!.getTime()).toBeGreaterThanOrEqual(before - 5_000);
+    // Still at the first step: the moment it was taken in, before the other one moved.
+    expect(at.get(waiting)!.getTime()).toBeLessThan(at.get(moved)!.getTime());
+    // Another company's ticket is not read.
+    expect(at.has(held)).toBe(false);
+    expect(await enteredStepAt(boss.actor, [])).toEqual(new Map());
   });
 
   it('is not overdue on the expected day itself', async () => {
