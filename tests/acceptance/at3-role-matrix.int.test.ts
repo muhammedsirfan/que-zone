@@ -176,6 +176,8 @@ note.read_internal       A A A S
 photo.upload             A A A S
 qr.manage                A A A -
 label.print              A A A -
+billing.read             A - - -
+billing.topup            A - - -
 `;
 const ROLES = ['admin', 'manager', 'reception', 'technician'] as const;
 

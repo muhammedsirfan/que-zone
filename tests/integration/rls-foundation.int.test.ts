@@ -14,6 +14,8 @@ const GLOBAL_TABLES = [
   'business_types',
   'business_type_fields',
   'platform_audit_log',
+  'plans',
+  'plan_bands',
 ];
 
 let a: { businessId: string; admin: TestUser; technician: TestUser };

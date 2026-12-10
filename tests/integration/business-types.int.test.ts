@@ -179,6 +179,8 @@ describe('changing a business type', () => {
       createBusinessWithAdmin(platform, {
         name: 'Nope Ltd',
         businessTypeId: type.id,
+        planId: randomUUID(),
+        bandId: randomUUID(),
         adminName: 'Nobody',
         adminEmail: `nobody-${randomUUID().slice(0, 8)}@example.test`,
       }),

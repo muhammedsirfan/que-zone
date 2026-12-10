@@ -8,6 +8,10 @@ const optional = (schema: z.ZodType<string>) =>
 export const CreateBusinessSchema = z.object({
   name: z.string().trim().min(2, STRINGS.validation.required).max(120),
   businessTypeId: z.uuid({ error: STRINGS.validation.required }),
+  /** M20: the plan the company starts on. */
+  planId: z.uuid({ error: STRINGS.validation.required }),
+  bandId: z.uuid({ error: STRINGS.validation.required }),
+  trialDays: z.coerce.number().int().min(0).max(90).default(14),
   adminName: z.string().trim().min(2, STRINGS.validation.required).max(120),
   adminEmail: z.string().trim().toLowerCase().pipe(z.email(STRINGS.validation.email)),
   timezone: optional(z.string().min(1)),

@@ -4,6 +4,8 @@ import Link from 'next/link';
 import { PageTitle } from '@/components/app/panel';
 import { requirePlatformAdmin } from '@/server/auth/platform';
 import { listBusinessTypes } from '@/server/services/tenancy';
+import { listPlans } from '@/server/services/billing';
+import { PlanBandSelect } from '../plan-band-select';
 import { STRINGS } from '@/shared/strings/en';
 import { NewBusinessForm } from './new-business-form';
 
@@ -21,7 +23,7 @@ export default async function NewBusinessPage() {
         {STRINGS.platform.back}
       </Link>
       <PageTitle>{STRINGS.platform.newBusiness}</PageTitle>
-      <NewBusinessForm types={types} />
+      <NewBusinessForm types={types} plan={<PlanBandSelect id="planBand" plans={await listPlans()} />} />
     </div>
   );
 }

@@ -35,6 +35,8 @@ export const PERMISSIONS = [
   { key: 'photo.upload', description: 'Upload photos', scopes: BOTH },
   { key: 'qr.manage', description: 'Regenerate or revoke QR tags', scopes: ALL },
   { key: 'label.print', description: 'Print labels', scopes: BOTH },
+  { key: 'billing.read', description: 'See the plan, usage, invoices and voice wallet', scopes: ALL },
+  { key: 'billing.topup', description: 'Top up the voice wallet', scopes: ALL },
 ] as const satisfies readonly { key: string; description: string; scopes: readonly Scope[] }[];
 
 export type Scope = 'all' | 'assigned';

@@ -43,6 +43,12 @@ export default async function PlatformLayout({ children }: LayoutProps<'/platfor
           >
             {STRINGS.platform.nav.types}
           </Link>
+          <Link
+            href="/platform/plans"
+            className="inline-flex min-h-11 items-center px-3 font-medium hover:text-primary"
+          >
+            {STRINGS.platform.nav.plans}
+          </Link>
         </nav>
       </header>
       <main className="mx-auto w-full max-w-5xl flex-1 p-4 pb-12 lg:p-8">{children}</main>

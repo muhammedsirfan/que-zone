@@ -1018,6 +1018,14 @@ Design (binding, and it overrides the §2 decisions and §16 answers it lists in
 | Q98 | Which service type does a business type give? (M19) | One, named by the type's `service_key`/`service_name` (columns added to the spec's list). |
 | Q99 | Where do type fields go? (M19) | Copied with `service_type_id = null` (every service type) and `from_business_type = true`. |
 | Q100 | Provisioning without a type (M19) | Keeps the product's two service types (tests rely on it). The `demo` seed business now has a type, so one service type and no choice at intake. |
+| Q101 | Company without a subscription (M20) | No plan limits and counts as active (scripts, tests, older companies). The platform owner can start one; new companies from `/platform/new` always get one. |
+| Q102 | Who writes billing rows (M20) | Staff can only read their own business's billing rows. All writes go through `services/billing` with `withSystem`, after a `billing.topup` or platform check. |
+| Q103 | Monthly revenue (M20) | Sum of band prices of `active` and `past_due` subscriptions. Trials are not revenue. |
+| Q104 | Run billing and overdue (M20) | The platform owner runs billing per company: band price plus voice usage since the last invoice, due in 7 days, period moves on a month. Overdue and `past_due` are worked out when read; no scheduler. |
+| Q105 | Inactive company (M20) | No new ticket for 14 days. |
+| Q106 | Platform audit (M20) | Platform actions on a company go to its `audit_log` with actor type `platform`; plan edits go to `platform_audit_log`. |
+| Q107 | Wallet maths (M20) | Balance and ledger change in one transaction under a row lock. Voice is blocked when prepaid with auto-block and balance at or below 0, or in usage mode with the cap reached. |
+| Q108 | Time zone of platform screens (M20) | Asia/Dubai. A suspended company's staff see only a "suspended" page; customer tracking pages stay open. |
 
 ---
 

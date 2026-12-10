@@ -13,6 +13,12 @@ export function adminPages(subject: PermissionSubject) {
     },
     { href: '/admin/users', title: admin.users, hint: admin.usersHint, show: can(subject, 'user.manage') },
     {
+      href: '/admin/billing',
+      title: admin.billing,
+      hint: admin.billingHint,
+      show: can(subject, 'billing.read'),
+    },
+    {
       href: '/admin/label-presets',
       title: admin.labelPresets,
       hint: admin.labelPresetsHint,

@@ -149,6 +149,32 @@ export async function fillTables(businessId: string, user: TestUser) {
     await tx
       .insert(s.notificationLog)
       .values({ businessId, channel: 'sms', templateKey: 't', status: 'logged', provider: 'stub' });
+    // M20 billing tables.
+    const [band] = await tx
+      .select({ planId: s.planBands.planId, id: s.planBands.id })
+      .from(s.planBands)
+      .limit(1);
+    await tx.insert(s.subscriptions).values({
+      businessId,
+      planId: band!.planId,
+      bandId: band!.id,
+      status: 'active',
+      currentPeriodStart: '2026-12-01',
+      currentPeriodEnd: '2026-12-31',
+    });
+    await tx.insert(s.subscriptionEvents).values({ businessId, type: 'created', actorType: 'system' });
+    await tx.insert(s.voiceWallets).values({ businessId, balanceMinor: 100 });
+    await tx
+      .insert(s.walletLedger)
+      .values({ businessId, kind: 'topup', amountMinor: 100, balanceAfterMinor: 100, actorType: 'system' });
+    await tx.insert(s.invoices).values({
+      businessId,
+      periodStart: '2026-12-01',
+      periodEnd: '2026-12-31',
+      subscriptionMinor: 100,
+      totalMinor: 100,
+      dueAt: new Date(),
+    });
   });
   return ticket;
 }

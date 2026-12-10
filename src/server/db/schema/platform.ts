@@ -1,6 +1,8 @@
 import { sql } from 'drizzle-orm';
 import {
+  bigint,
   boolean,
+  char,
   check,
   index,
   integer,
@@ -88,4 +90,45 @@ export const platformAuditLog = pgTable(
     createdAt: createdAt(),
   },
   (t) => [index('platform_audit_log_entity').on(t.entityType, t.entityId)],
+);
+
+/** Plans the platform sells (spec §6.5). Global; prices live on the bands. */
+export const plans = pgTable('plans', {
+  id: id(),
+  key: text('key').notNull().unique(),
+  name: text('name').notNull(),
+  description: text('description').notNull().default(''),
+  /** `PlanFeaturesSchema`: `{ voice, reportsExport }`. */
+  features: jsonb('features').notNull().default({}),
+  voiceBillingModes: text('voice_billing_modes')
+    .array()
+    .notNull()
+    .default(sql`'{}'::text[]`),
+  position: integer('position').notNull().default(0),
+  isActive: boolean('is_active').notNull().default(true),
+  createdAt: createdAt(),
+  updatedAt: updatedAt(),
+});
+
+/** A price for a range of staff, inclusive. Bands of one plan may not overlap (checked in the service). */
+export const planBands = pgTable(
+  'plan_bands',
+  {
+    id: id(),
+    planId: uuid('plan_id')
+      .notNull()
+      .references(() => plans.id),
+    minStaff: integer('min_staff').notNull(),
+    maxStaff: integer('max_staff').notNull(),
+    monthlyPriceMinor: bigint('monthly_price_minor', { mode: 'number' }).notNull(),
+    currency: char('currency', { length: 3 }).notNull().default('AED'),
+    isActive: boolean('is_active').notNull().default(true),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [
+    index('plan_bands_plan').on(t.planId),
+    check('plan_bands_range', sql`${t.minStaff} >= 1 and ${t.maxStaff} >= ${t.minStaff}`),
+    check('plan_bands_price', sql`${t.monthlyPriceMinor} >= 0`),
+  ],
 );

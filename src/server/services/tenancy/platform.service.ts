@@ -5,6 +5,7 @@ import { withSystem } from '@/server/db/system';
 import { logger } from '@/server/lib/logger';
 import { createAuthUser, deleteAuthUser, insertMembership } from '@/server/services/users';
 import { CreateBusinessSchema } from '@/shared/schemas/platform';
+import { startSubscriptionInTx } from '@/server/services/billing';
 import { activeTypeKey } from './business-types.service';
 import { provisionInTx } from './tenancy.service';
 
@@ -93,6 +94,12 @@ export async function createBusinessWithAdmin(
         roleKey: 'admin',
         mustChangePassword: true,
       });
+      await startSubscriptionInTx(
+        tx,
+        businessId,
+        { planId: input.planId, bandId: input.bandId, trialDays: input.trialDays },
+        { actorType: 'platform', actorUserId: _platform.userId },
+      );
       return { businessId };
     });
     logger.info('business created', { businessId, businessType: template });

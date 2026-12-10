@@ -1,5 +1,6 @@
 export * from './access';
 export * from './activity';
+export * from './billing';
 export * from './config';
 export * from './enums';
 export * from './platform';

@@ -1,5 +1,6 @@
 import {
   ChevronRight,
+  CreditCard,
   ListChecks,
   Printer,
   Settings,
@@ -24,6 +25,7 @@ export async function generateMetadata(): Promise<Metadata> {
 const ICONS: Record<string, LucideIcon> = {
   '/admin/settings': Settings,
   '/admin/users': Users,
+  '/admin/billing': CreditCard,
   '/admin/label-presets': Printer,
   '/admin/service-types': Tags,
   '/admin/fields': SlidersHorizontal,

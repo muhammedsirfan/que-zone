@@ -4,6 +4,7 @@ import { memberRoles, memberships, roles } from '@/server/db/schema';
 import { withActor, type Tx } from '@/server/db/with-actor';
 import { ForbiddenError, NotFoundError } from '@/server/lib/errors';
 import * as audit from '@/server/services/audit';
+import { assertStaffRoom } from '@/server/services/billing';
 import * as events from '@/server/services/events';
 import { assertCan, listMemberIdsWithGrant, scopeOf, type ActorContext } from '@/server/services/permissions';
 import { CreateStaffSchema, MembershipIdSchema, SetRoleSchema } from '@/shared/schemas/users';
@@ -39,6 +40,8 @@ export async function createStaffUser(
 ): Promise<{ temporaryPassword: string }> {
   const input = CreateStaffSchema.parse(raw);
   assertCan(actor, 'user.manage');
+  // The plan's staff band (spec §7); checked before the sign-in account is made.
+  await assertStaffRoom(actor.businessId);
   const temporaryPassword = randomBytes(12).toString('base64url');
   return createAccount(
     { ...input, businessId: actor.businessId, mustChangePassword: true, createdBy: actor.userId },

@@ -2,7 +2,7 @@
 /** The role key the customer acts under when approving on the tracking page (Q87). Not a stored role. */
 export const CUSTOMER_ROLE = 'customer';
 export const PERM_SCOPES = ['all', 'assigned'] as const;
-export const ACTOR_TYPES = ['staff', 'system', 'ai', 'agent', 'customer'] as const;
+export const ACTOR_TYPES = ['staff', 'system', 'ai', 'agent', 'customer', 'platform'] as const;
 export const TICKET_PRIORITIES = ['low', 'normal', 'high', 'urgent'] as const;
 export const HOLD_REASONS = ['waiting_parts', 'waiting_customer', 'other'] as const;
 export const TICKET_RESOLUTIONS = ['repaired', 'returned_unrepaired', 'cancelled'] as const;
@@ -15,6 +15,22 @@ export const PHOTO_KINDS = ['intake', 'inspection', 'repair', 'handover', 'other
 export const PREFERRED_LANGUAGES = ['en', 'ar', 'hi'] as const;
 /** Keys of the built-in business types (M11 templates; data since M19, migration 0018). */
 export const TEMPLATE_KEYS = ['electronics', 'laptops', 'mobile', 'vehicles', 'appliances', 'other'] as const;
+/** M20 billing (spec §6.5). Stored as text with a check, like other small lists added after M2. */
+export const SUBSCRIPTION_STATUSES = ['trialing', 'active', 'past_due', 'suspended', 'cancelled'] as const;
+export const SUBSCRIPTION_EVENT_TYPES = [
+  'created',
+  'trial_started',
+  'trial_extended',
+  'plan_changed',
+  'band_changed',
+  'suspended',
+  'reactivated',
+  'cancelled',
+] as const;
+export const VOICE_BILLING_MODES = ['prepaid', 'usage'] as const;
+/** `usage_charge`: voice billed on the next invoice; the balance does not change (Q107). */
+export const LEDGER_KINDS = ['topup', 'call_charge', 'usage_charge', 'adjustment', 'refund'] as const;
+export const INVOICE_STATUSES = ['open', 'paid', 'void'] as const;
 export const CUSTOM_FIELD_TYPES = ['text', 'number', 'date', 'boolean', 'select'] as const;
 export const HISTORY_EVENTS = [
   'created',

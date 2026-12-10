@@ -6,6 +6,8 @@ import { orNotFound } from '@/server/lib/or-not-found';
 import { listRoles } from '@/server/services/permissions';
 import { listStaff } from '@/server/services/users';
 import { getStrings } from '@/server/auth/words';
+import { getEntitlements } from '@/server/services/billing';
+import { fmt } from '@/shared/strings/en';
 import { AddUserForm, MemberControls } from './user-forms';
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -18,9 +20,15 @@ export default async function UsersPage() {
   const { actor } = await requireSession();
   const staff = await orNotFound(listStaff(actor));
   const roles = await listRoles(actor);
+  const billing = await getEntitlements(actor.businessId);
   return (
     <>
       <PageTitle>{STRINGS.users.title}</PageTitle>
+      {billing.managed && billing.staffLimit !== null ? (
+        <p className="mb-4 text-sm text-muted-foreground">
+          {fmt(STRINGS.billing.limitLine, { count: billing.staffCount, limit: billing.staffLimit })}
+        </p>
+      ) : null}
       <ul className="flex flex-col gap-2">
         {staff.map((member) => (
           <li key={member.membershipId} className="rounded-xl border bg-card shadow-sm p-4">

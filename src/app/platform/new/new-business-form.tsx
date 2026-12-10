@@ -12,7 +12,14 @@ import { createBusinessAction } from '../actions';
 
 type Created = { name: string; adminEmail: string; temporaryPassword: string };
 
-export function NewBusinessForm({ types }: { types: { id: string; name: string; description: string }[] }) {
+export function NewBusinessForm({
+  types,
+  plan,
+}: {
+  types: { id: string; name: string; description: string }[];
+  /** The plan and band select, drawn on the server. */
+  plan: React.ReactNode;
+}) {
   const text = STRINGS.platform;
   const [created, setCreated] = useState<Created>();
   const [errors, setErrors] = useState<Record<string, string[]>>({});
@@ -75,6 +82,27 @@ export function NewBusinessForm({ types }: { types: { id: string; name: string; 
             </NativeSelect>
             {types.length === 0 ? <p className="text-sm text-destructive">{text.typeNone}</p> : null}
             <p className="text-sm text-muted-foreground">{text.typeHint}</p>
+          </FormRow>
+        </div>
+      </Panel>
+      <Panel>
+        <div className="flex flex-col gap-5">
+          {plan}
+          {fieldError('planId') || fieldError('bandId') ? (
+            <p role="alert" className="text-sm text-destructive">
+              {STRINGS.validation.required}
+            </p>
+          ) : null}
+          <FormRow id="trialDays" label={text.trialDays} error={fieldError('trialDays')}>
+            <Input
+              id="trialDays"
+              name="trialDays"
+              type="number"
+              min={0}
+              max={90}
+              defaultValue={14}
+              className="w-28"
+            />
           </FormRow>
         </div>
       </Panel>

@@ -1,7 +1,7 @@
 /** DEVELOPMENT seed. The only place with sample data. */
 import './load-env';
 import { randomUUID } from 'node:crypto';
-import { eq } from 'drizzle-orm';
+import { eq, sql } from 'drizzle-orm';
 import { businesses } from '@/server/db/schema';
 import { withSystem } from '@/server/db/system';
 import { DEFAULT_ROLES, provisionBusiness } from '@/server/services/tenancy';
@@ -14,6 +14,7 @@ import { AUTOCARE_JOBS } from './seed-data/autocare';
 import { COOLFIX_JOBS } from './seed-data/coolfix';
 import { LAPTOP_JOBS } from './seed-data/laptops';
 import { MOBILE_JOBS } from './seed-data/mobile';
+import { seedBilling } from './seed-billing';
 import { createStaff } from './staff';
 
 const BUSINESSES = [
@@ -212,5 +213,9 @@ run(async () => {
   for (const company of COMPANIES) await seedCompany(company, password);
   const platform = await createPlatformAdmin('super@platform.test', password);
   process.stdout.write(`platform owner super@platform.test: ${platform}\n`);
+  const [owner] = await withSystem((tx) =>
+    tx.execute<{ id: string }>(sql`select id from auth.users where email = 'super@platform.test'`),
+  );
+  if (owner) await seedBilling(owner.id);
   process.stdout.write('Password: see SEED_DEFAULT_PASSWORD in .env.local\n');
 });

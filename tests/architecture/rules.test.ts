@@ -41,6 +41,8 @@ describe('architecture rules', () => {
         'src/server/services/ratelimit/',
         'src/server/services/tracking/',
         'src/server/services/events/',
+        'src/server/services/billing/',
+        'src/server/services/platform/',
         'scripts/',
       ]),
     ).toEqual([]);
@@ -100,6 +102,8 @@ describe('architecture rules', () => {
       'business_types',
       'business_type_fields',
       'platform_audit_log',
+      'plans',
+      'plan_bands',
     ];
     const tables = Object.values(schema).filter((v) => v instanceof PgTable) as PgTable[];
     expect(tables.length).toBeGreaterThan(0);
