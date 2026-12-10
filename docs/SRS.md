@@ -465,7 +465,7 @@ Append-only tables (updates and deletes blocked): notes, ticket history, audit l
 | AC-10 (phase 2) | A caller who fails verification hears no ticket details; no call contains an invented price or date; at least 8 in 10 pilot calls are handled correctly | VA-04, VA-05 |
 | AC-11 (phase 2) | A ticket created offline syncs with no loss and no duplicate | PWA-04 |
 
-Automated tests exist for AC-01 to AC-09. Current record (M24, 2026-12-10): 161 unit and architecture tests, 354 integration and acceptance tests, 86 browser tests passing on desktop and phone (2 skipped by design).
+Automated tests exist for AC-01 to AC-09. Current record (M24, 2026-12-10): 161 unit and architecture tests, 354 integration and acceptance tests, 88 browser tests passing on desktop and phone in one run (2 skipped by design).
 
 ---
 

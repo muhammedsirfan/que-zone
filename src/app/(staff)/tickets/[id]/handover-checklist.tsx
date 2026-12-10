@@ -74,7 +74,9 @@ export function HandoverChecklist({ ticketId, items }: { ticketId: string; items
           placeholder={STRINGS.records.scanPlaceholder}
           className="h-11"
         />
-        <Button type="submit" variant="outline" className="h-11" disabled={busy}>
+        {/* Never disabled: Enter in a form whose submit button is disabled does nothing, so a second sticker
+            scanned while the first is saving would be lost. Server actions from one page run one at a time. */}
+        <Button type="submit" variant="outline" className="h-11">
           {STRINGS.records.scanButton}
         </Button>
       </form>

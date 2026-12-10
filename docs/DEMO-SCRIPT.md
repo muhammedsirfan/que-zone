@@ -78,7 +78,7 @@ On a Starter company (for example `admin@coolfix.test`) the downloads show a loc
 ## 9. Plans and billing (30 s)
 
 As `admin@laptops.test`: **Admin → Billing** shows the plan, the staff band, invoices and the voice balance.
-**Admin → Users**: adding a sixth person is refused: the plan allows 3 active staff, and the message says
+**Admin → Users**: adding a sixth person is refused: the plan allows 5 active staff, and the message says
 to ask for a bigger plan.
 
 As the platform owner, open Gulf Laptop Care and use **Change plan** to move it to a bigger staff band. Adding the person now works.

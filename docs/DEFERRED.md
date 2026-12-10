@@ -14,7 +14,7 @@ commercial platform design (`docs/superpowers/specs/2026-12-09-commercial-platfo
 | Label printer hardware (Zebra ZPL, ESC/POS) | `PrinterAdapter` interface; layouts in millimetres; exact-size PDF from the server |
 | A payment gateway (Stripe, Telr, Network International) | `PaymentProvider` interface (simulated); ledger, invoices, top-ups |
 | Offline work with sync | Idempotency keys, a `version` on every ticket, append-only records (PLAN §14 outbox design) |
-| Custom subdomains per company | `slug`, the branded sign-in `/w/{slug}`, a host-to-business hook point in `src/proxy.ts` |
+| Custom subdomains per company | `slug` and the branded sign-in `/w/{slug}`; `src/proxy.ts` is the place to map a host to a business (not built) |
 | Production email provider | Plain SMTP through env settings; Brevo is the chosen provider (see `.env.example` and `docs/DEPLOYMENT.md`); the login details are still to come from the owner |
 
 ## Not built yet (known gaps)
@@ -28,6 +28,14 @@ commercial platform design (`docs/superpowers/specs/2026-12-09-commercial-platfo
 | Arabic right-to-left layout | SRS PWA-06 |
 | Staff push notifications | SRS NO-02 |
 | Prompt to update the installed app | SRS PWA-07 |
+
+## Test coverage notes
+
+- The golden path of the demo (two items, label PDF, customer approval on the tracking page, handover by
+  scanning, close) has a browser test: `tests/e2e/golden-path.spec.ts`.
+- The plan limit (`QZ_PLAN_LIMIT`) and the platform owner's privacy (no customer name, phone or problem text in
+  the overview or company page) are tested at integration level in `tests/integration/billing.int.test.ts`,
+  not in the browser.
 
 ## Not verified by hand yet
 
