@@ -46,7 +46,9 @@ test('reception does not see the questions screen', async ({ page }) => {
   const businessId = await makeBusiness();
   const reception = await makeUser(businessId, 'reception');
   await signIn(page, reception);
-  await expect(page.getByRole('link', { name: STRINGS.nav.admin })).toHaveCount(0);
+  // Reception has an Admin menu since M21 (callbacks), but not the questions screen.
+  await page.goto('/admin');
+  await expect(page.getByRole('link', { name: new RegExp(STRINGS.admin.fields) })).toHaveCount(0);
   const response = await page.goto('/admin/fields');
   expect(response?.status()).toBe(404);
 });

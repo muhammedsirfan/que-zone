@@ -48,7 +48,9 @@ test('reception gets no inspection form, a manager no admin menu', async ({ page
   await expect(page.getByLabel(STRINGS.records.findings)).toHaveCount(0);
 
   await signIn(page, manager);
-  await expect(page.getByRole('link', { name: STRINGS.nav.admin })).toHaveCount(0);
+  // Managers have an Admin menu since M21/M22 (reports, voice, callbacks, activity log), but not Users.
+  await page.goto('/admin');
+  await expect(page.getByRole('link', { name: new RegExp(STRINGS.admin.users) })).toHaveCount(0);
   const response = await page.goto('/admin/users');
   expect(response?.status()).toBe(404);
 

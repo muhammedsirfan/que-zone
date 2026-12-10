@@ -58,7 +58,8 @@ describe('audit log list', () => {
     expect(rows.some((r) => r.after && (r.after as { n?: number }).n !== undefined)).toBe(false);
   });
 
-  it('rejects a malformed page address', async () => {
-    await expect(listAuditLog(admin.actor, { before: "x'; drop table" })).rejects.toThrow();
+  it('ignores a malformed page address and shows the newest page', async () => {
+    const { rows } = await listAuditLog(admin.actor, { before: "x'; drop table", entity: 'Bad Kind' });
+    expect(rows[0]!.action).toBe('subscription.change');
   });
 });

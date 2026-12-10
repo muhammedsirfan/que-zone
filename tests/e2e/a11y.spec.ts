@@ -79,3 +79,16 @@ test('the command bar is accessible and finds a page', async ({ page }) => {
   await page.keyboard.press('Enter');
   await expect(page).toHaveURL(/\/admin\/audit$/);
 });
+
+test('the confirm dialog is accessible', async ({ page }) => {
+  await signIn(page, admin);
+  await page.goto(`/tickets/${ticketId}`);
+  await page.waitForLoadState('networkidle');
+  await page.getByText(STRINGS.trackingPanel.revoke, { exact: true }).click();
+  const dialog = page.getByRole('alertdialog');
+  await expect(dialog).toBeVisible();
+  const { violations } = await new AxeBuilder({ page }).include('[role="alertdialog"]').analyze();
+  expect(violations.filter((v) => v.impact === 'serious' || v.impact === 'critical')).toEqual([]);
+  await dialog.getByRole('button', { name: STRINGS.confirm.cancel }).click();
+  await expect(dialog).toHaveCount(0);
+});
