@@ -1,7 +1,5 @@
-import { ArrowLeft } from 'lucide-react';
 import type { Metadata } from 'next';
-import Link from 'next/link';
-import { PageTitle } from '@/components/app/panel';
+import { PageHeader } from '@/components/app/page-header';
 import { requirePlatformAdmin } from '@/server/auth/platform';
 import { listBusinessTypes } from '@/server/services/tenancy';
 import { listPlans } from '@/server/services/billing';
@@ -18,11 +16,11 @@ export default async function NewBusinessPage() {
     .map(({ id, name, description }) => ({ id, name, description }));
   return (
     <div className="mx-auto max-w-2xl">
-      <Link href="/platform" className="mb-2 inline-flex min-h-11 items-center gap-2 text-sm text-primary">
-        <ArrowLeft aria-hidden className="size-4" />
-        {STRINGS.platform.back}
-      </Link>
-      <PageTitle>{STRINGS.platform.newBusiness}</PageTitle>
+      <PageHeader
+        crumbs={[{ href: '/platform/companies', label: STRINGS.platform.nav.list }]}
+        title={STRINGS.platform.newBusiness}
+        description={STRINGS.platform.subtitle}
+      />
       <NewBusinessForm types={types} plan={<PlanBandSelect id="planBand" plans={await listPlans()} />} />
     </div>
   );

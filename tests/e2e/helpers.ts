@@ -33,12 +33,16 @@ export async function openFullMenu(page: Page) {
     .click();
 }
 
-/** Clicks a place in the main menu, on a computer or a phone. */
+/**
+ * Clicks a place in the main menu, on a computer or a phone. A count badge after the words
+ * ("Companies 7") is part of the link's name, so it is allowed.
+ */
 export async function openMenuLink(page: Page, name: string) {
   await openFullMenu(page);
+  const words = name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
   await page
     .getByRole('navigation', { name: STRINGS.nav.label })
-    .getByRole('link', { name, exact: true })
+    .getByRole('link', { name: new RegExp(`^${words}( \\d+\\+?)?$`) })
     .click();
 }
 

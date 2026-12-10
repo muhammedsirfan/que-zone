@@ -23,7 +23,8 @@ export type NavIcon =
   | 'welcome'
   | 'companies'
   | 'plans'
-  | 'types';
+  | 'types'
+  | 'system';
 
 export interface NavItem {
   href: string;
@@ -147,19 +148,35 @@ export function staffNav(
 }
 
 /** The platform owner's menu. */
-export function platformNav(text: Text): NavModel {
+export function platformNav(text: Text, counts: { companies?: number; invoicesDue?: number } = {}): NavModel {
   const t = text.platform.nav;
-  const dashboard: NavItem = { href: '/platform', label: t.companies, icon: 'companies' };
+  const dashboard: NavItem = { href: '/platform', label: t.companies, icon: 'home' };
+  const companies: NavItem = {
+    href: '/platform/companies',
+    label: t.list,
+    icon: 'companies',
+    badge: badge(counts.companies),
+  };
   const create: NavItem = { href: '/platform/new', label: t.newCompany, icon: 'new' };
+  const billing: NavItem = {
+    href: '/platform/billing',
+    label: t.billing,
+    icon: 'billing',
+    badge: badge(counts.invoicesDue),
+  };
+  const voice: NavItem = { href: '/platform/voice', label: t.voice, icon: 'voice' };
   const plans: NavItem = { href: '/platform/plans', label: t.plans, icon: 'plans' };
   const types: NavItem = { href: '/platform/business-types', label: t.types, icon: 'types' };
+  const activity: NavItem = { href: '/platform/activity', label: t.activity, icon: 'activity' };
+  const system: NavItem = { href: '/platform/system', label: t.system, icon: 'system' };
   return {
     groups: [
-      { key: 'main', label: null, items: [dashboard, create] },
+      { key: 'main', label: null, items: [dashboard, companies, billing, voice] },
       { key: 'catalogue', label: text.nav.groups.catalogue, items: [plans, types] },
+      { key: 'system', label: text.nav.groups.system, items: [activity, system] },
     ],
     primary: create,
-    bottom: [dashboard, create, plans, types],
+    bottom: [dashboard, companies, billing, create],
   };
 }
 

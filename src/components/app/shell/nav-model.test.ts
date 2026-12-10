@@ -41,14 +41,19 @@ describe('staffNav', () => {
 });
 
 describe('platformNav', () => {
-  it('lists the platform pages', () => {
-    const nav = platformNav(DEFAULT_STRINGS);
-    expect(nav.groups.flatMap((g) => hrefs(g.items))).toEqual([
-      '/platform',
-      '/platform/new',
-      '/platform/plans',
-      '/platform/business-types',
+  it('lists the platform pages in three groups, with counts as badges', () => {
+    const nav = platformNav(DEFAULT_STRINGS, { companies: 7, invoicesDue: 0 });
+    expect(nav.groups.map((g) => hrefs(g.items))).toEqual([
+      ['/platform', '/platform/companies', '/platform/billing', '/platform/voice'],
+      ['/platform/plans', '/platform/business-types'],
+      ['/platform/activity', '/platform/system'],
     ]);
+    expect(nav.primary?.href).toBe('/platform/new');
+    const items = nav.groups.flatMap((g) => g.items);
+    expect(items.find((i) => i.href === '/platform/companies')?.badge).toBe('7');
+    // Nothing due shows no badge at all.
+    expect(items.find((i) => i.href === '/platform/billing')?.badge).toBeUndefined();
+    expect(activeHref([...items, nav.primary!], '/platform/companies/abc')).toBe('/platform/companies');
   });
 });
 

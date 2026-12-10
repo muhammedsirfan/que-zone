@@ -38,11 +38,13 @@ export default async function BillingPage() {
       <PageTitle>{b.title}</PageTitle>
       <div className="flex max-w-3xl flex-col gap-5">
         {ent.warnings.length > 0 ? (
-          <ul role="alert" className="rounded-lg border border-warning bg-warning-surface p-4 text-sm">
-            {ent.warnings.map((w) => (
-              <li key={w}>{b.warnings[w]}</li>
-            ))}
-          </ul>
+          <div role="alert" className="rounded-lg border border-warning bg-warning-surface p-4 text-sm">
+            <ul>
+              {ent.warnings.map((w) => (
+                <li key={w}>{b.warnings[w]}</li>
+              ))}
+            </ul>
+          </div>
         ) : null}
 
         <Panel title={b.plan}>

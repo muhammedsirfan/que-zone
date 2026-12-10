@@ -11,6 +11,7 @@ import {
   PlusCircle,
   Printer,
   Rocket,
+  ServerCog,
   ScanLine,
   Settings,
   SlidersHorizontal,
@@ -44,4 +45,5 @@ export const NAV_ICONS: Record<NavIcon, LucideIcon> = {
   companies: Building2,
   plans: WalletCards,
   types: Layers,
+  system: ServerCog,
 };

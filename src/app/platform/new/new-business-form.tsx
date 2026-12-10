@@ -67,7 +67,7 @@ export function NewBusinessForm({
   const fieldError = (name: string) => errors[name]?.[0];
   return (
     <form onSubmit={submit} noValidate className="flex flex-col gap-5">
-      <Panel>
+      <Step n={1} title={STRINGS.platform.steps.company}>
         <div className="flex flex-col gap-5">
           <FormRow id="name" label={text.name} error={fieldError('name')}>
             <Input id="name" name="name" autoComplete="off" />
@@ -84,8 +84,8 @@ export function NewBusinessForm({
             <p className="text-sm text-muted-foreground">{text.typeHint}</p>
           </FormRow>
         </div>
-      </Panel>
-      <Panel>
+      </Step>
+      <Step n={2} title={STRINGS.platform.steps.type}>
         <div className="flex flex-col gap-5">
           {plan}
           {fieldError('planId') || fieldError('bandId') ? (
@@ -105,8 +105,8 @@ export function NewBusinessForm({
             />
           </FormRow>
         </div>
-      </Panel>
-      <Panel>
+      </Step>
+      <Step n={3} title={STRINGS.platform.steps.admin}>
         <div className="flex flex-col gap-5">
           <FormRow id="adminName" label={text.adminName} error={fieldError('adminName')}>
             <Input id="adminName" name="adminName" autoComplete="off" />
@@ -115,7 +115,7 @@ export function NewBusinessForm({
             <Input id="adminEmail" name="adminEmail" type="email" autoComplete="off" />
           </FormRow>
         </div>
-      </Panel>
+      </Step>
       <details className="rounded-xl border bg-card p-4 shadow-sm">
         <summary className="min-h-11 content-center text-sm font-medium text-primary">{text.more}</summary>
         <div className="mt-3 grid gap-4 sm:grid-cols-2">
@@ -138,5 +138,28 @@ export function NewBusinessForm({
         {pending ? text.creating : text.submit}
       </Button>
     </form>
+  );
+}
+
+const STEP_COUNT = 3;
+
+/** One numbered part of the form, so the owner sees how far along they are. */
+function Step({ n, title, children }: { n: number; title: string; children: React.ReactNode }) {
+  return (
+    <section
+      aria-label={fmt(STRINGS.platform.steps.step, { n, total: STEP_COUNT })}
+      className="rounded-xl border bg-card p-4 shadow-xs sm:p-6"
+    >
+      <h2 className="mb-4 flex items-center gap-3 text-base font-medium">
+        <span
+          aria-hidden
+          className="flex size-7 items-center justify-center rounded-full bg-primary text-sm text-primary-foreground"
+        >
+          {n}
+        </span>
+        {title}
+      </h2>
+      {children}
+    </section>
   );
 }

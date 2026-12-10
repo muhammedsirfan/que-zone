@@ -41,13 +41,23 @@ export interface CompanyRow {
   staffLimit: number | null;
   balanceMinor: number;
   warnings: WarningKey[];
+  /** The plan includes the AI voice agent. */
+  voiceFeature: boolean;
 }
 
 export interface PlatformOverview {
   mrrMinor: number;
   currency: string;
   companies: CompanyRow[];
-  counts: { total: number; active: number; trialing: number; pastDue: number; suspended: number };
+  counts: {
+    total: number;
+    active: number;
+    trialing: number;
+    /** Trials that end within the next 7 days. */
+    trialsEnding: number;
+    pastDue: number;
+    suspended: number;
+  };
 }
 
 const monthStart = () => {
@@ -116,6 +126,7 @@ async function companyRows(businessId?: string): Promise<CompanyRow[]> {
         staffLimit: state.entitlements.staffLimit,
         balanceMinor: state.entitlements.balanceMinor,
         warnings: state.entitlements.warnings,
+        voiceFeature: state.entitlements.features.voice,
       };
     }),
   );
@@ -133,6 +144,12 @@ export async function getOverview(_platform: PlatformContext): Promise<PlatformO
       total: companies.length,
       active: companies.filter((c) => c.status === 'active').length,
       trialing: companies.filter((c) => c.status === 'trialing').length,
+      trialsEnding: companies.filter(
+        (c) =>
+          c.status === 'trialing' &&
+          !!c.subscription?.trialEndsAt &&
+          c.subscription.trialEndsAt.getTime() - Date.now() < 7 * 86_400_000,
+      ).length,
       pastDue: companies.filter((c) => c.status === 'past_due').length,
       suspended: companies.filter((c) => c.status === 'suspended').length,
     },
