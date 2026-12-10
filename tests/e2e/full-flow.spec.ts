@@ -37,7 +37,7 @@ test('one ticket goes from intake to collection', async ({ page }) => {
   await page.getByLabel(STRINGS.tickets.itemType).fill('Laptop');
   await page.getByLabel(STRINGS.tickets.problem).fill('Does not charge');
   await click(page, STRINGS.intake.submit);
-  await expect(page).toHaveURL(/\/tickets\/[0-9a-f-]{36}$/);
+  await expect(page).toHaveURL(/\/tickets\/[0-9a-f-]{36}\?new=1$/);
   const url = page.url();
 
   await signIn(page, manager);

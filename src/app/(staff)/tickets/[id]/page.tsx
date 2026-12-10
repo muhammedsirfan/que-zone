@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import { AlertTriangle, ArrowLeft } from 'lucide-react';
+import { AlertTriangle, ArrowLeft, CheckCircle2, Printer } from 'lucide-react';
 import Image from 'next/image';
 import Link from 'next/link';
 import { Panel } from '@/components/app/panel';
@@ -7,6 +7,7 @@ import { StageTrack } from '@/components/app/stage-track';
 import { stageTone } from '@/components/app/stage-tone';
 import { TicketTag } from '@/components/app/ticket-tag';
 import { Badge } from '@/components/ui/badge';
+import { buttonVariants } from '@/components/ui/button';
 import { requireSession } from '@/server/auth/actor';
 import { orNotFound } from '@/server/lib/or-not-found';
 import { listNotes } from '@/server/services/notes';
@@ -69,7 +70,9 @@ export default async function TicketPage({ params, searchParams }: PageProps<'/t
     await getTimeline(actor, id),
   ];
   const signature = await getSignature(actor, id);
-  const photoFailed = (await searchParams).photos === 'failed';
+  const query = await searchParams;
+  const photoFailed = query.photos === 'failed';
+  const justCreated = query.new === '1';
   const mayUpdate = can(actor, 'ticket.update', resource);
   const fieldDefinitions =
     mayUpdate && ticket.editWindow.edit ? await listFields(actor, ticket.serviceTypeId) : [];
@@ -150,6 +153,28 @@ export default async function TicketPage({ params, searchParams }: PageProps<'/t
         )}
       </Panel>
 
+      {justCreated && tag?.canPrint && !tag.off ? (
+        <div
+          role="status"
+          className="flex flex-wrap items-center gap-3 rounded-xl border border-success/40 bg-success-surface px-4 py-3"
+        >
+          <CheckCircle2 aria-hidden className="size-5 shrink-0 text-success" />
+          <p className="min-w-0 flex-1 text-sm">
+            <span className="font-medium">
+              {fmt(STRINGS.tickets.createdTitle, { number: ticket.ticketNumber })}
+            </span>{' '}
+            {fmt(STRINGS.tickets.createdPrint, { n: ticket.items.length })}
+          </p>
+          <Link href={`/tickets/${id}/label`} className={buttonVariants({ className: 'h-11 gap-2 px-5' })}>
+            <Printer aria-hidden className="size-4" />
+            {STRINGS.tag.print}
+          </Link>
+          <Link href={`/tickets/${id}`} className={buttonVariants({ variant: 'ghost', className: 'h-11' })}>
+            {STRINGS.tickets.createdLater}
+          </Link>
+        </div>
+      ) : null}
+
       {photoFailed ? (
         <p role="alert" className="text-sm text-destructive">
           {STRINGS.intake.photoFailed}
@@ -213,6 +238,8 @@ export default async function TicketPage({ params, searchParams }: PageProps<'/t
             </dl>
           </Panel>
 
+          {tag ? <TagPanel ticketId={id} {...tag} /> : null}
+
           <Panel title={STRINGS.tickets.details}>
             <dl className={DETAILS}>
               <Detail label={STRINGS.tickets.serviceType} value={ticket.serviceTypeName} />
@@ -239,7 +266,6 @@ export default async function TicketPage({ params, searchParams }: PageProps<'/t
             ) : null}
           </Panel>
 
-          {tag ? <TagPanel ticketId={id} {...tag} /> : null}
           <TrackingPanel
             ticketId={id}
             link={trackingLink}

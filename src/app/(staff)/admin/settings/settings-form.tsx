@@ -1,9 +1,9 @@
 'use client';
 
+import { SaveBar } from '@/components/app/save-bar';
 import { useState, useTransition } from 'react';
-import { CheckboxRow, describedBy, ErrorText, FormRow, NativeSelect } from '@/components/app/form';
+import { CheckboxRow, describedBy, FormRow, NativeSelect } from '@/components/app/form';
 import { Panel } from '@/components/app/panel';
-import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import type { SettingsForm as Settings } from '@/server/services/tenancy';
@@ -257,15 +257,14 @@ export function SettingsForm({
         </ul>
       </Panel>
 
-      <ErrorText message={error} />
-      {saved ? (
-        <p role="status" className="text-sm">
-          {STRINGS.presets.saved}
-        </p>
-      ) : null}
-      <Button type="submit" className="h-11 self-start" disabled={pending}>
-        {pending ? STRINGS.common.saving : STRINGS.common.save}
-      </Button>
+      <SaveBar
+        pending={pending}
+        error={error}
+        saved={saved}
+        savedText={STRINGS.presets.saved}
+        label={STRINGS.common.save}
+        pendingLabel={STRINGS.common.saving}
+      />
     </form>
   );
 }

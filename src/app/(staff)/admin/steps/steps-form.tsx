@@ -1,9 +1,9 @@
 'use client';
 
+import { SaveBar } from '@/components/app/save-bar';
 import { useState, useTransition } from 'react';
-import { ErrorText, FormRow } from '@/components/app/form';
+import { FormRow } from '@/components/app/form';
 import { useStrings } from '@/components/app/vocabulary';
-import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { fmt } from '@/shared/strings/en';
 import { renameStepsAction } from './actions';
@@ -95,15 +95,14 @@ export function StepsForm({
           />
         </FormRow>
       ))}
-      <ErrorText message={error} />
-      {saved ? (
-        <p role="status" className="text-sm">
-          {text.saved}
-        </p>
-      ) : null}
-      <Button type="submit" className="h-11 self-start" disabled={pending}>
-        {text.save}
-      </Button>
+      <SaveBar
+        pending={pending}
+        error={error}
+        saved={saved}
+        savedText={text.saved}
+        label={text.save}
+        pendingLabel={STRINGS.common.saving}
+      />
     </form>
   );
 }

@@ -44,12 +44,16 @@ test('reception takes in an item with a photo, adds and corrects a note', async 
   await page.getByRole('button', { name: STRINGS.intake.submit }).click();
   await expect(page.getByRole('alert').filter({ hasText: STRINGS.validation.required })).toBeVisible();
   await expect(page).toHaveURL(/\/tickets\/new$/);
+  // Beside the button, the form says how many fields still need fixing.
+  await expect(page.getByRole('alert').filter({ hasText: STRINGS.intake.fixOne })).toBeVisible();
   await page.getByLabel('Laptop & electronics repair').check();
   await page.getByRole('button', { name: STRINGS.intake.submit }).click();
 
-  await expect(page).toHaveURL(/\/tickets\/[0-9a-f-]{36}$/);
+  await expect(page).toHaveURL(/\/tickets\/[0-9a-f-]{36}\?new=1$/);
   await expect(page.getByRole('heading', { level: 1 })).toHaveText(/-\d{6}$/);
   const ticketUrl = page.url();
+  // Right after intake the page offers the labels (spec §5.5).
+  await expect(page.getByRole('status').getByRole('link', { name: STRINGS.tag.print })).toBeVisible();
   await expect(page.getByRole('link', { name: '+971 50 765 4321' })).toBeVisible();
   const image = page.getByRole('img', { name: fmt(STRINGS.photos.alt, { n: 1 }) });
   await expect(image).toBeVisible();

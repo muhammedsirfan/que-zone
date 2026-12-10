@@ -1,10 +1,10 @@
 'use client';
 
+import { SaveBar } from '@/components/app/save-bar';
 import { useId, useMemo, useState, useTransition } from 'react';
-import { CheckboxRow, ErrorText, FormRow, NativeSelect } from '@/components/app/form';
+import { CheckboxRow, FormRow, NativeSelect } from '@/components/app/form';
 import { LabelView } from '@/components/app/label-view';
 import { useStrings } from '@/components/app/vocabulary';
-import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { LABEL_FIELDS, type LabelField } from '@/shared/domain/enums';
 import { labelLines } from '@/shared/labels/lines';
@@ -254,15 +254,14 @@ export function PresetForm({ preset, sample }: { preset?: PresetValues; sample: 
             ))}
           </div>
         </fieldset>
-        <ErrorText message={error} />
-        {saved ? (
-          <p role="status" className="text-sm">
-            {text.saved}
-          </p>
-        ) : null}
-        <Button type="submit" className="h-11 self-start" disabled={pending}>
-          {pending ? STRINGS.common.saving : STRINGS.common.save}
-        </Button>
+        <SaveBar
+          pending={pending}
+          error={error}
+          saved={saved}
+          savedText={text.saved}
+          label={STRINGS.common.save}
+          pendingLabel={STRINGS.common.saving}
+        />
       </form>
 
       <section

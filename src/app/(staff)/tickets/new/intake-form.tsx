@@ -88,6 +88,17 @@ export function IntakeForm({
   const definitions = fields[serviceTypeId] ?? [];
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const busy = formState.isSubmitting || status !== 'idle';
+  // After a try, say how many fields still need fixing, next to the button (the first one gets focus).
+  const countErrors = (node: unknown): number =>
+    !node || typeof node !== 'object'
+      ? 0
+      : 'type' in node || 'message' in node
+        ? 1
+        : Object.entries(node).reduce<number>(
+            (sum, [key, child]) => (key === 'ref' ? sum : sum + countErrors(child)),
+            0,
+          );
+  const problems = formState.submitCount > 0 ? countErrors(errors) + Object.keys(fieldErrors).length : 0;
 
   async function find() {
     const phone = String(getValues('phone') ?? '').trim();
@@ -127,7 +138,8 @@ export function IntakeForm({
       if (signature) failed ??= await uploadSignature(result.data.id, signature);
     }
     setStatus('done');
-    router.push(`/tickets/${result.data.id}${failed ? '?photos=failed' : ''}`);
+    // `new` opens the ticket with the "Print labels" prompt (spec §5.5).
+    router.push(`/tickets/${result.data.id}?new=1${failed ? '&photos=failed' : ''}`);
   });
 
   return (
@@ -369,6 +381,11 @@ export function IntakeForm({
       {/* Last, across both columns: the form is finished before the button is reached. */}
       <div className="flex flex-col gap-3 lg:col-span-2 lg:flex-row lg:items-center lg:justify-end">
         <ErrorText message={error} />
+        {problems > 0 ? (
+          <p role="alert" className="text-sm font-medium text-destructive">
+            {fmt(problems === 1 ? STRINGS.intake.fixOne : STRINGS.intake.fixMany, { n: problems })}
+          </p>
+        ) : null}
         <Button type="submit" className="h-12 text-base shadow-md lg:min-w-72" disabled={busy}>
           {status === 'uploading'
             ? STRINGS.intake.uploading

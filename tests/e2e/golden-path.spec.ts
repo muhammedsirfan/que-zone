@@ -42,8 +42,8 @@ test('two items in, labels printed, the customer approves, both stickers scanned
   await page.getByRole('button', { name: STRINGS.intake.addItem }).click();
   await page.getByLabel(STRINGS.tickets.itemType).nth(1).fill('Charger');
   await page.getByRole('button', { name: STRINGS.intake.submit, exact: true }).click();
-  await expect(page).toHaveURL(/\/tickets\/[0-9a-f-]{36}$/);
-  const id = page.url().split('/').pop()!;
+  await expect(page).toHaveURL(/\/tickets\/[0-9a-f-]{36}\?new=1$/);
+  const id = new URL(page.url()).pathname.split('/').pop()!;
 
   // One label per item, as an exact-size PDF.
   const pdf = await page.request.get(`/tickets/${id}/label/pdf`);

@@ -89,6 +89,9 @@ export const STRINGS = {
     noTickets: 'No {tickets} yet.',
   },
   tickets: {
+    createdTitle: '{number} is saved.',
+    createdPrint: 'Print a label for each {item} now ({n}), so every one can be scanned and tracked.',
+    createdLater: 'Later',
     title: '{Tickets}',
     hint: 'Every {ticket} in one place. Search, filter, or switch to the board to move work along.',
     ticket: '{Ticket}',
@@ -127,6 +130,8 @@ export const STRINGS = {
     moveOpened: 'This move needs more details, so {ticket} was opened.',
   },
   intake: {
+    fixOne: '1 field above needs fixing.',
+    fixMany: '{n} fields above need fixing.',
     title: 'New {ticket}',
     customerStep: 'Who is the customer?',
     phoneLookup: 'Customer phone',
