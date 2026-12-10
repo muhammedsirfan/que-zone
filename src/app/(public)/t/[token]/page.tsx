@@ -37,8 +37,11 @@ function Status({ token, business, ticket, vocabulary }: TrackingView & { token:
   const text = fillDeep(STRINGS.publicStatus, vocabulary);
   const { phone, email, address, website } = business;
   const link = 'inline-flex min-h-11 items-center underline';
+  // Buttons and links take the company's colour, as on its sign-in page. The colour is a checked #rrggbb.
+  const theme = `:root { --brand-primary: ${business.color}; }`;
   return (
     <>
+      <style>{theme}</style>
       <header className="flex items-center gap-3 border-b-4 pb-3" style={{ borderColor: business.color }}>
         {business.logoUrl ? (
           <Image src={business.logoUrl} alt="" width={48} height={48} unoptimized className="rounded-lg" />

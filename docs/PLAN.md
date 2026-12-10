@@ -1049,6 +1049,7 @@ Design (binding, and it overrides the §2 decisions and §16 answers it lists in
 | Q127 | Activity log (M23) | `/admin/audit`, `audit.read` (admin, manager): newest first, 50 a page, paged by the exact timestamp, filter by kind of record; who (staff name, or Platform owner, Voice agent, Customer, System), plain words for common actions (else the key), a link to the ticket, before/after as stored (already masked). Index `audit_log (business_id, occurred_at)`. |
 | Q128 | Confirmations (M23) | One `ConfirmDialog`: `ActionForm`'s `confirm` text (billing, platform, voice keys) and the tag and customer link "make new" / "switch off". Removing an item or a photo keeps its inline yes/no; archiving a service type or field asks nothing (it can be undone). |
 | Q129 | Loading and empty (M23) | A `loading.tsx` skeleton only for the dashboard: a loading boundary starts streaming with status 200, so a page under it that calls `notFound()` (another business's ticket, a page the role may not open) could no longer answer 404 (Next docs, `loading.md` Status codes); one `EmptyState` for the ticket list (with "New ticket" on the unfiltered list), customers, callbacks, the activity log and "needs doing now". |
+| Q130 | Can a customer approve on the tracking page while the ticket is on hold "waiting for customer" (M25 audit)? | Not changed: the engine refuses moves while on hold (M4), so staff release the hold first and the Approve button then shows. To change it, the approval move would need to release the hold in the same transaction. |
 
 ---
 

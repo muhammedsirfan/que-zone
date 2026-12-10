@@ -2,8 +2,10 @@ import { AlertTriangle, Building2, ChevronRight, Plus } from 'lucide-react';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { ColumnChart } from '@/components/app/charts';
+import { FormRow } from '@/components/app/form';
 import { PageTitle, Panel } from '@/components/app/panel';
-import { buttonVariants } from '@/components/ui/button';
+import { Button, buttonVariants } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
 import { requirePlatformAdmin } from '@/server/auth/platform';
 import { getGrowth, getOverview } from '@/server/services/platform';
 import { formatDate } from '@/shared/domain/dates';
@@ -14,8 +16,16 @@ export const metadata: Metadata = { title: STRINGS.platform.title };
 
 const monthLabel = new Intl.DateTimeFormat('en-GB', { month: 'short', year: '2-digit', timeZone: 'UTC' });
 const day = (date: Date | null) => (date ? formatDate(date.toISOString().slice(0, 10)) : null);
+/** Companies per page, and how many warnings the overview lists before linking to the rest. */
+const PAGE_SIZE = 20;
+const ATTENTION_SHOWN = 8;
 
-export default async function PlatformPage() {
+const one = (value: string | string[] | undefined) => (Array.isArray(value) ? value[0] : value) ?? '';
+
+export default async function PlatformPage(props: PageProps<'/platform'>) {
+  const params = await props.searchParams;
+  const query = one(params.q).trim().slice(0, 100);
+  const attentionOnly = one(params.show) === 'attention';
   const { context } = await requirePlatformAdmin();
   const overview = await getOverview(context);
   const growth = await getGrowth(context, overview);
@@ -25,6 +35,21 @@ export default async function PlatformPage() {
   const o = text.overview;
   const statuses = STRINGS.billing.statuses;
   const attention = overview.companies.filter((c) => c.warnings.length > 0);
+  const needle = query.toLowerCase();
+  const matching = (attentionOnly ? attention : overview.companies).filter(
+    (c) => !needle || c.name.toLowerCase().includes(needle) || c.slug.toLowerCase().includes(needle),
+  );
+  const pages = Math.max(1, Math.ceil(matching.length / PAGE_SIZE));
+  const page = Math.min(pages, Math.max(1, Number.parseInt(one(params.page), 10) || 1));
+  const shown = matching.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
+  const pageHref = (n: number) => {
+    const next = new URLSearchParams();
+    if (query) next.set('q', query);
+    if (attentionOnly) next.set('show', 'attention');
+    if (n > 1) next.set('page', String(n));
+    const search = next.toString();
+    return `/platform${search ? `?${search}` : ''}#companies`;
+  };
   const stats = [
     { label: o.mrr, value: formatMoney(overview.mrrMinor, overview.currency), hint: o.mrrHint },
     { label: o.companies, value: String(overview.counts.total) },
@@ -84,7 +109,7 @@ export default async function PlatformPage() {
           <p className="text-sm text-muted-foreground">{o.nothing}</p>
         ) : (
           <ul className="flex flex-col gap-2">
-            {attention.map((company) => (
+            {attention.slice(0, ATTENTION_SHOWN).map((company) => (
               <li key={company.id} className="flex flex-wrap items-center gap-2 text-sm">
                 <AlertTriangle aria-hidden className="size-4 text-warning" />
                 <Link href={`/platform/companies/${company.id}`} className="font-medium text-primary">
@@ -97,11 +122,51 @@ export default async function PlatformPage() {
             ))}
           </ul>
         )}
+        {attention.length > ATTENTION_SHOWN && !attentionOnly ? (
+          <Link
+            href="/platform?show=attention#companies"
+            className="mt-3 inline-flex min-h-11 items-center text-sm font-medium text-primary"
+          >
+            {fmt(o.moreAttention, { n: attention.length })}
+          </Link>
+        ) : null}
       </Panel>
 
-      <h2 className="mb-3 text-lg font-semibold">{text.businesses}</h2>
+      <h2 id="companies" className="mb-3 scroll-mt-4 text-lg font-semibold">
+        {text.businesses}
+      </h2>
+      <form action="/platform#companies" className="mb-4 flex flex-wrap items-end gap-2">
+        {attentionOnly ? <input type="hidden" name="show" value="attention" /> : null}
+        <div className="min-w-0 flex-1">
+          <FormRow id="company-q" label={o.find}>
+            <Input
+              id="company-q"
+              name="q"
+              type="search"
+              defaultValue={query}
+              placeholder={o.findHint}
+              className="h-11"
+            />
+          </FormRow>
+        </div>
+        <Button type="submit" className="h-11 px-5">
+          {STRINGS.common.search}
+        </Button>
+      </form>
+      {attentionOnly || query ? (
+        <p className="mb-4 flex flex-wrap items-center gap-3 text-sm text-muted-foreground">
+          {attentionOnly ? fmt(o.attentionOnly, { n: attention.length }) : null}
+          <Link
+            href="/platform#companies"
+            className="inline-flex min-h-11 items-center font-medium text-primary"
+          >
+            {o.showAll}
+          </Link>
+        </p>
+      ) : null}
+      {shown.length === 0 ? <p className="mb-4 text-sm text-muted-foreground">{o.noMatch}</p> : null}
       <ul className="grid gap-4 lg:grid-cols-2">
-        {overview.companies.map((company) => (
+        {shown.map((company) => (
           <li key={company.id}>
             <Link
               href={`/platform/companies/${company.id}`}
@@ -144,6 +209,31 @@ export default async function PlatformPage() {
           </li>
         ))}
       </ul>
+      {pages > 1 ? (
+        <nav aria-label={o.find} className="mt-5 flex items-center justify-between gap-3 text-sm">
+          {page > 1 ? (
+            <Link
+              href={pageHref(page - 1)}
+              className={buttonVariants({ variant: 'outline', className: 'h-11' })}
+            >
+              {o.previous}
+            </Link>
+          ) : (
+            <span />
+          )}
+          <span className="text-muted-foreground">{fmt(o.pageOf, { page, pages })}</span>
+          {page < pages ? (
+            <Link
+              href={pageHref(page + 1)}
+              className={buttonVariants({ variant: 'outline', className: 'h-11' })}
+            >
+              {o.next}
+            </Link>
+          ) : (
+            <span />
+          )}
+        </nav>
+      ) : null}
       <p className="mt-8 text-center text-xs text-muted-foreground">{text.cannotSee}</p>
     </>
   );

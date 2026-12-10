@@ -1,6 +1,6 @@
 'use client';
 
-import { PauseCircle } from 'lucide-react';
+import { AlertTriangle, PauseCircle } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useState, useTransition } from 'react';
@@ -23,6 +23,7 @@ export interface BoardTicket {
   onHold: boolean;
   awaitingParts: boolean;
   expectedDate: string | null;
+  overdue: boolean;
 }
 
 /**
@@ -111,6 +112,12 @@ export function TicketBoard({
                     >
                       <span className="flex flex-wrap items-center gap-1.5">
                         <TicketTag number={ticket.ticketNumber} />
+                        {ticket.overdue ? (
+                          <Badge variant="outline" className="border-destructive/40 text-destructive">
+                            <AlertTriangle aria-hidden />
+                            {STRINGS.tickets.overdue}
+                          </Badge>
+                        ) : null}
                         {ticket.onHold ? (
                           <Badge variant="outline" className="text-warning">
                             <PauseCircle aria-hidden />
@@ -132,7 +139,11 @@ export function TicketBoard({
                         <span className="truncate">
                           {ticket.technicianName ?? STRINGS.tickets.unassigned}
                         </span>
-                        {ticket.expectedDate ? <span>{formatDate(ticket.expectedDate)}</span> : null}
+                        {ticket.expectedDate ? (
+                          <span className={ticket.overdue ? 'font-medium text-destructive' : undefined}>
+                            {fmt(STRINGS.tickets.due, { date: formatDate(ticket.expectedDate) })}
+                          </span>
+                        ) : null}
                       </span>
                     </Link>
                     <NativeSelect

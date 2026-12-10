@@ -131,7 +131,7 @@ export function IntakeForm({
       onSubmit={submit}
       onKeyDown={nextFieldOnEnter}
       noValidate
-      className="grid items-start gap-5 lg:grid-cols-[minmax(20rem,26rem)_minmax(0,1fr)]"
+      className="grid items-start gap-5 lg:grid-cols-[minmax(20rem,26rem)_minmax(0,1fr)] lg:grid-rows-[auto_1fr]"
     >
       <Step n={1} title={STRINGS.intake.customerStep} className="lg:col-start-1">
         {found ? (
@@ -217,7 +217,7 @@ export function IntakeForm({
         )}
       </Step>
 
-      <Step n={2} title={STRINGS.intake.itemStep} className="lg:col-start-2 lg:row-span-3 lg:row-start-1">
+      <Step n={2} title={STRINGS.intake.itemStep} className="lg:col-start-2 lg:row-span-2 lg:row-start-1">
         {serviceTypes.length > 1 ? (
           <fieldset aria-describedby={errors.serviceTypeId ? 'serviceTypeId-error' : undefined}>
             <legend className="mb-2 text-sm font-medium">{STRINGS.tickets.serviceType}</legend>
@@ -353,9 +353,10 @@ export function IntakeForm({
         </Step>
       ) : null}
 
-      <div className="flex flex-col gap-3 lg:col-start-1">
+      {/* Last, across both columns: the form is finished before the button is reached. */}
+      <div className="flex flex-col gap-3 lg:col-span-2 lg:flex-row lg:items-center lg:justify-end">
         <ErrorText message={error} />
-        <Button type="submit" className="h-12 text-base shadow-md" disabled={busy}>
+        <Button type="submit" className="h-12 text-base shadow-md lg:min-w-72" disabled={busy}>
           {status === 'uploading'
             ? STRINGS.intake.uploading
             : busy

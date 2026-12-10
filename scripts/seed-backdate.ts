@@ -23,16 +23,26 @@ const TABLES: [table: string, ticketColumn: string, columns: string[]][] = [
   ['estimates', 'ticket_id', ['created_at']],
   ['estimate_lines', 'ticket_id', ['created_at']],
   ['handover_item_checks', 'ticket_id', ['created_at']],
-  ['approvals', 'ticket_id', ['created_at', 'decided_at']],
+  ['approvals', 'ticket_id', ['created_at']],
   ['repair_entries', 'ticket_id', ['created_at']],
   ['test_results', 'ticket_id', ['created_at']],
-  ['handovers', 'ticket_id', ['created_at', 'collected_at']],
+  ['handovers', 'ticket_id', ['created_at']],
   ['notes', 'ticket_id', ['created_at']],
   ['ticket_photos', 'ticket_id', ['created_at']],
   ['call_sessions', 'ticket_id', ['started_at', 'ended_at', 'created_at']],
   ['audit_log', 'entity_id', ['occurred_at']],
   ['events', 'aggregate_id', ['occurred_at', 'dispatched_at']],
 ];
+
+/**
+ * Times a person typed in (when the customer decided, when the item was collected) are a few hours away from
+ * the row's own `created_at`. Stretching them with the ticket's factor would turn hours into centuries, so
+ * they keep their real distance from the row's moved `created_at` instead.
+ */
+const TYPED_TIMES: Record<string, string[]> = {
+  approvals: ['decided_at'],
+  handovers: ['collected_at'],
+};
 
 export async function backdateTickets(list: Backdate[]): Promise<void> {
   if (list.length === 0) return;
@@ -54,6 +64,12 @@ export async function backdateTickets(list: Backdate[]): Promise<void> {
           .map(
             (c) =>
               `${c} = case when ${c} is null then null else $start::timestamptz + (${c} - $t0::timestamptz) * $factor end`,
+          )
+          .concat(
+            (TYPED_TIMES[table] ?? []).map(
+              (c) =>
+                `${c} = $start::timestamptz + (created_at - $t0::timestamptz) * $factor + (${c} - created_at)`,
+            ),
           )
           .join(', ')
           .replaceAll('$start', `'${start}'`)

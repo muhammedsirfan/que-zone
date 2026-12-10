@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import { ArrowLeft } from 'lucide-react';
+import { AlertTriangle, ArrowLeft } from 'lucide-react';
 import Image from 'next/image';
 import Link from 'next/link';
 import { Panel } from '@/components/app/panel';
@@ -19,7 +19,7 @@ import { getBusiness } from '@/server/services/tenancy';
 import { getTicket, getTimeline } from '@/server/services/tickets';
 import { listTechnicians } from '@/server/services/users';
 import { getAvailableTransitions, listStages } from '@/server/services/workflow';
-import { formatDate, formatDateTime } from '@/shared/domain/dates';
+import { formatDate, formatDateTime, isOverdue, toZonedInput } from '@/shared/domain/dates';
 import { formatFieldValue } from '@/shared/schemas/fields';
 import { itemTitle } from '@/shared/domain/items';
 import { formatPhone } from '@/shared/domain/phone';
@@ -90,7 +90,13 @@ export default async function TicketPage({ params, searchParams }: PageProps<'/t
   const canManageTag = can(actor, 'qr.manage', resource);
   const tag =
     canPrint || canManageTag
-      ? { off: (await getTagUrl(actor, id)) === null, canPrint, canManage: canManageTag }
+      ? {
+          off: (await getTagUrl(actor, id)) === null,
+          canPrint,
+          canManage: canManageTag,
+          // The handover note only means something once the item is going back.
+          handoverNote: ticket.stageKey === 'handover' || !!ticket.closedAt,
+        }
       : null;
   const trackingLink = await getTrackingUrl(actor, id);
   const callbacks = await listCallbacks(actor, id);
@@ -111,6 +117,16 @@ export default async function TicketPage({ params, searchParams }: PageProps<'/t
             <TicketTag number={ticket.ticketNumber} large />
           </h1>
           <Badge className={stageTone(ticket.stageKey).pill}>{ticket.stageName}</Badge>
+          {isOverdue(
+            ticket.expectedDate,
+            !!ticket.closedAt,
+            toZonedInput(new Date(), business.timezone).slice(0, 10),
+          ) ? (
+            <Badge variant="outline" className="border-destructive/40 text-destructive">
+              <AlertTriangle aria-hidden />
+              {STRINGS.tickets.overdue}
+            </Badge>
+          ) : null}
           {ticket.priority === 'normal' ? null : (
             <Badge variant="outline">{STRINGS.priority[ticket.priority]}</Badge>
           )}

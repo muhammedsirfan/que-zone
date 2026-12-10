@@ -1,11 +1,11 @@
-import { PauseCircle, Ticket } from 'lucide-react';
+import { AlertTriangle, PauseCircle, Ticket } from 'lucide-react';
 import Link from 'next/link';
 import { EmptyState } from '@/components/app/empty-state';
 import { Badge } from '@/components/ui/badge';
 import type { TicketSummary } from '@/server/services/tickets';
 import type { Stage } from '@/server/services/workflow';
-import { formatDate } from '@/shared/domain/dates';
-import { getStrings } from '@/server/auth/words';
+import { formatDate, isOverdue } from '@/shared/domain/dates';
+import { getBusinessToday, getStrings } from '@/server/auth/words';
 import { fmt } from '@/shared/strings/en';
 import { stageTone } from './stage-tone';
 import { StageBar } from './stage-track';
@@ -27,6 +27,7 @@ export async function TicketList({
   emptyAction?: { href: string; label: string };
 }) {
   const STRINGS = await getStrings();
+  const today = await getBusinessToday();
   if (tickets.length === 0) {
     return <EmptyState icon={Ticket} message={empty} action={emptyAction} />;
   }
@@ -47,6 +48,7 @@ export async function TicketList({
         {tickets.map((ticket) => {
           const steps = stages.filter((s) => s.serviceTypeId === ticket.serviceTypeId && !s.closesOnEnter);
           const onTrack = steps.some((s) => s.key === ticket.stageKey);
+          const late = isOverdue(ticket.expectedDate, !!ticket.closedAt, today);
           return (
             <li key={ticket.id}>
               <Link
@@ -55,6 +57,12 @@ export async function TicketList({
               >
                 <span className="flex flex-wrap items-center gap-2 @2xl:flex-col @2xl:items-start @2xl:gap-1">
                   <TicketTag number={ticket.ticketNumber} />
+                  {late ? (
+                    <Badge variant="outline" className="border-destructive/40 text-destructive">
+                      <AlertTriangle aria-hidden />
+                      {text.overdue}
+                    </Badge>
+                  ) : null}
                   {ticket.onHold ? (
                     <Badge variant="outline" className="text-warning">
                       <PauseCircle aria-hidden />
@@ -100,8 +108,18 @@ export async function TicketList({
                 <span className="truncate text-sm text-muted-foreground">
                   {ticket.technicianName ?? text.unassigned}
                 </span>
-                <span className="text-right text-sm text-muted-foreground tabular-nums @2xl:text-left">
-                  {ticket.expectedDate ? formatDate(ticket.expectedDate) : null}
+                <span
+                  className={`text-right text-sm tabular-nums @2xl:text-left ${late ? 'font-medium text-destructive' : 'text-muted-foreground'}`}
+                >
+                  {ticket.expectedDate ? (
+                    <>
+                      {/* The table has an "Expected" heading; the stacked phone layout needs the word. */}
+                      <span className="@2xl:hidden">
+                        {fmt(text.due, { date: formatDate(ticket.expectedDate) })}
+                      </span>
+                      <span className="hidden @2xl:inline">{formatDate(ticket.expectedDate)}</span>
+                    </>
+                  ) : null}
                 </span>
               </Link>
             </li>

@@ -15,11 +15,13 @@ export function TagPanel({
   off,
   canPrint,
   canManage,
+  handoverNote,
 }: {
   ticketId: string;
   off: boolean;
   canPrint: boolean;
   canManage: boolean;
+  handoverNote: boolean;
 }) {
   const STRINGS = useStrings();
   const text = STRINGS.tag;
@@ -76,13 +78,15 @@ export function TagPanel({
             <Receipt aria-hidden className="size-4" />
             {STRINGS.print.receiptButton}
           </Link>
-          <Link
-            href={`/tickets/${ticketId}/handover-note`}
-            className={buttonVariants({ variant: 'outline', className: 'h-11 gap-2' })}
-          >
-            <Receipt aria-hidden className="size-4" />
-            {STRINGS.print.handoverNoteButton}
-          </Link>
+          {handoverNote ? (
+            <Link
+              href={`/tickets/${ticketId}/handover-note`}
+              className={buttonVariants({ variant: 'outline', className: 'h-11 gap-2' })}
+            >
+              <Receipt aria-hidden className="size-4" />
+              {STRINGS.print.handoverNoteButton}
+            </Link>
+          ) : null}
         </div>
       ) : null}
       {canManage ? (

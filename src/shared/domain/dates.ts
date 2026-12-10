@@ -5,6 +5,11 @@ export function formatDateTime(instant: Date, timeZone: string): string {
   );
 }
 
+/** Overdue (PLAN Q17): the expected day is before today in the business time zone, and still open. */
+export function isOverdue(expectedDate: string | null, closed: boolean, today: string): boolean {
+  return !!expectedDate && !closed && expectedDate < today;
+}
+
 /** A calendar date ("2026-03-05") has no time zone; format it without shifting. */
 export function formatDate(isoDate: string): string {
   return new Intl.DateTimeFormat('en-GB', { dateStyle: 'medium', timeZone: 'UTC' }).format(

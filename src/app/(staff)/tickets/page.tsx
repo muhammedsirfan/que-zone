@@ -9,7 +9,8 @@ import { listTechnicians } from '@/server/services/users';
 import { listStages } from '@/server/services/workflow';
 import { can, scopeOf } from '@/shared/permissions/can';
 import { TicketFilterSchema, type TicketFilter } from '@/shared/schemas/search';
-import { getStrings } from '@/server/auth/words';
+import { getBusinessToday, getStrings } from '@/server/auth/words';
+import { isOverdue } from '@/shared/domain/dates';
 import { fmt } from '@/shared/strings/en';
 import { SearchForm } from './search-form';
 import { TicketBoard, type BoardTicket } from './ticket-board';
@@ -45,6 +46,7 @@ export default async function TicketsPage({ searchParams }: PageProps<'/tickets'
   const { before, view: _view, ...criteria } = filter;
   const filtered = Object.keys(criteria).length > 0;
   const withView = (next?: 'board') => address({ ...criteria, ...(next ? { view: next } : {}) });
+  const today = await getBusinessToday();
   const cards: BoardTicket[] = tickets.map((t) => ({
     id: t.id,
     ticketNumber: t.ticketNumber,
@@ -56,6 +58,7 @@ export default async function TicketsPage({ searchParams }: PageProps<'/tickets'
     onHold: t.onHold,
     awaitingParts: t.holdReason === 'waiting_parts',
     expectedDate: t.expectedDate,
+    overdue: isOverdue(t.expectedDate, !!t.closedAt, today),
   }));
   const toggle = (active: boolean) =>
     `inline-flex min-h-11 items-center rounded-lg border px-4 text-sm font-medium ${
