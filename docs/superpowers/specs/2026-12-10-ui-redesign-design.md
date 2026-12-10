@@ -217,6 +217,25 @@ focus (step track and "Next step" box) and gets a right-hand column on wide scre
 tag/labels, so printing labels is visible next to the next step. The intake form keeps its order; after "Create
 ticket" the ticket page opens with a "Print labels" prompt at the top (the user asked for printing at intake).
 
+## 5.6 Company UI template (user, 2026-12-10)
+
+The user offered the company's own UI template (`C:/Users/Sirfan/Desktop/ui-template`, React 19, Tailwind 4, shadcn on `@base-ui/react`, made
+for Laravel + Inertia) as a reference, "only if it is good and causes no problems". Taken as ideas, rebuilt with
+this project's components:
+
+- **Inset frame** (`AppSidebarLayout`, `AppSidebarHeader`): menu on a soft background, the page a rounded panel with a
+  slim sticky top bar (fold the menu, search, theme). Done in M26.
+- **Stat card** (`XStatCard`): small label, icon top right, optional trend ("+12% vs last week"), slight lift on
+  hover and a short staggered fade-in, both off when the system asks for reduced motion (CSS, no `motion`). M27.
+- **Tables** (`x/table`, `vendor/data-table`): toolbar with search, filter chips, sort by column, paging, an empty
+  state. Server-side, without `@tanstack/react-table`. M28 (companies, invoices, voice).
+- **Page and forms** (`XPage`, `x/form`): title and actions in the same place on every page; form sections, a
+  sticky save bar and an error summary. M29.
+
+Not taken: its component files (they sit on `@base-ui/react`; mixing it with Radix would mean two component bases and
+break tested screens), the `motion`, `@tanstack/react-table` and Figtree font packages, its black primary colour
+(each company keeps its own colour), and its touch-only 44 px rule (this project keeps 44 px everywhere).
+
 ## 6. Delivery (one milestone at a time, as in the commercial platform)
 
 - **M26 Shell and look** (done 2026-12-10): tokens, staff sidebar (groups, fold, badges, phone bottom bar and More sheet), platform
