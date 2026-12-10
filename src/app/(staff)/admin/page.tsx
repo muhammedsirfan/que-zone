@@ -4,7 +4,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { adminPages } from '@/components/app/admin-pages';
-import { PageTitle } from '@/components/app/panel';
+import { PageHeader } from '@/components/app/page-header';
 import { requireSession } from '@/server/auth/actor';
 import { getStrings } from '@/server/auth/words';
 
@@ -13,7 +13,6 @@ export async function generateMetadata(): Promise<Metadata> {
   return { title: STRINGS.admin.title };
 }
 
-
 export default async function AdminPage() {
   const STRINGS = await getStrings();
   const { actor } = await requireSession();
@@ -21,7 +20,7 @@ export default async function AdminPage() {
   if (pages.length === 0) notFound();
   return (
     <>
-      <PageTitle>{STRINGS.admin.title}</PageTitle>
+      <PageHeader title={STRINGS.admin.title} description={STRINGS.admin.hint} />
       <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {pages.map((page) => {
           const Icon = NAV_ICONS[page.icon];

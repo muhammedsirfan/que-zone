@@ -1,7 +1,6 @@
-import { AlertTriangle, PauseCircle, Ticket } from 'lucide-react';
+import { AlertTriangle, ArrowDown, ArrowUp, Flame, Package, PauseCircle, Ticket } from 'lucide-react';
 import Link from 'next/link';
 import { EmptyState } from '@/components/app/empty-state';
-import { Badge } from '@/components/ui/badge';
 import type { TicketSummary } from '@/server/services/tickets';
 import type { Stage } from '@/server/services/workflow';
 import { formatDate, isOverdue } from '@/shared/domain/dates';
@@ -9,7 +8,26 @@ import { getBusinessToday, getStrings } from '@/server/auth/words';
 import { fmt } from '@/shared/strings/en';
 import { stageTone } from './stage-tone';
 import { StageBar } from './stage-track';
+import { StatusChip } from './status-chip';
+import { ticketFlags, type FlagKey, type FlagTone } from './ticket-flags';
 import { TicketTag } from './ticket-tag';
+
+const FLAG_ICONS = {
+  overdue: AlertTriangle,
+  parts: Package,
+  hold: PauseCircle,
+  urgent: Flame,
+  high: ArrowUp,
+  low: ArrowDown,
+} as const;
+
+const FLAG_TEXT: Record<FlagTone, string> = {
+  success: 'text-success',
+  warning: 'text-warning',
+  danger: 'text-destructive',
+  info: 'text-info',
+  neutral: 'text-muted-foreground',
+};
 
 // One link per ticket: stacked lines when narrow, table columns when there is room.
 const COLUMNS = '@2xl:grid-cols-[8.75rem_minmax(0,1fr)_8rem_8rem_6rem] @2xl:items-center @2xl:gap-3';
@@ -32,8 +50,17 @@ export async function TicketList({
     return <EmptyState icon={Ticket} message={empty} action={emptyAction} />;
   }
   const text = STRINGS.tickets;
+  const flagLabel = (key: FlagKey) =>
+    ({
+      overdue: text.overdue,
+      parts: text.awaitingParts,
+      hold: STRINGS.search.onHold,
+      urgent: STRINGS.priority.urgent,
+      high: STRINGS.priority.high,
+      low: STRINGS.priority.low,
+    })[key];
   return (
-    <div className="@container overflow-hidden rounded-lg border bg-card">
+    <div className="@container overflow-hidden rounded-xl border bg-card shadow-xs">
       <div
         aria-hidden
         className={`hidden border-b bg-muted/60 px-4 py-2.5 text-xs font-medium text-muted-foreground @2xl:grid ${COLUMNS}`}
@@ -49,40 +76,33 @@ export async function TicketList({
           const steps = stages.filter((s) => s.serviceTypeId === ticket.serviceTypeId && !s.closesOnEnter);
           const onTrack = steps.some((s) => s.key === ticket.stageKey);
           const late = isOverdue(ticket.expectedDate, !!ticket.closedAt, today);
+          const flags = ticketFlags({ ...ticket, overdue: late });
           return (
             <li key={ticket.id}>
               <Link
                 href={`/tickets/${ticket.id}`}
-                className={`grid grid-cols-[minmax(0,1fr)_auto] gap-x-3 gap-y-1 px-4 py-3.5 transition-colors hover:bg-muted/70 focus-visible:bg-muted ${COLUMNS}`}
+                className={`grid grid-cols-[minmax(0,1fr)_auto] gap-x-3 gap-y-1 px-4 py-3 transition-colors hover:bg-muted/70 focus-visible:bg-muted ${COLUMNS}`}
               >
-                <span className="flex flex-wrap items-center gap-2 @2xl:flex-col @2xl:items-start @2xl:gap-1">
+                <span className="flex flex-wrap items-center gap-2 @2xl:gap-1.5">
                   <TicketTag number={ticket.ticketNumber} />
-                  {late ? (
-                    <Badge variant="outline" className="border-destructive/40 text-destructive">
-                      <AlertTriangle aria-hidden />
-                      {text.overdue}
-                    </Badge>
+                  {flags.main ? (
+                    <StatusChip tone={flags.main.tone} icon={FLAG_ICONS[flags.main.key]}>
+                      {flagLabel(flags.main.key)}
+                    </StatusChip>
                   ) : null}
-                  {ticket.onHold ? (
-                    <Badge variant="outline" className="text-warning">
-                      <PauseCircle aria-hidden />
-                      {ticket.holdReason === 'waiting_parts' ? text.awaitingParts : STRINGS.search.onHold}
-                    </Badge>
+                  {flags.rest.length > 0 ? (
+                    <span className="flex items-center gap-1">
+                      {flags.rest.map((flag) => {
+                        const Icon = FLAG_ICONS[flag.key];
+                        return (
+                          <span key={flag.key} title={flagLabel(flag.key)} className={FLAG_TEXT[flag.tone]}>
+                            <Icon aria-hidden className="size-4" />
+                            <span className="sr-only">{flagLabel(flag.key)}</span>
+                          </span>
+                        );
+                      })}
+                    </span>
                   ) : null}
-                  {ticket.priority === 'normal' ? null : (
-                    <Badge
-                      variant="outline"
-                      className={
-                        ticket.priority === 'urgent'
-                          ? 'text-destructive'
-                          : ticket.priority === 'high'
-                            ? 'text-warning'
-                            : ''
-                      }
-                    >
-                      {STRINGS.priority[ticket.priority]}
-                    </Badge>
-                  )}
                 </span>
                 <span className="col-span-2 min-w-0 @2xl:col-span-1">
                   <span className="line-clamp-2 font-medium break-words">

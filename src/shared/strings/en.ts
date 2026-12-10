@@ -18,6 +18,7 @@ export const STRINGS = {
     activity: 'Activity log',
     groups: { customers: 'Customers', insights: 'Insights', settings: 'Settings', catalogue: 'Catalogue' },
     quick: 'Quick menu',
+    breadcrumb: 'Where you are',
     more: 'More',
     openMenu: 'Open the menu',
     showGroup: 'Show or hide {group}',
@@ -64,6 +65,7 @@ export const STRINGS = {
   language: { en: 'English', ar: 'Arabic', hi: 'Hindi' },
   customers: {
     title: 'Customers',
+    hint: 'Everyone who has brought something in, with their {tickets}.',
     searchLabel: 'Search by name or phone',
     searching: 'Searching…',
     empty: 'No customers found.',
@@ -82,6 +84,7 @@ export const STRINGS = {
   },
   tickets: {
     title: '{Tickets}',
+    hint: 'Every {ticket} in one place. Search, filter, or switch to the board to move work along.',
     ticket: '{Ticket}',
     itemAndCustomer: '{Item} and customer',
     stepNow: 'Step',
@@ -546,6 +549,7 @@ export const STRINGS = {
     bandOption: '{plan}: {min} to {max} staff, {price} a month',
     trialDays: 'Free trial (days, 0 for none)',
     overview: {
+      hint: 'How the platform is doing, and which companies need you today.',
       mrr: 'Monthly revenue',
       mrrHint: 'Plans being paid for. Trials are not counted.',
       companies: 'Companies',
@@ -742,7 +746,8 @@ export const STRINGS = {
     limitLine: 'Active staff on your plan: {count} of {limit}.',
   },
   admin: {
-    title: 'Admin',
+    title: 'Settings',
+    hint: 'Everything you set up once: your business, staff, steps, labels and billing.',
     settings: 'Business settings',
     settingsHint: 'Name, contact details, and what customers see.',
     users: 'Users',

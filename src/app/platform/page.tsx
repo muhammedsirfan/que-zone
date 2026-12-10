@@ -3,7 +3,8 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { ColumnChart } from '@/components/app/charts';
 import { FormRow } from '@/components/app/form';
-import { PageTitle, Panel } from '@/components/app/panel';
+import { PageHeader } from '@/components/app/page-header';
+import { Panel } from '@/components/app/panel';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { requirePlatformAdmin } from '@/server/auth/platform';
@@ -59,13 +60,16 @@ export default async function PlatformPage(props: PageProps<'/platform'>) {
   ];
   return (
     <>
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <PageTitle>{text.nav.companies}</PageTitle>
-        <Link href="/platform/new" className={buttonVariants({ className: 'h-11 gap-2 px-4' })}>
-          <Plus aria-hidden className="size-4" />
-          {text.newBusiness}
-        </Link>
-      </div>
+      <PageHeader
+        title={text.nav.companies}
+        description={o.hint}
+        actions={
+          <Link href="/platform/new" className={buttonVariants({ className: 'h-11 gap-2 px-4' })}>
+            <Plus aria-hidden className="size-4" />
+            {text.newBusiness}
+          </Link>
+        }
+      />
       <dl className="mb-6 grid grid-cols-2 gap-3 sm:grid-cols-5">
         {stats.map((stat) => (
           <div key={stat.label} className="rounded-xl border bg-card p-4 shadow-sm">

@@ -2,6 +2,7 @@ import { CheckCircle2, PhoneCall, Plus, Rocket } from 'lucide-react';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { EmptyState } from '@/components/app/empty-state';
+import { PageHeader } from '@/components/app/page-header';
 import { TicketList } from '@/components/app/ticket-list';
 import { buttonVariants } from '@/components/ui/button';
 import { requireSession } from '@/server/auth/actor';
@@ -55,26 +56,26 @@ export default async function DashboardPage() {
 
   return (
     <>
-      <header className="mb-6 flex flex-wrap items-center justify-between gap-4">
-        <div className="min-w-0">
-          <h1 className="text-2xl font-semibold tracking-tight">{text.title}</h1>
-          {counts ? (
-            <p className="mt-1 text-sm text-muted-foreground">
-              {fmt(text.summary, {
+      <PageHeader
+        title={text.title}
+        description={
+          counts
+            ? fmt(text.summary, {
                 open: String(counts.stages.reduce((sum, stage) => sum + stage.count, 0)),
                 overdue: String(counts.overdue),
                 hold: String(counts.onHold),
-              })}
-            </p>
-          ) : null}
-        </div>
-        {can(actor, 'ticket.create') ? (
-          <Link href="/tickets/new" className={buttonVariants({ className: 'h-11 gap-2 px-5' })}>
-            <Plus aria-hidden className="size-4" />
-            {STRINGS.nav.newTicket}
-          </Link>
-        ) : null}
-      </header>
+              })
+            : undefined
+        }
+        actions={
+          can(actor, 'ticket.create') ? (
+            <Link href="/tickets/new" className={buttonVariants({ className: 'h-11 gap-2 px-5' })}>
+              <Plus aria-hidden className="size-4" />
+              {STRINGS.nav.newTicket}
+            </Link>
+          ) : undefined
+        }
+      />
 
       <div className="flex flex-col gap-6">
         {callbacks > 0 ? (

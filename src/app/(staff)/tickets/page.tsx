@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { PageTitle } from '@/components/app/panel';
+import { PageHeader } from '@/components/app/page-header';
 import { TicketList } from '@/components/app/ticket-list';
 import { requireSession } from '@/server/auth/actor';
 import { orNotFound } from '@/server/lib/or-not-found';
@@ -67,7 +67,7 @@ export default async function TicketsPage({ searchParams }: PageProps<'/tickets'
 
   return (
     <>
-      <PageTitle>{STRINGS.tickets.title}</PageTitle>
+      <PageHeader title={STRINGS.tickets.title} description={STRINGS.tickets.hint} />
       <nav aria-label={STRINGS.tickets.views} className="mb-3 flex gap-2">
         <Link href={withView()} aria-current={board ? undefined : 'page'} className={toggle(!board)}>
           {STRINGS.tickets.viewList}
