@@ -9,6 +9,7 @@ import type { ActionResult } from '@/server/lib/action-result';
 import type { QuickResult } from '@/server/services/search';
 import { parseScan, scanTarget } from '@/shared/scan/parse';
 import { fmt } from '@/shared/strings/en';
+import { OPEN_COMMAND_EVENT } from './shell/search-button';
 
 export interface CommandLink {
   href: string;
@@ -56,8 +57,13 @@ export function CommandBar({
         setOpen((was) => !was);
       }
     }
+    const show = () => setOpen(true);
     document.addEventListener('keydown', onKey);
-    return () => document.removeEventListener('keydown', onKey);
+    window.addEventListener(OPEN_COMMAND_EVENT, show);
+    return () => {
+      document.removeEventListener('keydown', onKey);
+      window.removeEventListener(OPEN_COMMAND_EVENT, show);
+    };
   }, []);
 
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
@@ -140,17 +146,6 @@ export function CommandBar({
 
   return (
     <>
-      <button
-        type="button"
-        onClick={() => setOpen(true)}
-        className="flex size-11 items-center justify-center gap-2 rounded-lg text-sm text-muted-foreground hover:bg-muted hover:text-foreground lg:h-11 lg:w-full lg:justify-start lg:border lg:px-3"
-      >
-        <Search aria-hidden className="size-4 shrink-0" />
-        <span className="sr-only lg:not-sr-only lg:flex-1 lg:text-left">{text.open}</span>
-        <kbd aria-hidden className="hidden rounded border px-1.5 text-xs lg:inline">
-          {text.shortcut}
-        </kbd>
-      </button>
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent className="top-[10%] translate-y-0 gap-0 p-0 sm:max-w-xl" showCloseButton={false}>
           <DialogTitle className="sr-only">{text.title}</DialogTitle>

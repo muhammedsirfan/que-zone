@@ -1,19 +1,5 @@
-import {
-  ChevronRight,
-  History,
-  Rocket,
-  BarChart3,
-  CreditCard,
-  Headset,
-  PhoneCall,
-  ListChecks,
-  Printer,
-  Settings,
-  SlidersHorizontal,
-  Tags,
-  Users,
-  type LucideIcon,
-} from 'lucide-react';
+import { ChevronRight } from 'lucide-react';
+import { NAV_ICONS } from '@/components/app/shell/nav-icons';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
@@ -27,20 +13,6 @@ export async function generateMetadata(): Promise<Metadata> {
   return { title: STRINGS.admin.title };
 }
 
-const ICONS: Record<string, LucideIcon> = {
-  '/admin/settings': Settings,
-  '/admin/users': Users,
-  '/admin/billing': CreditCard,
-  '/reports': BarChart3,
-  '/admin/voice': Headset,
-  '/callbacks': PhoneCall,
-  '/admin/label-presets': Printer,
-  '/admin/service-types': Tags,
-  '/admin/fields': SlidersHorizontal,
-  '/admin/steps': ListChecks,
-  '/admin/audit': History,
-  '/welcome': Rocket,
-};
 
 export default async function AdminPage() {
   const STRINGS = await getStrings();
@@ -52,7 +24,7 @@ export default async function AdminPage() {
       <PageTitle>{STRINGS.admin.title}</PageTitle>
       <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {pages.map((page) => {
-          const Icon = ICONS[page.href] ?? Settings;
+          const Icon = NAV_ICONS[page.icon];
           return (
             <li key={page.href}>
               <Link

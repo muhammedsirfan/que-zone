@@ -1,0 +1,304 @@
+'use client';
+
+import { ChevronDown, KeyRound, LogOut, PanelLeftClose, PanelLeftOpen, ShieldCheck } from 'lucide-react';
+import Image from 'next/image';
+import Link from 'next/link';
+import { usePathname } from 'next/navigation';
+import { useState } from 'react';
+import { cn } from 'cn';
+import { ThemeToggle } from '@/components/app/theme-toggle';
+import { useStrings } from '@/components/app/vocabulary';
+import { fmt } from '@/shared/strings/en';
+import { NAV_ICONS } from './nav-icons';
+import { activeHref, FOLD_COOKIE, type NavGroup, type NavItem, type NavModel } from './nav-model';
+import { SearchButton } from './search-button';
+
+export interface ShellBrand {
+  name: string;
+  logoUrl: string | null;
+  /** The platform shows a shield instead of a company initial. */
+  mark?: 'shield';
+}
+
+export interface ShellUser {
+  name: string;
+  detail: string;
+}
+
+export function BrandMark({ brand, size = 'md' }: { brand: ShellBrand; size?: 'md' | 'sm' }) {
+  const box = size === 'md' ? 'size-9' : 'size-8';
+  if (brand.logoUrl) {
+    return (
+      <Image
+        src={brand.logoUrl}
+        alt=""
+        width={36}
+        height={36}
+        unoptimized
+        className={cn(box, 'shrink-0 rounded-lg object-contain')}
+      />
+    );
+  }
+  return (
+    <span
+      aria-hidden
+      className={cn(
+        box,
+        'flex shrink-0 items-center justify-center rounded-lg bg-primary font-semibold text-primary-foreground',
+      )}
+    >
+      {brand.mark === 'shield' ? <ShieldCheck className="size-5" /> : brand.name.slice(0, 1).toUpperCase()}
+    </span>
+  );
+}
+
+function ItemLink({
+  item,
+  current,
+  folded,
+  onNavigate,
+}: {
+  item: NavItem;
+  current: boolean;
+  folded: boolean;
+  onNavigate?: () => void;
+}) {
+  const Icon = NAV_ICONS[item.icon];
+  return (
+    <Link
+      href={item.href}
+      onClick={onNavigate}
+      aria-current={current ? 'page' : undefined}
+      title={folded ? item.label : undefined}
+      className={cn(
+        'relative flex min-h-11 items-center gap-3 rounded-lg px-3 text-sm font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground',
+        'aria-[current=page]:bg-primary/10 aria-[current=page]:text-foreground',
+        folded && 'justify-center px-0',
+      )}
+    >
+      {current ? (
+        <span aria-hidden className="absolute inset-y-2 left-0 w-1 rounded-full bg-primary" />
+      ) : null}
+      <Icon aria-hidden className={cn('size-[18px] shrink-0', current && 'text-primary')} />
+      <span className={folded ? 'sr-only' : 'min-w-0 flex-1 truncate'}>{item.label}</span>
+      {item.badge ? (
+        <span
+          className={cn(
+            'rounded-full bg-muted px-2 py-0.5 text-xs font-semibold tabular-nums text-foreground',
+            folded && 'absolute top-1 right-1 px-1.5 py-0 text-[10px]',
+          )}
+        >
+          {item.badge}
+        </span>
+      ) : null}
+    </Link>
+  );
+}
+
+function Group({
+  group,
+  active,
+  folded,
+  onNavigate,
+}: {
+  group: NavGroup;
+  active: string | undefined;
+  folded: boolean;
+  onNavigate?: () => void;
+}) {
+  const text = useStrings().nav;
+  const holdsActive = group.items.some((item) => item.href === active) || active === group.foldable?.href;
+  const [opened, setOpened] = useState(false);
+  const open = !group.foldable || folded || holdsActive || opened;
+  const listId = `nav-group-${group.key}`;
+  return (
+    <li className="flex flex-col gap-0.5">
+      {group.label && !folded ? (
+        group.foldable ? (
+          <div className="mt-3 flex items-center">
+            <Link
+              href={group.foldable.href}
+              onClick={onNavigate}
+              aria-current={active === group.foldable.href ? 'page' : undefined}
+              className="flex min-h-9 flex-1 items-center rounded-md px-3 text-xs font-semibold tracking-wide text-muted-foreground uppercase hover:text-foreground aria-[current=page]:text-foreground"
+            >
+              {group.label}
+            </Link>
+            <button
+              type="button"
+              aria-expanded={open}
+              aria-controls={listId}
+              disabled={holdsActive}
+              onClick={() => setOpened((was) => !was)}
+              className="flex size-9 items-center justify-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground disabled:opacity-40"
+              title={fmt(text.showGroup, { group: group.label })}
+            >
+              <ChevronDown aria-hidden className={cn('size-4 transition-transform', open && 'rotate-180')} />
+              <span className="sr-only">{fmt(text.showGroup, { group: group.label })}</span>
+            </button>
+          </div>
+        ) : (
+          <p className="mt-3 px-3 py-2 text-xs font-semibold tracking-wide text-muted-foreground uppercase">
+            {group.label}
+          </p>
+        )
+      ) : null}
+      {group.label && folded ? <hr className="mx-2 my-2" /> : null}
+      <ul id={listId} hidden={!open} className="flex flex-col gap-0.5">
+        {group.items.map((item) => (
+          <li key={item.href}>
+            <ItemLink item={item} current={item.href === active} folded={folded} onNavigate={onNavigate} />
+          </li>
+        ))}
+      </ul>
+    </li>
+  );
+}
+
+/** Brand, the main button, search, the grouped menu and the account block. Used wide, folded and in the phone sheet. */
+export function SidebarBody({
+  model,
+  brand,
+  user,
+  folded,
+  signOut,
+  onToggleFold,
+  onNavigate,
+}: {
+  model: NavModel;
+  brand: ShellBrand;
+  user: ShellUser;
+  folded: boolean;
+  signOut: () => Promise<void>;
+  onToggleFold?: () => void;
+  onNavigate?: () => void;
+}) {
+  const STRINGS = useStrings();
+  const text = STRINGS.nav;
+  const pathname = usePathname();
+  const everything = [...model.groups.flatMap((g) => g.items), ...(model.primary ? [model.primary] : [])];
+  const foldHrefs = model.groups.flatMap((g) => (g.foldable ? [{ href: g.foldable.href }] : []));
+  const active = activeHref([...everything, ...foldHrefs], pathname);
+  const PrimaryIcon = model.primary ? NAV_ICONS[model.primary.icon] : null;
+
+  return (
+    <div className="flex h-full min-h-0 flex-col gap-3">
+      <div className={cn('flex items-center gap-3 px-1', folded && 'flex-col px-0')}>
+        <BrandMark brand={brand} />
+        {folded ? null : <span className="min-w-0 flex-1 truncate font-semibold">{brand.name}</span>}
+        {onToggleFold ? (
+          <button
+            type="button"
+            onClick={onToggleFold}
+            title={folded ? text.unfold : text.fold}
+            className="flex size-9 items-center justify-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground"
+          >
+            {folded ? (
+              <PanelLeftOpen aria-hidden className="size-4" />
+            ) : (
+              <PanelLeftClose aria-hidden className="size-4" />
+            )}
+            <span className="sr-only">{folded ? text.unfold : text.fold}</span>
+          </button>
+        ) : null}
+      </div>
+
+      {model.primary && PrimaryIcon ? (
+        <Link
+          href={model.primary.href}
+          onClick={onNavigate}
+          title={folded ? model.primary.label : undefined}
+          className={cn(
+            'flex min-h-11 items-center justify-center gap-2 rounded-lg bg-primary px-3 text-sm font-semibold text-primary-foreground shadow-sm transition-opacity hover:opacity-90',
+            folded && 'px-0',
+          )}
+        >
+          <PrimaryIcon aria-hidden className="size-4" />
+          <span className={folded ? 'sr-only' : undefined}>{model.primary.label}</span>
+        </Link>
+      ) : null}
+
+      <SearchButton variant={folded ? 'icon' : 'full'} />
+
+      <nav aria-label={text.label} className="-mx-1 min-h-0 flex-1 overflow-y-auto px-1">
+        <ul className="flex flex-col gap-0.5">
+          {model.groups.map((group) => (
+            <Group key={group.key} group={group} active={active} folded={folded} onNavigate={onNavigate} />
+          ))}
+        </ul>
+      </nav>
+
+      <div className={cn('flex flex-col gap-1 border-t pt-3', folded && 'items-center')}>
+        <div className={cn('flex min-w-0 items-center gap-3 px-1', folded && 'px-0')} title={text.account}>
+          <span
+            aria-hidden
+            className="flex size-9 shrink-0 items-center justify-center rounded-full bg-muted text-sm font-semibold"
+          >
+            {user.name.slice(0, 1).toUpperCase()}
+          </span>
+          {folded ? null : (
+            <p className="min-w-0 flex-1 text-xs">
+              <span className="block truncate text-sm font-medium">{user.name}</span>
+              <span className="block truncate text-muted-foreground">{user.detail}</span>
+            </p>
+          )}
+        </div>
+        <div className={cn('flex items-center', folded ? 'flex-col' : 'justify-between')}>
+          <ThemeToggle />
+          <Link
+            href="/account/password"
+            onClick={onNavigate}
+            title={text.changePassword}
+            className="flex size-11 items-center justify-center rounded-lg text-muted-foreground hover:bg-muted hover:text-foreground"
+          >
+            <KeyRound aria-hidden className="size-4" />
+            <span className="sr-only">{text.changePassword}</span>
+          </Link>
+          <form action={signOut}>
+            <button
+              type="submit"
+              title={text.signOut}
+              className="flex size-11 items-center justify-center rounded-lg text-muted-foreground hover:bg-muted hover:text-foreground"
+            >
+              <LogOut aria-hidden className="size-4" />
+              <span className="sr-only">{text.signOut}</span>
+            </button>
+          </form>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/** The computer's sidebar. Folding is remembered in a cookie so the server draws it right the next time. */
+export function DesktopSidebar(props: {
+  model: NavModel;
+  brand: ShellBrand;
+  user: ShellUser;
+  initialFolded: boolean;
+  signOut: () => Promise<void>;
+}) {
+  const [folded, setFolded] = useState(props.initialFolded);
+  function toggle() {
+    const next = !folded;
+    setFolded(next);
+    document.cookie = `${FOLD_COOKIE}=${next ? 'folded' : 'open'}; path=/; max-age=31536000; samesite=lax`;
+  }
+  return (
+    <aside
+      className={cn(
+        'sticky top-0 hidden h-dvh shrink-0 border-r bg-card px-3 py-4 transition-[width] duration-200 motion-reduce:transition-none lg:block print:hidden',
+        folded ? 'w-[4.5rem] px-2' : 'w-64',
+      )}
+    >
+      <SidebarBody
+        model={props.model}
+        brand={props.brand}
+        user={props.user}
+        folded={folded}
+        signOut={props.signOut}
+        onToggleFold={toggle}
+      />
+    </aside>
+  );
+}

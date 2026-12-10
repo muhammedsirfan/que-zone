@@ -162,3 +162,6 @@ export function platformNav(text: Text): NavModel {
     bottom: [dashboard, create, plans, types],
   };
 }
+
+/** Remembers a folded sidebar, so the server draws it right on the next visit. */
+export const FOLD_COOKIE = 'qz-sidebar';
