@@ -15,7 +15,7 @@ commercial platform design (`docs/superpowers/specs/2026-12-09-commercial-platfo
 | A payment gateway (Stripe, Telr, Network International) | `PaymentProvider` interface (simulated); ledger, invoices, top-ups |
 | Offline work with sync | Idempotency keys, a `version` on every ticket, append-only records (PLAN §14 outbox design) |
 | Custom subdomains per company | `slug` and the branded sign-in `/w/{slug}`; `src/proxy.ts` is the place to map a host to a business (not built) |
-| Production email provider | Plain SMTP through env settings; Brevo is the chosen provider (see `.env.example` and `docs/DEPLOYMENT.md`); the login details are still to come from the owner |
+| A sending domain of our own | Brevo SMTP works (`pnpm mail:test`); the sender is still a Gmail address, which Brevo may rewrite and Gmail may file as spam. Verify a domain in Brevo (DKIM, SPF, DMARC) and set `SMTP_FROM` to it before going live (Q132) |
 
 ## Not built yet (known gaps)
 

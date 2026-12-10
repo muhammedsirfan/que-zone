@@ -272,15 +272,17 @@
       "otp_expiry": 3600,
 
       // Use a production-ready SMTP server
-      // "smtp": {
-      //   "enabled": true,
-      //   "host": "smtp.sendgrid.net",
-      //   "port": 587,
-      //   "user": "apikey",
-      //   "pass": "env(SENDGRID_API_KEY)",
-      //   "admin_email": "admin@email.com",
-      //   "sender_name": "Admin"
-      // },
+      // Off here: auth emails go to Mailpit. `pnpm db:start` switches this on through the
+      // SUPABASE_AUTH_EMAIL_SMTP_* overrides when .env.local names a real SMTP server (Brevo, M30).
+      "smtp": {
+        "enabled": false,
+        "host": "smtp-relay.brevo.com",
+        "port": 587,
+        "user": "",
+        "pass": "",
+        "admin_email": "noreply@que-zone.local",
+        "sender_name": "QUE ZONE"
+      },
 
       // Uncomment to customize email template
       // "template": {

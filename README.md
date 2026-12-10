@@ -57,7 +57,8 @@ pnpm dev          # http://localhost:3000
 Sign in at `/w/laptops` as `admin@laptops.test` (or `manager@`, `frontdesk@`, `technician1@`), or at `/login` as
 the platform owner `super@platform.test`. The password is `SEED_DEFAULT_PASSWORD` in `.env.local`. Every demo
 login is in [docs/DEMO.md](docs/DEMO.md), and a 5-minute walkthrough is in
-[docs/DEMO-SCRIPT.md](docs/DEMO-SCRIPT.md). Emails sent locally land in Mailpit at http://127.0.0.1:54324.
+[docs/DEMO-SCRIPT.md](docs/DEMO-SCRIPT.md). Emails sent locally land in Mailpit at http://127.0.0.1:54324, unless `.env.local` names a real SMTP server
+(Brevo): then `pnpm db:start` sends auth emails through it too, and `pnpm mail:test --to you@example.com` checks it.
 
 **Windows with Smart App Control:** it blocks Next's native compiler, so the scripts use webpack. A one-time
 "Application Control policy has blocked this file" warning is expected. After a fresh install, run

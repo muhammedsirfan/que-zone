@@ -33,9 +33,12 @@ const env = {
   SMTP_FROM: old.SMTP_FROM || 'noreply@que-zone.local',
 };
 
+// Keep every other variable of your own (GEMINI_API_KEY and the like).
+const kept = Object.fromEntries(Object.entries(old).filter(([key]) => !(key in env)));
+
 writeFileSync(
   '.env.local',
-  Object.entries(env)
+  Object.entries({ ...env, ...kept })
     .map(([key, value]) => `${key}=${value}`)
     .join('\n') + '\n',
 );

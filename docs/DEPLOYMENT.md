@@ -50,7 +50,11 @@ Email (optional; without `SMTP_HOST` emails are only written to the log). With *
 | `SMTP_FROM` | a sender address you verified in Brevo, for example `noreply@yourdomain.com` |
 
 Also set Supabase Auth to send its password-reset email through the same SMTP server (Project settings,
-Authentication, SMTP settings), or Supabase's own low limit applies.
+Authentication, SMTP settings: host, port 587, the same login and SMTP key, sender = `SMTP_FROM`), or
+Supabase's own low limit applies. Raise the auth email rate limit there too (the default is 30 an hour).
+Check the settings from any machine with the env file: `pnpm mail:test` (log in only) or
+`pnpm mail:test --to you@example.com` (sends one message). Send from a domain verified in Brevo, not a Gmail
+address, or the mail may land in spam.
 
 Optional: `STATUS_PAGE_LIMIT` (default 30), `LOGIN_IP_LIMIT` (10), `LOGIN_EMAIL_LIMIT` (5), all per minute.
 Do not set `SEED_DEFAULT_PASSWORD`, and never run `pnpm db:seed` against the live database.
