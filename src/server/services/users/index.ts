@@ -1,4 +1,4 @@
-export { createAuthUser, deleteAuthUser } from './auth-admin';
+export { createAuthUser, deleteAuthUser, signInLink } from './auth-admin';
 export {
   createAccount,
   createStaffUser,

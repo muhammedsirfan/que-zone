@@ -10,3 +10,4 @@ export {
   type OutboundMessage,
   type SendResult,
 } from './notifications.service';
+export { renderWelcome, sendWelcome, type WelcomeInput } from './welcome';

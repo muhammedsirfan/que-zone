@@ -9,8 +9,9 @@ import { Button, buttonVariants } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { fmt, STRINGS } from '@/shared/strings/en';
 import { createBusinessAction } from '../actions';
+import { CopyLink } from '../signin-link';
 
-type Created = { name: string; adminEmail: string; temporaryPassword: string };
+type Created = { name: string; adminEmail: string; signInLink: string; emailed: 'sent' | 'logged' | 'failed' };
 
 export function NewBusinessForm({
   types,
@@ -48,10 +49,14 @@ export function NewBusinessForm({
         <dl className="mt-4 grid gap-3 rounded-xl bg-muted p-4 text-sm sm:grid-cols-[10rem_minmax(0,1fr)]">
           <dt className="text-muted-foreground">{text.signInEmail}</dt>
           <dd className="font-mono break-all select-all">{created.adminEmail}</dd>
-          <dt className="text-muted-foreground">{text.password}</dt>
-          <dd className="font-mono break-all select-all">{created.temporaryPassword}</dd>
         </dl>
-        <p className="mt-3 text-sm text-muted-foreground">{text.mustChange}</p>
+        <p className="mt-4 text-sm" role="status">
+          {created.emailed === 'failed' ? text.notEmailed : fmt(text.emailed, { email: created.adminEmail })}
+        </p>
+        <div className="mt-3">
+          <CopyLink link={created.signInLink} />
+        </div>
+        <p className="text-sm text-muted-foreground">{text.link.hint}</p>
         <div className="mt-5 flex flex-wrap gap-2">
           <Link href="/platform" className={buttonVariants({ className: 'h-11 px-4' })}>
             {text.back}

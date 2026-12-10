@@ -8,6 +8,7 @@ import { requirePlatformAdmin } from '@/server/auth/platform';
 import { orNotFound } from '@/server/lib/or-not-found';
 import { listPlans } from '@/server/services/billing';
 import { getCompany, listActivity } from '@/server/services/platform';
+import { firstAdmin } from '@/server/services/tenancy';
 import { formatDate } from '@/shared/domain/dates';
 import { LedgerList } from '@/components/app/ledger-list';
 import { formatMoney } from '@/shared/domain/money';
@@ -24,6 +25,7 @@ import {
   voiceSettingsAction,
 } from '../../billing-actions';
 import { PlanBandSelect } from '../../plan-band-select';
+import { SignInLinkBox } from '../../signin-link';
 import {
   activityLabel,
   companyStatusLabel,
@@ -46,10 +48,11 @@ export default async function CompanyPage({ params, searchParams }: PageProps<'/
   const { id } = await params;
   const asked = one((await searchParams).tab);
   const tab: Tab = (TABS as readonly string[]).includes(asked) ? (asked as Tab) : 'overview';
-  const [company, plans, activity] = await Promise.all([
+  const [company, plans, activity, admin] = await Promise.all([
     orNotFound(getCompany(context, id)),
     listPlans(),
     tab === 'activity' ? listActivity(context, { businessId: id }) : [],
+    tab === 'overview' ? firstAdmin(id) : null,
   ]);
   const text = STRINGS.platform.company;
   const tabs = STRINGS.platform.tabs;
@@ -123,6 +126,12 @@ export default async function CompanyPage({ params, searchParams }: PageProps<'/
             </ul>
           )}
           <p className="mt-4 text-xs text-muted-foreground">{text.privacy}</p>
+        </Panel>
+      ) : null}
+
+      {tab === 'overview' && admin?.pending ? (
+        <Panel title={STRINGS.platform.link.title}>
+          <SignInLinkBox businessId={id} email={admin.email} />
         </Panel>
       ) : null}
 

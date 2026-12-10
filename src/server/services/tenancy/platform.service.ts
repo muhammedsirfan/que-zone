@@ -1,9 +1,12 @@
 import { randomBytes } from 'node:crypto';
-import { count, eq, like, sql } from 'drizzle-orm';
-import { businesses, memberRoles, memberships, roles } from '@/server/db/schema';
+import { and, asc, count, eq, like, sql } from 'drizzle-orm';
+import { businesses, memberRoles, memberships, platformAuditLog, roles } from '@/server/db/schema';
 import { withSystem } from '@/server/db/system';
+import { ConflictError, NotFoundError } from '@/server/lib/errors';
 import { logger } from '@/server/lib/logger';
-import { createAuthUser, deleteAuthUser, insertMembership } from '@/server/services/users';
+import { sendWelcome } from '@/server/services/notifications';
+import { createAuthUser, deleteAuthUser, insertMembership, signInLink } from '@/server/services/users';
+import { STRINGS } from '@/shared/strings/en';
 import { CreateBusinessSchema } from '@/shared/schemas/platform';
 import { startSubscriptionInTx } from '@/server/services/billing';
 import { activeTypeKey } from './business-types.service';
@@ -57,8 +60,10 @@ export interface CreatedBusiness {
   businessId: string;
   name: string;
   adminEmail: string;
-  /** Shown once on screen. Never stored, logged or put in an event. */
-  temporaryPassword: string;
+  /** The "set your password" link, shown on screen to copy (M33). Never stored, logged or put in an event. */
+  signInLink: string;
+  /** Whether the welcome email went out (`logged` when no mail server is set up). */
+  emailed: 'sent' | 'logged' | 'failed';
 }
 
 /**
@@ -72,8 +77,8 @@ export async function createBusinessWithAdmin(
   const input = CreateBusinessSchema.parse(raw);
   // Only an active business type; checked before the login is made.
   const template = await activeTypeKey(input.businessTypeId);
-  const temporaryPassword = randomBytes(12).toString('base64url');
-  const userId = await createAuthUser(input.adminEmail, temporaryPassword);
+  // Nobody knows this password: the admin chooses their own through the link (M33).
+  const userId = await createAuthUser(input.adminEmail, randomBytes(24).toString('base64url'));
   try {
     const slug = await freeSlug(slugify(input.name));
     const { businessId } = await withSystem(async (tx) => {
@@ -103,11 +108,74 @@ export async function createBusinessWithAdmin(
       return { businessId };
     });
     logger.info('business created', { businessId, businessType: template });
-    return { businessId, name: input.name, adminEmail: input.adminEmail, temporaryPassword };
+    const link = await signInLink(input.adminEmail);
+    const emailed = await sendWelcome({
+      to: input.adminEmail,
+      adminName: input.adminName,
+      businessName: input.name,
+      link,
+    });
+    return { businessId, name: input.name, adminEmail: input.adminEmail, signInLink: link, emailed };
   } catch (error) {
-    await deleteAuthUser(userId);
+    await deleteAuthUser(userId).catch(() => undefined);
     throw error;
   }
+}
+
+/** The company's first admin, and whether they still have to choose a password. */
+export async function firstAdmin(
+  businessId: string,
+): Promise<{ email: string; name: string; pending: boolean } | null> {
+  const [row] = await withSystem((tx) =>
+    tx
+      .select({
+        email: memberships.email,
+        name: memberships.displayName,
+        pending: memberships.mustChangePassword,
+      })
+      .from(memberships)
+      .innerJoin(
+        memberRoles,
+        and(eq(memberRoles.membershipId, memberships.id), eq(memberRoles.businessId, memberships.businessId)),
+      )
+      .innerJoin(roles, eq(roles.id, memberRoles.roleId))
+      .where(and(eq(memberships.businessId, businessId), eq(roles.key, 'admin')))
+      .orderBy(asc(memberships.createdAt))
+      .limit(1),
+  );
+  return row && row.email ? { email: row.email, name: row.name, pending: row.pending } : null;
+}
+
+/**
+ * A fresh "set your password" link for the first admin, while they have not chosen one (M33). Once they
+ * have, a link would let the owner sign in as them, so it is refused. The old link stops working.
+ */
+export async function newSignInLink(
+  platform: PlatformContext,
+  businessId: string,
+  options: { email: boolean },
+): Promise<{ link: string; emailed: 'sent' | 'logged' | 'failed' | null }> {
+  const admin = await firstAdmin(businessId);
+  if (!admin) throw new NotFoundError();
+  if (!admin.pending) throw new ConflictError('QZ_ALREADY_SET', STRINGS.errors.QZ_ALREADY_SET);
+  const [business] = await withSystem((tx) =>
+    tx.select({ name: businesses.name }).from(businesses).where(eq(businesses.id, businessId)),
+  );
+  if (!business) throw new NotFoundError();
+  const link = await signInLink(admin.email);
+  const emailed = options.email
+    ? await sendWelcome({ to: admin.email, adminName: admin.name, businessName: business.name, link })
+    : null;
+  await withSystem((tx) =>
+    tx.insert(platformAuditLog).values({
+      actorUserId: platform.userId,
+      action: 'business.signin_link',
+      entityType: 'business',
+      entityId: businessId,
+      after: { emailed },
+    }),
+  );
+  return { link, emailed };
 }
 
 export interface BusinessRow {

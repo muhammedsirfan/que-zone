@@ -24,6 +24,8 @@ export {
 export {
   countBusinesses,
   createBusinessWithAdmin,
+  firstAdmin,
+  newSignInLink,
   listBusinesses,
   makePlatformContext,
   PLATFORM_ADMIN_FLAG,

@@ -52,6 +52,9 @@ Email (optional; without `SMTP_HOST` emails are only written to the log). With *
 Also set Supabase Auth to send its password-reset email through the same SMTP server (Project settings,
 Authentication, SMTP settings: host, port 587, the same login and SMTP key, sender = `SMTP_FROM`), or
 Supabase's own low limit applies. Raise the auth email rate limit there too (the default is 30 an hour).
+Set **Email OTP expiration** to 86400 seconds (Authentication, Providers, Email): a new company admin's
+"set your password" link (M33) uses it and should last 24 hours. Add `APP_BASE_URL/auth/confirm` to the
+allowed redirect URLs.
 Check the settings from any machine with the env file: `pnpm mail:test` (log in only) or
 `pnpm mail:test --to you@example.com` (sends one message). Send from a domain verified in Brevo, not a Gmail
 address, or the mail may land in spam.
