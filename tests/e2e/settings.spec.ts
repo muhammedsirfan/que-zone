@@ -4,7 +4,7 @@ import { getTrackingUrl } from '@/server/services/qr';
 import { DEFAULT_STRINGS as STRINGS } from '@/shared/strings/en';
 import { makeBusiness, makeUser } from '../fixtures';
 import { makeTicket } from '../fixtures/data';
-import { noSidewaysScroll, resetScanLimit, signIn } from './helpers';
+import { noSidewaysScroll, resetScanLimit, signIn, openMenuLink } from './helpers';
 
 test.beforeEach(resetScanLimit);
 
@@ -19,8 +19,8 @@ test('what an admin enters is what a customer sees', async ({ page }) => {
   const path = new URL((await getTrackingUrl(admin.actor, ticket.id))!).pathname;
 
   await signIn(page, admin);
-  await page.getByRole('link', { name: STRINGS.nav.admin }).click();
-  await page.getByRole('link', { name: STRINGS.admin.settings }).click();
+  await openMenuLink(page, STRINGS.nav.admin);
+  await page.getByRole('main').getByRole('link', { name: STRINGS.admin.settings }).click();
   await page.getByLabel(STRINGS.settings.displayName).fill('Harbour Phones');
   await page.getByLabel(STRINGS.settings.phone, { exact: true }).fill('04 555 0000');
   await page.getByRole('button', { name: STRINGS.common.save }).click();
@@ -47,7 +47,9 @@ test('the business colour and name reach the staff app', async ({ page }) => {
   await page.getByLabel(STRINGS.settings.color, { exact: true }).fill('#7a1f5c');
   await page.getByRole('button', { name: STRINGS.common.save }).click();
   await expect(page.getByRole('status')).toHaveText(STRINGS.presets.saved);
-  await expect(page.getByRole('banner').getByText('Harbour Phones')).toBeVisible();
+  await expect(
+    page.locator('aside, header').getByText('Harbour Phones').filter({ visible: true }),
+  ).toBeVisible();
   // The pointer is still over the button, and a hovered button is a lighter shade.
   await page.mouse.move(0, 0);
   await expect(page.getByRole('button', { name: STRINGS.common.save })).toHaveCSS(

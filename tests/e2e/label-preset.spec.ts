@@ -3,7 +3,7 @@ import { closeDb } from '@/server/db/system';
 import { DEFAULT_STRINGS as STRINGS } from '@/shared/strings/en';
 import { makeBusiness, makeUser, type TestUser } from '../fixtures';
 import { makeTicket } from '../fixtures/data';
-import { noSidewaysScroll, signIn } from './helpers';
+import { noSidewaysScroll, signIn, openMenuLink } from './helpers';
 
 /** AT6: a label prints at the size set in its preset, and follows when the preset changes. */
 let admin: TestUser;
@@ -44,7 +44,8 @@ test('the printed label follows its preset', async ({ page }) => {
 
   // On paper the app around the label disappears.
   await page.emulateMedia({ media: 'print' });
-  await expect(page.getByRole('navigation')).toBeHidden();
+  await expect(page.locator('aside')).toBeHidden();
+  await expect(page.getByRole('navigation', { name: STRINGS.nav.quick })).toBeHidden();
   await expect(page.getByRole('button', { name: STRINGS.labels.printNow })).toBeHidden();
   await page.emulateMedia({ media: null });
 
@@ -75,8 +76,8 @@ test('the printed label follows its preset', async ({ page }) => {
 
 test('an admin renames a service type and picks its label size', async ({ page }) => {
   await signIn(page, admin);
-  await page.getByRole('link', { name: STRINGS.nav.admin }).click();
-  await page.getByRole('link', { name: STRINGS.admin.serviceTypes }).click();
+  await openMenuLink(page, STRINGS.nav.admin);
+  await page.getByRole('main').getByRole('link', { name: STRINGS.admin.serviceTypes }).click();
 
   const form = page.getByRole('form').first();
   await form.getByLabel(STRINGS.serviceTypes.name).fill('Gadgets');

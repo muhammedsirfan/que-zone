@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test';
 import { closeDb } from '@/server/db/system';
 import { DEFAULT_STRINGS as STRINGS } from '@/shared/strings/en';
 import { makeBusiness, makeUser } from '../fixtures';
-import { signIn } from './helpers';
+import { signIn, openMenuLink } from './helpers';
 
 test.afterAll(async () => {
   await closeDb();
@@ -12,8 +12,8 @@ test('an admin adds, changes, switches off and restores a question', async ({ pa
   const businessId = await makeBusiness('electronics');
   const admin = await makeUser(businessId, 'admin');
   await signIn(page, admin);
-  await page.getByRole('link', { name: STRINGS.nav.admin }).click();
-  await page.getByRole('link', { name: STRINGS.admin.fields }).click();
+  await openMenuLink(page, STRINGS.nav.admin);
+  await page.getByRole('main').getByRole('link', { name: STRINGS.admin.fields }).click();
 
   // A choice question needs choices.
   const add = page.getByRole('form', { name: STRINGS.fields.add }).first();

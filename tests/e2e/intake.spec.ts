@@ -2,6 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { closeDb } from '@/server/db/system';
 import { DEFAULT_STRINGS as STRINGS, fmt } from '@/shared/strings/en';
 import { makeBusiness, makeUser, type TestUser } from '../fixtures';
+import { signOutFromMenu } from './helpers';
 
 let admin: TestUser;
 let reception: TestUser;
@@ -77,7 +78,7 @@ test('reception takes in an item with a photo, adds and corrects a note', async 
 
   // A technician who is not assigned cannot open it, nor the customer list.
   const customerUrl = await page.getByRole('link', { name: /Meera Pillai/ }).getAttribute('href');
-  await page.getByRole('button', { name: STRINGS.nav.signOut }).click();
+  await signOutFromMenu(page);
   await signIn(page, technician);
   await page.goto('/tickets');
   await expect(page.getByText(STRINGS.tickets.empty)).toBeVisible();

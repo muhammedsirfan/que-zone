@@ -23,3 +23,26 @@ export async function noSidewaysScroll(page: Page) {
 export async function resetScanLimit() {
   await rawSql(sql`delete from rate_limit_buckets where key like 't:%'`);
 }
+
+/** On a phone the full menu sits behind "More" in the bottom bar. */
+export async function openFullMenu(page: Page) {
+  if ((page.viewportSize()?.width ?? 1280) >= 1024) return;
+  await page
+    .getByRole('navigation', { name: STRINGS.nav.quick })
+    .getByRole('button', { name: STRINGS.nav.more })
+    .click();
+}
+
+/** Clicks a place in the main menu, on a computer or a phone. */
+export async function openMenuLink(page: Page, name: string) {
+  await openFullMenu(page);
+  await page
+    .getByRole('navigation', { name: STRINGS.nav.label })
+    .getByRole('link', { name, exact: true })
+    .click();
+}
+
+export async function signOutFromMenu(page: Page) {
+  await openFullMenu(page);
+  await page.getByRole('button', { name: STRINGS.nav.signOut }).click();
+}

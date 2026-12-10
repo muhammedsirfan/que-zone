@@ -2,6 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { closeDb } from '@/server/db/system';
 import { DEFAULT_STRINGS as STRINGS } from '@/shared/strings/en';
 import { makeBusiness, makeUser, type TestUser } from '../fixtures';
+import { openFullMenu, signOutFromMenu } from './helpers';
 
 let admin: TestUser;
 let newcomer: TestUser;
@@ -37,10 +38,13 @@ test('a wrong password shows an error and stays on the login page', async ({ pag
 test('an admin signs in, sees the dashboard and signs out', async ({ page }) => {
   await signIn(page, admin.email, admin.password);
   await expect(page).toHaveURL(/\/dashboard$/);
-  await expect(page.getByText('Test admin')).toBeVisible();
-  await expect(page.getByText('Roles: Admin')).toBeVisible();
+  // Who is signed in shows at the foot of the menu.
+  await openFullMenu(page);
+  await expect(page.getByText('Test admin').filter({ visible: true })).toBeVisible();
+  await expect(page.getByText('Admin', { exact: true }).filter({ visible: true })).toBeVisible();
+  await page.keyboard.press('Escape');
 
-  await page.getByRole('button', { name: STRINGS.nav.signOut }).click();
+  await signOutFromMenu(page);
   await expect(page).toHaveURL(/\/login$/);
   await page.goto('/dashboard');
   await expect(page).toHaveURL(/\/login$/);

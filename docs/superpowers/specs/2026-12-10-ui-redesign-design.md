@@ -219,7 +219,7 @@ ticket" the ticket page opens with a "Print labels" prompt at the top (the user 
 
 ## 6. Delivery (one milestone at a time, as in the commercial platform)
 
-- **M26 Shell and look**: tokens, staff sidebar (groups, fold, badges, phone bottom bar and More sheet), platform
+- **M26 Shell and look** (done 2026-12-10): tokens, staff sidebar (groups, fold, badges, phone bottom bar and More sheet), platform
   sidebar, `PageHeader`, `StatCard`, list and ticket row style, account menu, breadcrumbs. All pages placed in the
   new shell.
 - **M27 Dashboards per person**: the four views in §5.3 and the read helpers they need.
