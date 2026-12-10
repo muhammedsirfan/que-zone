@@ -4,12 +4,22 @@ import { useState, useTransition } from 'react';
 import { CheckboxRow, ErrorText, FormRow, NativeSelect } from '@/components/app/form';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { PhoneInput } from '@/components/app/phone-input';
+import type { PhoneCountry } from '@/shared/domain/phone';
 import type { Customer } from '@/server/services/customers';
 import { PREFERRED_LANGUAGES } from '@/shared/domain/enums';
 import { useStrings } from '@/components/app/vocabulary';
 import { updateCustomerAction } from '../actions';
 
-export function CustomerForm({ customer, editable }: { customer: Customer; editable: boolean }) {
+export function CustomerForm({
+  customer,
+  editable,
+  phone,
+}: {
+  customer: Customer;
+  editable: boolean;
+  phone: { countries: PhoneCountry[]; defaultCountry: string };
+}) {
   const STRINGS = useStrings();
   const [message, setMessage] = useState<{ ok: boolean; text: string }>();
   const [pending, start] = useTransition();
@@ -43,7 +53,14 @@ export function CustomerForm({ customer, editable }: { customer: Customer; edita
           <Input id="fullName" name="fullName" defaultValue={customer.fullName} required className="h-11" />
         </FormRow>
         <FormRow id="phone" label={STRINGS.customers.phone}>
-          <Input id="phone" name="phone" type="tel" defaultValue={customer.phone} required className="h-11" />
+          <PhoneInput
+            id="phone"
+            name="phone"
+            countries={phone.countries}
+            defaultCountry={phone.defaultCountry}
+            defaultValue={customer.phone}
+            inputProps={{ required: true }}
+          />
         </FormRow>
         <FormRow id="email" label={STRINGS.customers.email}>
           <Input id="email" name="email" type="email" defaultValue={customer.email ?? ''} className="h-11" />

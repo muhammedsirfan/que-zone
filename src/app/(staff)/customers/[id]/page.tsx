@@ -6,6 +6,8 @@ import { requireSession } from '@/server/auth/actor';
 import { orNotFound } from '@/server/lib/or-not-found';
 import { getCustomer } from '@/server/services/customers';
 import { listTickets } from '@/server/services/tickets';
+import { getBusiness } from '@/server/services/tenancy';
+import { phoneCountries } from '@/shared/domain/phone';
 import { listStages } from '@/server/services/workflow';
 import { can, scopeOf } from '@/shared/permissions/can';
 import { getStrings } from '@/server/auth/words';
@@ -27,7 +29,11 @@ export default async function CustomerPage({ params }: PageProps<'/customers/[id
     <>
       <PageTitle>{customer.fullName}</PageTitle>
       <Panel title={STRINGS.customers.edit}>
-        <CustomerForm customer={customer} editable={can(actor, 'customer.update')} />
+        <CustomerForm
+          customer={customer}
+          editable={can(actor, 'customer.update')}
+          phone={{ countries: phoneCountries(), defaultCountry: (await getBusiness(actor)).defaultCountry }}
+        />
       </Panel>
       <h2 className="mt-8 mb-3 text-lg font-semibold">{STRINGS.customers.tickets}</h2>
       <TicketList tickets={tickets} stages={await listStages(actor)} empty={STRINGS.customers.noTickets} />

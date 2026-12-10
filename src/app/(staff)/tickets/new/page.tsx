@@ -7,6 +7,7 @@ import { listFields } from '@/server/services/fields';
 import { listServiceTypes } from '@/server/services/tickets';
 import { listTechnicians } from '@/server/services/users';
 import { can } from '@/shared/permissions/can';
+import { phoneCountries } from '@/shared/domain/phone';
 import { getStrings } from '@/server/auth/words';
 import { IntakeForm } from './intake-form';
 
@@ -33,6 +34,7 @@ export default async function NewTicketPage() {
         // Only people who may assign get the picker (PLAN Q30).
         technicians={can(actor, 'ticket.assign') ? await listTechnicians(actor) : []}
         photo={business.featureFlags.photoUpload ? business.settings.photo : null}
+        phone={{ countries: phoneCountries(), defaultCountry: business.defaultCountry }}
       />
     </>
   );

@@ -13,6 +13,8 @@ import { SignaturePad } from '@/components/app/signature-pad';
 import { Step } from '@/components/app/step';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { PhoneInput } from '@/components/app/phone-input';
+import type { PhoneCountry } from '@/shared/domain/phone';
 import { Textarea } from '@/components/ui/textarea';
 import { PREFERRED_LANGUAGES, TICKET_PRIORITIES } from '@/shared/domain/enums';
 import { buildValuesSchema, type FieldDefinition } from '@/shared/schemas/fields';
@@ -50,7 +52,9 @@ export function IntakeForm({
   fields,
   technicians,
   photo,
+  phone,
 }: {
+  phone: { countries: PhoneCountry[]; defaultCountry: string };
   serviceTypes: { id: string; name: string; itemIdentifierLabel: string }[];
   /** The custom fields to ask for, per service type id. */
   fields: Record<string, FieldDefinition[]>;
@@ -161,18 +165,27 @@ export function IntakeForm({
             <p className="text-sm text-muted-foreground">{STRINGS.intake.findHint}</p>
             <FormRow id="phone" label={STRINGS.intake.phoneLookup} error={errors.phone?.message}>
               <div className="flex gap-2">
-                <Input
-                  type="tel"
-                  inputMode="tel"
-                  autoComplete="off"
-                  className="h-11"
-                  {...describedBy('phone', errors.phone?.message)}
-                  {...register('phone')}
-                  onKeyDown={(event) => {
-                    if (event.key !== 'Enter') return;
-                    event.preventDefault();
-                    void find();
-                  }}
+                <Controller
+                  control={form.control}
+                  name="phone"
+                  render={({ field }) => (
+                    <PhoneInput
+                      id="phone"
+                      countries={phone.countries}
+                      defaultCountry={phone.defaultCountry}
+                      onValueChange={field.onChange}
+                      inputProps={{
+                        autoComplete: 'off',
+                        onBlur: field.onBlur,
+                        ...describedBy('phone', errors.phone?.message),
+                        onKeyDown: (event) => {
+                          if (event.key !== 'Enter') return;
+                          event.preventDefault();
+                          void find();
+                        },
+                      }}
+                    />
+                  )}
                 />
                 <Button type="button" variant="outline" className="h-11" disabled={finding} onClick={find}>
                   {finding ? STRINGS.intake.finding : STRINGS.intake.find}

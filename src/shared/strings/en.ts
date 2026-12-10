@@ -57,6 +57,8 @@ export const STRINGS = {
     empty: 'No customers found.',
     fullName: 'Full name',
     phone: 'Phone',
+    countryCode: 'Country code',
+    countryOption: '+{dial} {name}',
     email: 'Email (optional)',
     emailLabel: 'Email',
     language: 'Preferred language',

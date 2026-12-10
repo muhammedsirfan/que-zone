@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { formatPhone, toE164 } from './phone';
+import { formatPhone, joinPhone, phoneCountries, splitPhone, toE164 } from './phone';
 
 describe('toE164', () => {
   it('uses the business country for local numbers', () => {
@@ -21,5 +21,52 @@ describe('formatPhone', () => {
   });
   it('shows what it cannot read as it is', () => {
     expect(formatPhone('unknown')).toBe('unknown');
+  });
+});
+
+describe('joinPhone', () => {
+  it.each([
+    ['AE', '050 123 4567', '+971501234567'],
+    ['AE', '501234567', '+971501234567'],
+    ['IN', '98765 43210', '+919876543210'],
+    ['GB', '07400 123456', '+447400123456'],
+  ])('%s + %s → %s', (country, number, joined) => {
+    expect(joinPhone(country, number)).toBe(joined);
+  });
+
+  it('keeps a number typed with its own code', () => {
+    expect(joinPhone('AE', '+91 98765 43210')).toBe('+91 98765 43210');
+  });
+
+  it('sends an invalid number with the picked code, so the server refuses it with that country', () => {
+    const joined = joinPhone('IN', '123');
+    expect(joined).toBe('+91 123');
+    expect(toE164(joined, 'AE')).toBeNull();
+  });
+
+  it('is empty when nothing was typed', () => {
+    expect(joinPhone('AE', '  ')).toBe('');
+  });
+});
+
+describe('splitPhone', () => {
+  it('splits a stored number into its country and local form', () => {
+    expect(splitPhone('+919876543210', 'AE')).toEqual({ country: 'IN', number: '098765 43210' });
+    expect(splitPhone('+971501234567', 'IN')).toEqual({ country: 'AE', number: '050 123 4567' });
+  });
+
+  it('round-trips through joinPhone', () => {
+    const { country, number } = splitPhone('+447400123456', 'AE');
+    expect(joinPhone(country, number)).toBe('+447400123456');
+  });
+
+  it('starts on the business country when there is no number', () => {
+    expect(splitPhone('', 'AE')).toEqual({ country: 'AE', number: '' });
+  });
+});
+
+describe('phoneCountries', () => {
+  it('lists countries with calling codes', () => {
+    expect(phoneCountries()).toContainEqual({ code: 'AE', name: 'United Arab Emirates', dial: '971' });
   });
 });
