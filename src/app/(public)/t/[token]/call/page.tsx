@@ -1,8 +1,11 @@
 import type { Metadata } from 'next';
-import { Panel } from '@/components/app/panel';
+import { openAssistant, type AssistantAccess } from '@/server/services/assistant';
 import { getView } from '@/server/services/tracking';
+import { WEB_CALL_MAX_SECONDS } from '@/server/services/voice';
 import { DEFAULT_VOCABULARY, fill, fillDeep } from '@/shared/domain/vocabulary';
-import { STRINGS } from '@/shared/strings/en';
+import { fmt, STRINGS } from '@/shared/strings/en';
+import { AssistantFrame, NoticePanel } from '../assistant-frame';
+import { VoiceCall } from './voice-call';
 
 export const metadata: Metadata = {
   title: STRINGS.voice.webCallTitle,
@@ -11,36 +14,42 @@ export const metadata: Metadata = {
 export const dynamic = 'force-dynamic';
 
 /**
- * The web-call placeholder (spec §8, Q116). A real provider's `createWebSession` will open the call here;
- * the built-in simulator has none, so the page says calls in the browser are coming.
+ * The customer's live web call with the assistant (M32). Without a Gemini key, or with the company's voice
+ * agent off, the page says so and points back to the tracking page (the M21 placeholder, Q116).
  */
 export default async function WebCallPage({ params }: PageProps<'/t/[token]/call'>) {
   const { token } = await params;
-  const status = await getView(token);
-  const invalid = fillDeep(STRINGS.publicStatus, DEFAULT_VOCABULARY);
-  if (!status?.ticket) {
+  let access: AssistantAccess | null = null;
+  try {
+    access = await openAssistant(token);
+  } catch {
+    access = null;
+  }
+  const view = access?.view ?? (await getView(token));
+  if (!view?.ticket) {
+    const invalid = fillDeep(STRINGS.publicStatus, DEFAULT_VOCABULARY);
     return (
       <main className="mx-auto flex w-full max-w-md flex-col gap-4 p-4">
-        <Panel>
-          <h1 className="text-xl font-semibold">{invalid.invalidTitle}</h1>
-          <p className="mt-2 text-muted-foreground">{invalid.invalidBody}</p>
-        </Panel>
+        <NoticePanel title={invalid.invalidTitle} body={invalid.invalidBody} />
       </main>
     );
   }
-  const { business, vocabulary } = status;
+  const text = fillDeep(STRINGS.assistant, view.vocabulary);
+  const back = { href: `/t/${token}`, label: fill(STRINGS.voice.webCallBack, view.vocabulary) };
+  if (!access) {
+    return (
+      <AssistantFrame business={view.business}>
+        <NoticePanel title={STRINGS.voice.webCallTitle} body={STRINGS.voice.webCallBody} back={back} />
+      </AssistantFrame>
+    );
+  }
+  const callText = { ...text, callIntro: fmt(text.callIntro, { minutes: WEB_CALL_MAX_SECONDS / 60 }) };
   return (
-    <main className="mx-auto flex w-full max-w-md flex-col gap-4 p-4">
-      <header className="border-b-4 pb-3" style={{ borderColor: business.color }}>
-        <p className="text-xl font-semibold">{business.name}</p>
-      </header>
-      <Panel>
-        <h1 className="text-xl font-semibold">{STRINGS.voice.webCallTitle}</h1>
-        <p className="mt-2 text-muted-foreground">{STRINGS.voice.webCallBody}</p>
-        <a href={`/t/${token}`} className="mt-4 inline-flex min-h-11 items-center underline">
-          {fill(STRINGS.voice.webCallBack, vocabulary)}
-        </a>
-      </Panel>
-    </main>
+    <AssistantFrame business={view.business}>
+      <VoiceCall token={token} languages={access.languages} text={callText} />
+      <a href={back.href} className="inline-flex min-h-11 items-center underline">
+        {back.label}
+      </a>
+    </AssistantFrame>
   );
 }

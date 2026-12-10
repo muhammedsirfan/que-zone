@@ -28,7 +28,10 @@ async function tooManyScans(request: NextRequest): Promise<NextResponse | null> 
  * control happens in the pages and services, not here.
  */
 export async function proxy(request: NextRequest) {
-  if (request.nextUrl.pathname.startsWith('/t/')) {
+  // Ending a web call is never refused here: a refused end leaves the call open, and it is later charged at the
+  // 10-minute cap. The route still needs the right token and call id.
+  const { pathname } = request.nextUrl;
+  if (pathname.startsWith('/t/') && !(request.method === 'POST' && pathname.endsWith('/call/end'))) {
     const refused = await tooManyScans(request);
     if (refused) return refused;
   }

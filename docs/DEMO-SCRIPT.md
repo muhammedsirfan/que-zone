@@ -90,8 +90,17 @@ Sign in as `admin@mobile.test` (PhoneDoc). **Admin → Voice**: languages, greet
 from the wallet, and the balance runs out: voice switches itself off and the agent API answers
 "not allowed" until the company tops up.
 
-Close by naming what is ready for a real voice provider: the agent API, keys, metering and the customer's
-web-call page (see [DEFERRED.md](DEFERRED.md)).
+## 11. The customer talks to the assistant (60 s)
+
+Needs `GEMINI_API_KEY` in `.env.local` and Chrome with a microphone. Open a `laptops` (Gulf Laptop Care) ticket,
+copy its customer link from the tracking panel and open it in a private window. Click **Talk to our
+assistant**, pick Hindi or Arabic, allow the microphone and ask "when will my laptop be ready?". Ask for a
+callback, then hang up. As `admin@laptops.test`: the call is in **Admin → Voice** (channel web, charged by the
+minute) and the callback is on **Callbacks**. Then show **Chat with our assistant** in English. The same two
+links are in the status emails.
+
+The assistant only knows what the customer link shows (steps, public notes, estimate, due date); ask it for
+internal notes or another ticket to show it refuses.
 
 ## If something goes wrong
 

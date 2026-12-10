@@ -24,3 +24,13 @@ export const AssistantCallbackSchema = z.object({
   preferred_time: z.string().trim().max(200).optional(),
   note: z.string().trim().max(1000).optional(),
 });
+
+/** The customer starts a web call in one of the company's languages (M32). */
+export const StartWebCallSchema = z.object({ language: z.enum(PREFERRED_LANGUAGES) });
+
+/** Token counts Google reported to the browser; numbers only, kept for cost study. */
+export const WebCallUsageSchema = z
+  .record(z.string().max(60), z.number().int().min(0).max(100_000_000))
+  .refine((value) => Object.keys(value).length <= 20)
+  .nullable()
+  .catch(null);

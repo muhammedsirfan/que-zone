@@ -6,6 +6,7 @@ import {
   foreignKey,
   index,
   integer,
+  jsonb,
   pgTable,
   text,
   timestamp,
@@ -69,6 +70,8 @@ export const callSessions = pgTable(
     summary: text('summary'),
     costMinor: bigint('cost_minor', { mode: 'number' }),
     ledgerId: uuid('ledger_id'),
+    /** Token counts the provider reported for a web call (M32), for measuring cost. Never billing input. */
+    providerUsage: jsonb('provider_usage'),
     createdAt: createdAt(),
   },
   (t) => [

@@ -32,11 +32,16 @@ export function ChatPanel({
   const [pending, start] = useTransition();
   const end = useRef<HTMLLIElement>(null);
 
-  useEffect(() => end.current?.scrollIntoView({ block: 'nearest' }), [messages]);
+  // Block body: newer browsers return a promise from scrollIntoView, which an effect must not return.
+  useEffect(() => {
+    end.current?.scrollIntoView({ block: 'nearest' });
+  }, [messages]);
 
   if (!language) {
     return (
       <Panel>
+        <h1 className="text-xl font-semibold">{text.chatTitle}</h1>
+        <p className="mt-2 mb-4 text-sm text-muted-foreground">{text.chatIntro}</p>
         <LanguagePicker
           languages={languages}
           names={text.languageNames}

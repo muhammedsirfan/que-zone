@@ -47,6 +47,21 @@ describe('email templates', () => {
     expect(renderEmail({ ...base, trackingUrl: 'javascript:alert(1)' }).html).not.toContain('javascript');
   });
 
+  it('offers the assistant call and chat only with a working customer link (M32)', () => {
+    const assistant = {
+      callUrl: 'https://app.example.com/t/abc/call',
+      chatUrl: 'https://app.example.com/t/abc/chat',
+    };
+    const email = renderEmail({ ...base, assistant });
+    expect(email.text).toContain('https://app.example.com/t/abc/call');
+    expect(email.html).toContain('https://app.example.com/t/abc/chat');
+    expect(renderEmail({ ...base, assistant: null }).text).not.toContain('/call');
+    expect(renderEmail({ ...base, trackingUrl: null, assistant }).text).not.toContain('/call');
+    expect(
+      renderEmail({ ...base, assistant: { callUrl: 'javascript:alert(1)', chatUrl: 'javascript:x' } }).html,
+    ).not.toContain('javascript');
+  });
+
   it('uses the business words', () => {
     const email = renderEmail({
       ...base,

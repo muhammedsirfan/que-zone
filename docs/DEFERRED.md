@@ -8,7 +8,7 @@ commercial platform design (`docs/superpowers/specs/2026-12-09-commercial-platfo
 
 | Deferred | Already built |
 |---|---|
-| A real AI voice provider (Vapi, ElevenLabs, Retell, LiveKit) | `VoiceProvider` interface with a simulator; agent API under `/api/v1/agent/*` with hashed API keys; verified lookup (phone must match); notes and callbacks from the agent; `call_sessions` with per-minute metering into the voice wallet; voice settings and languages; the customer's web-call page `/t/{token}/call` is a placeholder |
+| Phone calls with an AI agent (a phone number; LiveKit Agents, Vapi or Retell) | The web call runs on Gemini Live (M32) behind `VoiceProvider`; agent API under `/api/v1/agent/*` with hashed API keys; verified lookup (phone must match); notes and callbacks from the agent; `call_sessions` with per-minute metering into the voice wallet. Costs: spec `2026-12-10-customer-assistant-design.md` §2 |
 | Provider webhooks for call events | Calls are started and ended through the agent API; `recordProviderCall` takes a finished call (Q115) |
 | WhatsApp and SMS | `NotificationChannel` interface with SMS and WhatsApp stubs; per-channel `notification_log`; event subscribers; customer language and consent fields |
 | Label printer hardware (Zebra ZPL, ESC/POS) | `PrinterAdapter` interface; layouts in millimetres; exact-size PDF from the server |
@@ -42,6 +42,7 @@ commercial platform design (`docs/superpowers/specs/2026-12-09-commercial-platfo
 - Printing on a real label printer, and the QR logo on printed labels.
 - The camera scan path with a real camera (headless browser only); drag on the board with a real mouse.
 - Clicking a password-reset email through to a new password.
+- The web voice call with a real microphone and speaker (tested in headless Chrome with a fake microphone: it goes live, greets in English and Arabic, ends and is charged); barge-in by talking over the assistant.
 - Lighthouse score (Q50); installing in Chrome by hand.
 - `docs/DEPLOYMENT.md` against a cloud project, the BYPASSRLS check there, and a CI run (nothing is pushed).
 
@@ -51,3 +52,4 @@ commercial platform design (`docs/superpowers/specs/2026-12-09-commercial-platfo
 - Q44: the host must set `x-forwarded-for`.
 - `APP_BASE_URL` must be final before labels are printed.
 - Real prices on the Plans screen (seeded prices are placeholders).
+- Turn on billing for the Gemini API key: on the free tier Google may use the conversations to improve its products (Q133).

@@ -32,6 +32,8 @@ export interface TemplateInput {
   stageLabel?: string;
   /** Null when the customer link is switched off. */
   trackingUrl: string | null;
+  /** The assistant's call and chat pages (M32), when the company offers them; null otherwise. */
+  assistant?: { callUrl: string; chatUrl: string } | null;
 }
 
 export interface RenderedEmail {
@@ -87,12 +89,18 @@ export function renderEmail(input: TemplateInput): RenderedEmail {
     (line): line is string => !!line,
   );
   const footer = say(STRINGS.email.sentBy);
+  const callUrl = link && safeUrl(input.assistant?.callUrl ?? null);
+  const chatUrl = link && safeUrl(input.assistant?.chatUrl ?? null);
+  const askLine = say(STRINGS.email.assistant);
 
   const text = [
     greeting,
     '',
     body,
     ...(link ? ['', `${open}:`, link] : []),
+    ...(callUrl && chatUrl
+      ? ['', askLine, `${STRINGS.voice.webCallLink}: ${callUrl}`, `${STRINGS.assistant.chatLink}: ${chatUrl}`]
+      : []),
     '',
     ...(contact.length ? [say(STRINGS.email.contact), ...contact, ''] : []),
     footer,
@@ -114,6 +122,12 @@ ${
   link
     ? `<p style="margin:0 0 20px"><a href="${escapeHtml(link)}" style="display:inline-block;background:${color};color:#ffffff;text-decoration:none;padding:12px 20px;border-radius:8px;font-weight:600">${escapeHtml(open)}</a></p>
 <p style="margin:0 0 20px;font-size:13px;color:#52525b">${escapeHtml(say(STRINGS.email.linkHint))}<br><a href="${escapeHtml(link)}" style="color:#52525b;word-break:break-all">${escapeHtml(link)}</a></p>`
+    : ''
+}
+${
+  callUrl && chatUrl
+    ? `<p style="margin:0 0 6px;font-size:14px">${escapeHtml(askLine)}</p>
+<p style="margin:0 0 20px;font-size:14px"><a href="${escapeHtml(callUrl)}" style="color:${color};font-weight:600">${escapeHtml(STRINGS.voice.webCallLink)}</a> &middot; <a href="${escapeHtml(chatUrl)}" style="color:${color};font-weight:600">${escapeHtml(STRINGS.assistant.chatLink)}</a></p>`
     : ''
 }
 ${

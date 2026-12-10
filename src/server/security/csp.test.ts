@@ -19,7 +19,9 @@ describe('content security policy', () => {
   });
 
   it('lets the browser reach Supabase for photos', () => {
-    expect(directive(policy, 'connect-src')).toBe("connect-src 'self' https://x.supabase.co");
+    expect(directive(policy, 'connect-src')).toBe(
+      "connect-src 'self' https://x.supabase.co wss://generativelanguage.googleapis.com",
+    );
     expect(directive(policy, 'img-src')).toContain('https://x.supabase.co');
   });
 

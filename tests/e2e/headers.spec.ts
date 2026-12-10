@@ -27,7 +27,7 @@ test('every page is sent with the security headers', async ({ request }) => {
   expect(headers['x-content-type-options']).toBe('nosniff');
   expect(headers['x-frame-options']).toBe('DENY');
   expect(headers['referrer-policy']).toBe('strict-origin-when-cross-origin');
-  expect(headers['permissions-policy']).toBe('camera=(self)');
+  expect(headers['permissions-policy']).toBe('camera=(self), microphone=(self)');
   expect(headers['strict-transport-security']).toContain('max-age=');
   expect(headers['content-security-policy']).toContain("default-src 'self'");
   expect(headers['content-security-policy']).toMatch(/script-src 'self' 'nonce-[^']+' 'strict-dynamic'/);

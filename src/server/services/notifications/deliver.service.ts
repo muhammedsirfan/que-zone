@@ -8,6 +8,7 @@ import * as audit from '@/server/services/audit';
 import { assertCanOnTicket, type ActorContext } from '@/server/services/permissions';
 import { trackingUrl } from '@/server/services/qr';
 import { toBranding } from '@/server/services/tenancy';
+import { isVoiceOpen } from '@/server/services/voice';
 import { BusinessSettingsSchema } from '@/shared/schemas/tenancy';
 import { STRINGS } from '@/shared/strings/en';
 import type { NotificationChannel } from './channel';
@@ -77,6 +78,12 @@ async function loadContext(ticketId: string): Promise<Context | null> {
   };
 }
 
+/** The call and chat links go in emails only when the pages would open: a Gemini key and voice on (M32). */
+async function assistantOffered(businessId: string): Promise<boolean> {
+  if (!getEnv().GEMINI_API_KEY) return false;
+  return isVoiceOpen(businessId).catch(() => false);
+}
+
 const SWITCH: Partial<Record<TemplateKey, keyof Context['settings']['notifications']>> = {
   ticket_created: 'ticketCreated',
   stage_changed: 'stageChanged',
@@ -107,6 +114,7 @@ async function deliver(
     if (seen) return 'skipped';
   }
 
+  const link = ctx.trackingRevoked ? null : trackingUrl(ctx.ticketId, ctx.trackingVersion);
   const email = renderEmail({
     key,
     vocabulary: ctx.settings.vocabulary,
@@ -114,7 +122,11 @@ async function deliver(
     customerName: ctx.customerName,
     ticketNumber: ctx.ticketNumber,
     stageLabel: options.stageLabel,
-    trackingUrl: ctx.trackingRevoked ? null : trackingUrl(ctx.ticketId, ctx.trackingVersion),
+    trackingUrl: link,
+    assistant:
+      link && (await assistantOffered(ctx.businessId))
+        ? { callUrl: `${link}/call`, chatUrl: `${link}/chat` }
+        : null,
   });
   const channel = emailChannel();
   const result = await channel.send({

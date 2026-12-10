@@ -4,12 +4,27 @@ import { resolveToken } from '@/server/services/qr';
 import { hit } from '@/server/services/ratelimit';
 import { getVoiceConfig } from '@/server/services/tenancy';
 import { getView, type TrackingView } from '@/server/services/tracking';
-import { isVoiceOpen } from '@/server/services/voice';
+import {
+  assertOpenWebCall,
+  closeWebCall,
+  isVoiceOpen,
+  openWebCall,
+  WEB_CALL_MAX_SECONDS,
+  type VoiceProvider,
+  type WebSession,
+} from '@/server/services/voice';
 import type { PreferredLanguage } from '@/shared/domain/enums';
-import { ChatSchema } from '@/shared/schemas/assistant';
+import { ChatSchema, StartWebCallSchema, WebCallUsageSchema } from '@/shared/schemas/assistant';
 import { STRINGS } from '@/shared/strings/en';
 import { buildFacts, systemPrompt, type TicketFacts } from './context';
-import { assistantKey, generateContent, type GeminiContent, type GeminiPart } from './gemini';
+import {
+  assistantKey,
+  AssistantUnavailableError,
+  generateContent,
+  type GeminiContent,
+  type GeminiPart,
+} from './gemini';
+import { GeminiLiveProvider } from './live';
 import { runTool, TOOL_DECLARATIONS } from './tools';
 
 /** Tool rounds per answer: a status read and a callback is two. */
@@ -127,4 +142,70 @@ export async function chat(token: string, raw: unknown): Promise<{ reply: string
     contents.push({ role: 'user', parts: responses });
   }
   return { reply: STRINGS.assistant.noAnswer };
+}
+
+// ---------------------------------------------------------------- live web call (M32)
+
+/**
+ * Starts a web call: checks the assistant is open in that language, opens the call row (server clock) and has
+ * the provider mint a one-use token with the prompt and tools fixed in it. Five calls per ticket per 30 min.
+ */
+export async function startWebCall(
+  token: string,
+  raw: unknown,
+  provider: VoiceProvider = GeminiLiveProvider,
+): Promise<WebSession & { callId: string }> {
+  const input = StartWebCallSchema.parse(raw);
+  const access = await openAssistant(token);
+  assertLanguage(access, input.language);
+  await hit(`assistant-call:${access.ticketId}`, { max: 5, windowSec: 1800 });
+
+  const target = { businessId: access.businessId, ticketId: access.ticketId };
+  const call = await openWebCall(target, { provider: provider.key, language: input.language });
+  const greeting = access.greeting[input.language]?.trim() || undefined;
+  try {
+    const session = await provider.createWebSession({
+      language: input.language,
+      systemInstruction: systemPrompt({
+        language: input.language,
+        facts: access.facts,
+        words: promptWords(access.view),
+        mode: 'voice',
+        greeting,
+      }),
+      tools: TOOL_DECLARATIONS,
+      maxSeconds: WEB_CALL_MAX_SECONDS,
+    });
+    if (!session) throw new AssistantUnavailableError();
+    return { ...session, callId: call.id };
+  } catch (error) {
+    // No session, no call: end it at once (0 seconds costs nothing) and tell the customer.
+    await closeWebCall(target, call.id, null).catch(() => undefined);
+    throw error;
+  }
+}
+
+/** The agent asked for a tool during a call. Only while that call of this ticket is open. */
+export async function webCallTool(
+  token: string,
+  callId: string,
+  name: string,
+  args: unknown,
+): Promise<Record<string, unknown>> {
+  const found = await resolveToken(token);
+  if (!found) throw new NotFoundError();
+  await assertOpenWebCall(found, callId);
+  await hit(`assistant-tool:${callId}`, { max: 40, windowSec: 600 });
+  return runTool(token, name, args);
+}
+
+/** The customer hung up (or the page closed). Charged on the server's clock. */
+export async function endWebCall(
+  token: string,
+  callId: string,
+  rawUsage: unknown,
+): Promise<{ durationSeconds: number; costMinor: number }> {
+  const found = await resolveToken(token);
+  if (!found) throw new NotFoundError();
+  return closeWebCall(found, callId, WebCallUsageSchema.parse(rawUsage));
 }

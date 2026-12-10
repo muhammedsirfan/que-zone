@@ -20,4 +20,19 @@ export {
   type LookupResult,
   type VoiceOverview,
 } from './voice.service';
-export { SimulatorVoiceProvider, type CallEvent, type VoiceProvider } from './provider';
+export {
+  SimulatorVoiceProvider,
+  type CallEvent,
+  type VoiceProvider,
+  type WebSession,
+  type WebSessionInput,
+} from './provider';
+export {
+  assertOpenWebCall,
+  closeAbandonedWebCalls,
+  closeWebCall,
+  openWebCall,
+  WEB_CALL_MAX_SECONDS,
+  webCallSeconds,
+  type WebCallTarget,
+} from './web-call';

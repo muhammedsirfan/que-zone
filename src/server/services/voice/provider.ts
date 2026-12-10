@@ -21,14 +21,33 @@ export const CallEventSchema = z.object({
 });
 export type CallEvent = z.infer<typeof CallEventSchema>;
 
+/** What the browser needs to open a call: where to connect and with which short-lived credential (M32). */
+export interface WebSession {
+  provider: string;
+  /** The address the browser connects to, with its one-use token. */
+  url: string;
+  model: string;
+  /** The call ends by itself after this long. */
+  maxSeconds: number;
+}
+
+/** What a provider needs to set up a web call: the instructions and tools are fixed on the server. */
+export interface WebSessionInput {
+  language: 'en' | 'ar' | 'hi';
+  systemInstruction: string;
+  tools: unknown[];
+  maxSeconds: number;
+}
+
 /**
- * A voice AI provider (spec §6.8). A real one (Vapi, ElevenLabs, Retell) checks its own webhook signature in
- * `parseWebhook`; none is connected yet (Q115).
+ * A voice AI provider (spec §6.8). The web call (M32) uses `createWebSession`; Gemini Live is the first real
+ * one (`services/assistant`, Q133). A phone provider (Vapi, Retell, LiveKit) would check its own webhook
+ * signature in `parseWebhook` (Q115).
  */
 export interface VoiceProvider {
   key: string;
-  /** The address of a call in the browser, or null when the provider has none. */
-  createWebSession(input: { businessId: string; language: string }): Promise<{ url: string | null }>;
+  /** A browser session, or null when the provider has no calls in the browser. */
+  createWebSession(input: WebSessionInput): Promise<WebSession | null>;
   parseWebhook(request: Request): Promise<CallEvent>;
 }
 
@@ -37,7 +56,7 @@ export const SimulatorVoiceProvider: VoiceProvider = {
   key: 'simulator',
   async createWebSession() {
     // No calls in the browser: the page shows its placeholder (Q116).
-    return { url: null };
+    return null;
   },
   async parseWebhook(request) {
     return CallEventSchema.parse(await request.json());

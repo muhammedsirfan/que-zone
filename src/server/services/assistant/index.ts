@@ -1,6 +1,9 @@
 export {
   assertLanguage,
   chat,
+  endWebCall,
+  startWebCall,
+  webCallTool,
   isAssistantOpen,
   openAssistant,
   promptWords,
@@ -9,3 +12,4 @@ export {
 export { buildFacts, systemPrompt, type TicketFacts } from './context';
 export { AssistantUnavailableError, GEMINI_BASE, type FunctionDeclaration } from './gemini';
 export { runTool, TOOL_DECLARATIONS } from './tools';
+export { GeminiLiveProvider, liveTokenRequest } from './live';
