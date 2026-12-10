@@ -281,8 +281,8 @@
         "port": 587,
         "user": "",
         "pass": "",
-        "admin_email": "noreply@que-zone.local",
-        "sender_name": "QUE ZONE",
+        "admin_email": "noreply@cuezone.local",
+        "sender_name": "Cue Zone",
       },
 
       // Uncomment to customize email template

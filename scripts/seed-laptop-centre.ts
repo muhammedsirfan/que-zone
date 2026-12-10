@@ -53,9 +53,9 @@ run(async () => {
   const password = process.env.SEED_DEFAULT_PASSWORD;
   if (!password) throw new Error('SEED_DEFAULT_PASSWORD is not set (development only).');
   const [owner] = await withSystem((tx) =>
-    tx.execute<{ id: string }>(sql`select id from auth.users where email = 'super@platform.test'`),
+    tx.execute<{ id: string }>(sql`select id from auth.users where email = 'admin@cuezone.test'`),
   );
-  if (!owner) throw new Error('Run pnpm db:seed first: the platform owner super@platform.test is missing.');
+  if (!owner) throw new Error('Run pnpm db:seed first: the platform owner admin@cuezone.test is missing.');
 
   await seedCompany(SPEC, password);
 
