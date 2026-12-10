@@ -73,6 +73,10 @@ test('a switched-off tag and a made-up one look the same', async ({ page }) => {
   await page.getByText(STRINGS.tag.revoke, { exact: true }).click();
   await page.getByRole('button', { name: STRINGS.tag.confirmRevoke }).click();
   await expect(page.getByText(STRINGS.tag.off)).toBeVisible();
+  // The customer link has its own token since M18 (Q88), so it is switched off on its own.
+  await page.getByText(STRINGS.trackingPanel.revoke, { exact: true }).click();
+  await page.getByRole('button', { name: STRINGS.trackingPanel.confirmRevoke }).click();
+  await expect(page.getByText(STRINGS.trackingPanel.off)).toBeVisible();
   await noSidewaysScroll(page);
 
   await page.context().clearCookies();

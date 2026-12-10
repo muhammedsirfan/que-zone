@@ -2,6 +2,7 @@
 
 import { Copy, Mail } from 'lucide-react';
 import { useState, useTransition } from 'react';
+import { ConfirmDialog } from '@/components/app/confirm-dialog';
 import { ErrorText } from '@/components/app/form';
 import { Panel } from '@/components/app/panel';
 import { useFill, useStrings } from '@/components/app/vocabulary';
@@ -47,19 +48,14 @@ export function TrackingPanel({
     });
 
   const confirm = (action: 'regenerate' | 'revoke', label: string, yes: string) => (
-    <details>
-      <summary className="flex min-h-11 cursor-pointer items-center text-sm text-primary">{label}</summary>
-      <p className="mb-2 text-sm text-muted-foreground">{fill(text.warn)}</p>
-      <Button
-        type="button"
-        variant="outline"
-        className="h-11"
-        disabled={pending}
-        onClick={() => change(action)}
-      >
-        {yes}
-      </Button>
-    </details>
+    <ConfirmDialog
+      trigger={label}
+      title={label}
+      body={fill(text.warn)}
+      confirm={yes}
+      disabled={pending}
+      onConfirm={() => change(action)}
+    />
   );
 
   return (
@@ -121,7 +117,7 @@ export function TrackingPanel({
         <p className="mb-2 text-sm">{text.off}</p>
       )}
       {canManage ? (
-        <div className="mt-1">
+        <div className="mt-1 flex flex-wrap gap-x-6">
           {confirm('regenerate', text.regenerate, text.confirmRegenerate)}
           {link ? confirm('revoke', text.revoke, text.confirmRevoke) : null}
         </div>

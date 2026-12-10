@@ -3,6 +3,7 @@
 export const CUSTOMER_ROLE = 'customer';
 export const PERM_SCOPES = ['all', 'assigned'] as const;
 export const ACTOR_TYPES = ['staff', 'system', 'ai', 'agent', 'customer', 'platform'] as const;
+export type ActorType = (typeof ACTOR_TYPES)[number];
 export const TICKET_PRIORITIES = ['low', 'normal', 'high', 'urgent'] as const;
 export const HOLD_REASONS = ['waiting_parts', 'waiting_customer', 'other'] as const;
 export const TICKET_RESOLUTIONS = ['repaired', 'returned_unrepaired', 'cancelled'] as const;

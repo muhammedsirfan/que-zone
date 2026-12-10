@@ -4,6 +4,7 @@ import { closeDb } from '@/server/db/system';
 import { getTrackingUrl } from '@/server/services/qr';
 import { makeBusiness, makeUser, type TestUser } from '../fixtures';
 import { makeTicket } from '../fixtures/data';
+import { DEFAULT_STRINGS as STRINGS } from '@/shared/strings/en';
 import { resetScanLimit, signIn } from './helpers';
 
 test.beforeEach(resetScanLimit);
@@ -55,7 +56,26 @@ test('the staff pages are accessible', async ({ page }) => {
     '/admin/settings',
     '/admin/label-presets',
     '/admin/service-types',
+    '/admin/audit',
+    '/welcome',
+    '/reports',
+    '/callbacks',
   ]) {
     await expectAccessible(page, url);
   }
+});
+
+test('the command bar is accessible and finds a page', async ({ page }) => {
+  await signIn(page, admin);
+  await page.waitForLoadState('networkidle');
+  await page.keyboard.press('Control+k');
+  const box = page.getByRole('combobox');
+  await expect(box).toBeFocused();
+  const { violations } = await new AxeBuilder({ page })
+    .include('[role="dialog"], [role="alertdialog"]')
+    .analyze();
+  expect(violations.filter((v) => v.impact === 'serious' || v.impact === 'critical')).toEqual([]);
+  await box.fill(STRINGS.audit.title.slice(0, 6));
+  await page.keyboard.press('Enter');
+  await expect(page).toHaveURL(/\/admin\/audit$/);
 });

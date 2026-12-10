@@ -16,3 +16,5 @@
 **Tables owned:** `businesses`, `business_counters`; edits `service_types`.
 
 **Events:** `business.updated`.
+
+**M23:** `getOnboarding(actor)` and `dismissOnboarding(actor)` (`onboarding.service.ts`): the welcome checklist, computed from the data (Q126).

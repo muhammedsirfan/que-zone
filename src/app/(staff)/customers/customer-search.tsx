@@ -1,6 +1,8 @@
 'use client';
 
+import { Users } from 'lucide-react';
 import Link from 'next/link';
+import { EmptyState } from '@/components/app/empty-state';
 import { useState, useTransition } from 'react';
 import { ErrorText, FormRow } from '@/components/app/form';
 import { Button } from '@/components/ui/button';
@@ -47,7 +49,7 @@ export function CustomerSearch({ initial }: { initial: Customer[] }) {
       </form>
       <ErrorText message={error} />
       {customers.length === 0 ? (
-        <p className="text-muted-foreground">{STRINGS.customers.empty}</p>
+        <EmptyState icon={Users} message={STRINGS.customers.empty} />
       ) : (
         <ul className="flex flex-col gap-2">
           {customers.map((customer) => (

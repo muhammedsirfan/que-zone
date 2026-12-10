@@ -56,6 +56,8 @@ export const BusinessSettingsSchema = z
       .prefault({}),
     /** The voice agent (M21, Q111). Saved by its own screen. */
     voice: VoiceConfigSchema,
+    /** The welcome checklist (M23, Q126). Set when an admin skips it. */
+    onboarding: z.object({ dismissedAt: z.string().optional() }).prefault({}),
   })
   .prefault({});
 

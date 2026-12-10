@@ -46,3 +46,10 @@ export {
 export type { BusinessType, BusinessTypeField } from '@/shared/schemas/business-types';
 export { DEFAULT_ROLE_PERMISSIONS, DEFAULT_ROLES, type DefaultRoleKey } from './defaults/roles';
 export { detectImageType, getLogoImage, LOGO_MAX_BYTES, removeLogo, uploadLogo } from './branding';
+export {
+  dismissOnboarding,
+  getOnboarding,
+  ONBOARDING_STEPS,
+  type Onboarding,
+  type OnboardingStep,
+} from './onboarding.service';

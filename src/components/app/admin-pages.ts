@@ -6,6 +6,12 @@ export function adminPages(subject: PermissionSubject) {
   const { admin } = STRINGS;
   return [
     {
+      href: '/welcome',
+      title: STRINGS.welcome.title,
+      hint: admin.welcomeHint,
+      show: can(subject, 'business.settings.manage'),
+    },
+    {
       href: '/admin/settings',
       title: admin.settings,
       hint: admin.settingsHint,
@@ -60,5 +66,6 @@ export function adminPages(subject: PermissionSubject) {
       hint: admin.serviceTypesHint,
       show: can(subject, 'service_type.manage'),
     },
+    { href: '/admin/audit', title: admin.audit, hint: admin.auditHint, show: can(subject, 'audit.read') },
   ].filter((page) => page.show);
 }

@@ -2,6 +2,7 @@
 
 import { useRouter } from 'next/navigation';
 import { useState, useTransition } from 'react';
+import { ConfirmDialog } from '@/components/app/confirm-dialog';
 import { ErrorText } from '@/components/app/form';
 import { Button } from '@/components/ui/button';
 import { STRINGS } from '@/shared/strings/en';
@@ -39,13 +40,19 @@ export function ActionForm({
   const [error, setError] = useState<string>();
   const [message, setMessage] = useState<string>();
   const [pending, start] = useTransition();
+  /** The fields waiting for a "yes" in the confirm dialog. */
+  const [asking, setAsking] = useState<Record<string, string> | null>(null);
 
-  function send(event: React.FormEvent<HTMLFormElement>) {
+  function submitForm(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (confirm && !window.confirm(confirm)) return;
     const input = Object.fromEntries(
       [...new FormData(event.currentTarget).entries()].map(([key, value]) => [key, String(value)]),
     );
+    if (confirm) setAsking(input);
+    else send(input);
+  }
+
+  function send(input: Record<string, string>) {
     setMessage(undefined);
     start(async () => {
       const result = await action(input);
@@ -60,7 +67,7 @@ export function ActionForm({
   }
 
   return (
-    <form onSubmit={send} noValidate aria-label={label ?? submit} className={className}>
+    <form onSubmit={submitForm} noValidate aria-label={label ?? submit} className={className}>
       {children}
       <ErrorText message={error} />
       <div className="flex flex-wrap items-center gap-3">
@@ -73,6 +80,19 @@ export function ActionForm({
           </p>
         ) : null}
       </div>
+      {confirm ? (
+        <ConfirmDialog
+          open={asking !== null}
+          onOpenChange={(open) => (open ? null : setAsking(null))}
+          title={confirm}
+          confirm={submit}
+          destructive={variant === 'destructive'}
+          onConfirm={() => {
+            if (asking) send(asking);
+            setAsking(null);
+          }}
+        />
+      ) : null}
     </form>
   );
 }

@@ -1,11 +1,13 @@
-import { PhoneCall, Plus } from 'lucide-react';
+import { CheckCircle2, PhoneCall, Plus, Rocket } from 'lucide-react';
 import type { Metadata } from 'next';
 import Link from 'next/link';
+import { EmptyState } from '@/components/app/empty-state';
 import { TicketList } from '@/components/app/ticket-list';
 import { buttonVariants } from '@/components/ui/button';
 import { requireSession } from '@/server/auth/actor';
 import { dashboardCounts, searchTickets } from '@/server/services/search';
 import { listTickets, type TicketSummary } from '@/server/services/tickets';
+import { getOnboarding } from '@/server/services/tenancy';
 import { listOpenCallbacks } from '@/server/services/tracking';
 import { listStages } from '@/server/services/workflow';
 import { can, scopeOf } from '@/shared/permissions/can';
@@ -49,6 +51,7 @@ export default async function DashboardPage() {
   const latest = reads ? take(await listTickets(actor), LATEST) : [];
   const stages = reads ? await listStages(actor) : [];
   const callbacks = can(actor, 'callback.manage') ? (await listOpenCallbacks(actor)).length : 0;
+  const onboarding = can(actor, 'business.settings.manage') ? await getOnboarding(actor) : null;
 
   return (
     <>
@@ -83,6 +86,18 @@ export default async function DashboardPage() {
             {fmt(STRINGS.callbacks.waiting, { count: callbacks })}
           </Link>
         ) : null}
+        {onboarding?.showCard ? (
+          <Link
+            href="/welcome"
+            className="flex min-h-11 flex-wrap items-center gap-3 rounded-xl border border-primary bg-card px-4 py-3 text-sm"
+          >
+            <Rocket aria-hidden className="size-5 text-primary" />
+            <span className="min-w-0 flex-1">
+              {fmt(STRINGS.welcome.card, { done: onboarding.doneCount, total: onboarding.total })}
+            </span>
+            <span className="font-medium text-primary">{STRINGS.welcome.cardAction}</span>
+          </Link>
+        ) : null}
         {counts && actor.userId ? <Totals counts={counts} userId={actor.userId} /> : null}
 
         <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_24rem]">
@@ -91,9 +106,7 @@ export default async function DashboardPage() {
               <section>
                 <h2 className="mb-3 text-base font-medium">{text.needsNow}</h2>
                 {groups.length === 0 ? (
-                  <p className="rounded-lg border border-dashed p-4 text-muted-foreground">
-                    {text.nothingNow}
-                  </p>
+                  <EmptyState icon={CheckCircle2} message={text.nothingNow} />
                 ) : (
                   <div className="flex flex-col gap-4">
                     {groups.map((group) => (

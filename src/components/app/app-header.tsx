@@ -4,7 +4,9 @@ import { Button } from '@/components/ui/button';
 import { can, scopeOf, type PermissionSubject } from '@/shared/permissions/can';
 import { getStrings } from '@/server/auth/words';
 import { fmt } from '@/shared/strings/en';
+import { commandSearchAction } from '@/app/(staff)/command-actions';
 import { adminPages } from './admin-pages';
+import { CommandBar, type CommandLink } from './command-bar';
 import { MainNav, type NavLink } from './main-nav';
 import { ThemeToggle } from './theme-toggle';
 
@@ -51,6 +53,15 @@ export async function AppHeader({
     { href: '/admin', icon: 'admin', label: STRINGS.nav.admin, show: adminPages(subject).length > 0 },
   ];
   const links = all.filter((link) => link.show).map(({ show: _show, ...link }) => link);
+  // The command bar offers the same places, plus each admin screen; "new" and "scan" are actions.
+  const isAction = (href: string) => href === '/tickets/new' || href === '/scan';
+  const commandPages: CommandLink[] = [
+    ...links.filter((link) => !isAction(link.href)).map(({ href, label }) => ({ href, label })),
+    ...adminPages(subject).map(({ href, title }) => ({ href, label: title })),
+  ];
+  const commandActions: CommandLink[] = links
+    .filter((link) => isAction(link.href))
+    .map(({ href, label }) => ({ href, label }));
 
   return (
     <header className="flex items-center justify-between gap-3 border-b bg-card px-4 py-2 lg:sticky lg:top-0 lg:h-dvh lg:w-60 lg:shrink-0 lg:flex-col lg:items-stretch lg:justify-start lg:gap-6 lg:border-r lg:border-b-0 lg:px-3 lg:py-5 print:hidden">
@@ -74,6 +85,10 @@ export async function AppHeader({
         )}
         <span className="truncate font-semibold lg:whitespace-normal">{brand.name}</span>
       </p>
+
+      <div className="ml-auto lg:ml-0">
+        <CommandBar pages={commandPages} actions={commandActions} search={commandSearchAction} />
+      </div>
 
       <MainNav links={links} />
 

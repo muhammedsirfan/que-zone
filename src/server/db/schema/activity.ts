@@ -115,7 +115,11 @@ export const auditLog = pgTable(
     requestId: text('request_id'),
     occurredAt: occurredAt(),
   },
-  (t) => [index('audit_log_entity').on(t.businessId, t.entityType, t.entityId, t.occurredAt)],
+  (t) => [
+    index('audit_log_entity').on(t.businessId, t.entityType, t.entityId, t.occurredAt),
+    // The audit log screen, newest first (M23).
+    index('audit_log_business_time').on(t.businessId, t.occurredAt),
+  ],
 );
 
 export const events = pgTable(

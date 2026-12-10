@@ -1,0 +1,1 @@
+CREATE INDEX "audit_log_business_time" ON "audit_log" USING btree ("business_id","occurred_at");

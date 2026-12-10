@@ -169,6 +169,13 @@
       "when": 1796869996360,
       "tag": "0023_m22_reports",
       "breakpoints": true
+    },
+    {
+      "idx": 24,
+      "version": "7",
+      "when": 1796871226598,
+      "tag": "0024_secret_thena",
+      "breakpoints": true
     }
   ]
 }

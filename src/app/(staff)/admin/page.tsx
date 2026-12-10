@@ -1,5 +1,7 @@
 import {
   ChevronRight,
+  History,
+  Rocket,
   BarChart3,
   CreditCard,
   Headset,
@@ -36,6 +38,8 @@ const ICONS: Record<string, LucideIcon> = {
   '/admin/service-types': Tags,
   '/admin/fields': SlidersHorizontal,
   '/admin/steps': ListChecks,
+  '/admin/audit': History,
+  '/welcome': Rocket,
 };
 
 export default async function AdminPage() {

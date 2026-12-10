@@ -3,9 +3,10 @@
 import { FileDown, Printer, Receipt } from 'lucide-react';
 import Link from 'next/link';
 import { useState, useTransition } from 'react';
+import { ConfirmDialog } from '@/components/app/confirm-dialog';
 import { ErrorText } from '@/components/app/form';
 import { Panel } from '@/components/app/panel';
-import { Button, buttonVariants } from '@/components/ui/button';
+import { buttonVariants } from '@/components/ui/button';
 import { useStrings } from '@/components/app/vocabulary';
 import { changeTagAction } from './tag-actions';
 
@@ -32,21 +33,16 @@ export function TagPanel({
     });
   }
 
-  // Opening the line first is the confirmation: both actions kill printed labels.
+  // Both actions kill printed labels, so each asks first.
   const confirm = (action: 'regenerate' | 'revoke', label: string, yes: string) => (
-    <details>
-      <summary className="flex min-h-11 cursor-pointer items-center text-sm text-primary">{label}</summary>
-      <p className="mb-2 text-sm text-muted-foreground">{text.warn}</p>
-      <Button
-        type="button"
-        variant="outline"
-        className="h-11"
-        disabled={pending}
-        onClick={() => change(action)}
-      >
-        {yes}
-      </Button>
-    </details>
+    <ConfirmDialog
+      trigger={label}
+      title={label}
+      body={text.warn}
+      confirm={yes}
+      disabled={pending}
+      onConfirm={() => change(action)}
+    />
   );
 
   return (
@@ -90,7 +86,7 @@ export function TagPanel({
         </div>
       ) : null}
       {canManage ? (
-        <div className="mt-1">
+        <div className="mt-1 flex flex-wrap gap-x-6">
           {confirm('regenerate', text.regenerate, text.confirmRegenerate)}
           {off ? null : confirm('revoke', text.revoke, text.confirmRevoke)}
         </div>

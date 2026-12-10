@@ -46,3 +46,6 @@ export const TicketFilterSchema = z
   );
 
 export type TicketFilter = z.output<typeof filters>;
+
+/** The command bar's words (Q125). Empty means "show the pages only". */
+export const QuickSearchSchema = z.string().trim().max(40);

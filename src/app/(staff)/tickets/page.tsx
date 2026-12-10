@@ -7,7 +7,7 @@ import { orNotFound } from '@/server/lib/or-not-found';
 import { searchTickets } from '@/server/services/search';
 import { listTechnicians } from '@/server/services/users';
 import { listStages } from '@/server/services/workflow';
-import { scopeOf } from '@/shared/permissions/can';
+import { can, scopeOf } from '@/shared/permissions/can';
 import { TicketFilterSchema, type TicketFilter } from '@/shared/schemas/search';
 import { getStrings } from '@/server/auth/words';
 import { fmt } from '@/shared/strings/en';
@@ -92,6 +92,11 @@ export default async function TicketsPage({ searchParams }: PageProps<'/tickets'
           tickets={tickets}
           stages={stages}
           empty={filtered ? STRINGS.search.noMatch : STRINGS.tickets.empty}
+          emptyAction={
+            !filtered && can(actor, 'ticket.create')
+              ? { href: '/tickets/new', label: STRINGS.nav.newTicket }
+              : undefined
+          }
         />
       )}
       <div className={board ? 'hidden' : 'mt-4 flex justify-between gap-3'}>

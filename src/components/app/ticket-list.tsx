@@ -1,5 +1,6 @@
-import { PauseCircle } from 'lucide-react';
+import { PauseCircle, Ticket } from 'lucide-react';
 import Link from 'next/link';
+import { EmptyState } from '@/components/app/empty-state';
 import { Badge } from '@/components/ui/badge';
 import type { TicketSummary } from '@/server/services/tickets';
 import type { Stage } from '@/server/services/workflow';
@@ -17,14 +18,17 @@ export async function TicketList({
   tickets,
   stages,
   empty,
+  emptyAction,
 }: {
   tickets: TicketSummary[];
   stages: Stage[];
   empty: string;
+  /** What to do when the list is empty, e.g. take in the first one. */
+  emptyAction?: { href: string; label: string };
 }) {
   const STRINGS = await getStrings();
   if (tickets.length === 0) {
-    return <p className="rounded-lg border border-dashed p-6 text-center text-muted-foreground">{empty}</p>;
+    return <EmptyState icon={Ticket} message={empty} action={emptyAction} />;
   }
   const text = STRINGS.tickets;
   return (

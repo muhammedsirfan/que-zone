@@ -1,4 +1,6 @@
+import { PhoneCall } from 'lucide-react';
 import type { Metadata } from 'next';
+import { EmptyState } from '@/components/app/empty-state';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { ActionForm } from '@/components/app/action-form';
@@ -31,7 +33,7 @@ export default async function CallbacksPage() {
       <PageTitle>{c.title}</PageTitle>
       <Panel className="max-w-3xl">
         {rows.length === 0 ? (
-          <p className="text-sm text-muted-foreground">{c.empty}</p>
+          <EmptyState icon={PhoneCall} message={c.empty} />
         ) : (
           <ul className="flex flex-col divide-y">
             {rows.map((row) => (

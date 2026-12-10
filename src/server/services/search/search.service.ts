@@ -3,11 +3,12 @@ import { customers, tickets, workflowStages } from '@/server/db/schema';
 import { withActor } from '@/server/db/with-actor';
 import { ForbiddenError } from '@/server/lib/errors';
 import { scopeOf, type ActorContext } from '@/server/services/permissions';
+import { searchCustomers } from '@/server/services/customers';
 import { getBusiness } from '@/server/services/tenancy';
 import { listTickets, type TicketSummary } from '@/server/services/tickets';
 import { fromZonedInput, toZonedInput } from '@/shared/domain/dates';
 import { parseSearchTerm } from '@/shared/domain/search-term';
-import { TicketFilterSchema } from '@/shared/schemas/search';
+import { QuickSearchSchema, TicketFilterSchema } from '@/shared/schemas/search';
 
 export const PAGE_SIZE = 25;
 
@@ -145,4 +146,33 @@ export async function dashboardCounts(actor: ActorContext): Promise<DashboardCou
       overdue: totals?.overdue ?? 0,
     };
   });
+}
+
+export interface QuickResult {
+  tickets: { id: string; ticketNumber: string; customerName: string | null; stageName: string }[];
+  customers: { id: string; fullName: string }[];
+}
+
+const QUICK_LIMIT = 6;
+
+/**
+ * The command bar's search (Q125): tickets by number, phone end or item identifier, and customers by name or
+ * phone for people who see all customers. Called through a server action, so the words never reach an address.
+ */
+export async function quickSearch(actor: ActorContext, raw: unknown): Promise<QuickResult> {
+  const q = QuickSearchSchema.parse(raw);
+  if (!q) return { tickets: [], customers: [] };
+  const [found, people] = await Promise.all([
+    scopeOf(actor, 'ticket.read') ? searchTickets(actor, { q }, QUICK_LIMIT) : { tickets: [] },
+    scopeOf(actor, 'customer.read') === 'all' ? searchCustomers(actor, { q }) : [],
+  ]);
+  return {
+    tickets: found.tickets.map((t) => ({
+      id: t.id,
+      ticketNumber: t.ticketNumber,
+      customerName: t.customerName,
+      stageName: t.stageName,
+    })),
+    customers: people.slice(0, QUICK_LIMIT).map((c) => ({ id: c.id, fullName: c.fullName })),
+  };
 }
