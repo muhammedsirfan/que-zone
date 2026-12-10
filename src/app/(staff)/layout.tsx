@@ -75,7 +75,7 @@ export default async function StaffLayout({ children }: LayoutProps<'/'>) {
       <AppShell
         model={model}
         brand={{ name: brand.name, logoUrl: brand.logoUrl }}
-        user={{ name: member.displayName, detail: roleNames.join(', ') }}
+        user={{ name: member.displayName, detail: roleNames.join(', '), passwordHref: '/account/password' }}
         signOut={signOut}
         tools={<CommandBar pages={commandPages} actions={commandActions} search={commandSearchAction} />}
         banner={

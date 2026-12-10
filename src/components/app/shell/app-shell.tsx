@@ -27,8 +27,15 @@ export async function AppShell({
   const folded = (await cookies()).get(FOLD_COOKIE)?.value === 'folded';
   return (
     <div className="flex flex-1 flex-col lg:flex-row print:block">
-      <DesktopSidebar model={model} brand={brand} user={user} initialFolded={folded} signOut={signOut} />
-      <MobileNav model={model} brand={brand} user={user} signOut={signOut} />
+      <DesktopSidebar
+        model={model}
+        brand={brand}
+        user={user}
+        initialFolded={folded}
+        searchable={!!tools}
+        signOut={signOut}
+      />
+      <MobileNav model={model} brand={brand} user={user} searchable={!!tools} signOut={signOut} />
       {tools}
       {/* The bottom padding keeps content clear of the phone's bottom bar. */}
       <main className="min-w-0 flex-1 px-4 pt-5 pb-28 sm:px-6 lg:px-10 lg:pt-8 lg:pb-12 print:p-0">

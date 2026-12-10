@@ -512,6 +512,7 @@ export const STRINGS = {
   },
   platform: {
     title: 'Platform',
+    owner: 'Platform owner',
     subtitle: 'Create companies and give each one its first admin.',
     businesses: 'Companies',
     newBusiness: 'New company',

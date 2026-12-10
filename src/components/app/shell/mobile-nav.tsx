@@ -19,8 +19,10 @@ export function MobileNav({
   model,
   brand,
   user,
+  searchable,
   signOut,
 }: {
+  searchable: boolean;
   model: NavModel;
   brand: ShellBrand;
   user: ShellUser;
@@ -46,7 +48,7 @@ export function MobileNav({
         </button>
         <BrandMark brand={brand} size="sm" />
         <span className="min-w-0 flex-1 truncate font-semibold">{brand.name}</span>
-        <SearchButton variant="icon" />
+        {searchable ? <SearchButton variant="icon" /> : null}
       </header>
 
       <nav
@@ -95,6 +97,7 @@ export function MobileNav({
             brand={brand}
             user={user}
             folded={false}
+            searchable={searchable}
             signOut={signOut}
             onNavigate={close}
           />

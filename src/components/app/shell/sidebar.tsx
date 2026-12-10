@@ -23,6 +23,8 @@ export interface ShellBrand {
 export interface ShellUser {
   name: string;
   detail: string;
+  /** Where this person changes their password, when they can. */
+  passwordHref?: string;
 }
 
 export function BrandMark({ brand, size = 'md' }: { brand: ShellBrand; size?: 'md' | 'sm' }) {
@@ -161,10 +163,12 @@ export function SidebarBody({
   brand,
   user,
   folded,
+  searchable,
   signOut,
   onToggleFold,
   onNavigate,
 }: {
+  searchable: boolean;
   model: NavModel;
   brand: ShellBrand;
   user: ShellUser;
@@ -218,7 +222,7 @@ export function SidebarBody({
         </Link>
       ) : null}
 
-      <SearchButton variant={folded ? 'icon' : 'full'} />
+      {searchable ? <SearchButton variant={folded ? 'icon' : 'full'} /> : null}
 
       <nav aria-label={text.label} className="-mx-1 min-h-0 flex-1 overflow-y-auto px-1">
         <ul className="flex flex-col gap-0.5">
@@ -245,15 +249,17 @@ export function SidebarBody({
         </div>
         <div className={cn('flex items-center', folded ? 'flex-col' : 'justify-between')}>
           <ThemeToggle />
-          <Link
-            href="/account/password"
-            onClick={onNavigate}
-            title={text.changePassword}
-            className="flex size-11 items-center justify-center rounded-lg text-muted-foreground hover:bg-muted hover:text-foreground"
-          >
-            <KeyRound aria-hidden className="size-4" />
-            <span className="sr-only">{text.changePassword}</span>
-          </Link>
+          {user.passwordHref ? (
+            <Link
+              href={user.passwordHref}
+              onClick={onNavigate}
+              title={text.changePassword}
+              className="flex size-11 items-center justify-center rounded-lg text-muted-foreground hover:bg-muted hover:text-foreground"
+            >
+              <KeyRound aria-hidden className="size-4" />
+              <span className="sr-only">{text.changePassword}</span>
+            </Link>
+          ) : null}
           <form action={signOut}>
             <button
               type="submit"
@@ -276,6 +282,7 @@ export function DesktopSidebar(props: {
   brand: ShellBrand;
   user: ShellUser;
   initialFolded: boolean;
+  searchable: boolean;
   signOut: () => Promise<void>;
 }) {
   const [folded, setFolded] = useState(props.initialFolded);
@@ -296,6 +303,7 @@ export function DesktopSidebar(props: {
         brand={props.brand}
         user={props.user}
         folded={folded}
+        searchable={props.searchable}
         signOut={props.signOut}
         onToggleFold={toggle}
       />
