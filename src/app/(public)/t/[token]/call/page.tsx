@@ -21,7 +21,7 @@ export default async function WebCallPage({ params }: PageProps<'/t/[token]/call
   const { token } = await params;
   let access: AssistantAccess | null = null;
   try {
-    access = await openAssistant(token);
+    access = await openAssistant(token, 'voice');
   } catch {
     access = null;
   }

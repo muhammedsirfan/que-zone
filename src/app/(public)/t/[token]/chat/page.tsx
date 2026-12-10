@@ -17,7 +17,7 @@ export default async function ChatPage({ params }: PageProps<'/t/[token]/chat'>)
   const { token } = await params;
   let access: AssistantAccess | null = null;
   try {
-    access = await openAssistant(token);
+    access = await openAssistant(token, 'chat');
   } catch {
     access = null;
   }

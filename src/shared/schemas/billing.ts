@@ -14,7 +14,11 @@ const money = (max: number) =>
     .transform((value) => Math.round(value * 100));
 
 export const PlanFeaturesSchema = z
-  .object({ voice: z.boolean().default(false), reportsExport: z.boolean().default(false) })
+  .object({
+    chat: z.boolean().default(false),
+    voice: z.boolean().default(false),
+    reportsExport: z.boolean().default(false),
+  })
   .prefault({});
 export type PlanFeatures = z.infer<typeof PlanFeaturesSchema>;
 
@@ -22,9 +26,13 @@ export const PlanSchema = z.object({
   id: z.uuid(),
   name: z.string().trim().min(1, STRINGS.validation.required).max(40),
   description: z.string().trim().max(200).default(''),
+  chat: checkbox.default(false),
   voice: checkbox.default(false),
   reportsExport: checkbox.default(false),
   isActive: checkbox.default(false),
+  includedChats: z.coerce.number().int().min(0).max(100_000).default(0),
+  includedVoiceMinutes: z.coerce.number().int().min(0).max(100_000).default(0),
+  chatPrice: money(100).default(0.25),
 });
 
 export const BandSchema = z
@@ -55,6 +63,9 @@ export const VoiceSettingsSchema = z.object({
   autoBlock: checkbox.default(false),
   usageCap: emptyAsUndefined(money(1_000_000)),
 });
+
+/** Credit packs a company can buy, in AED (M34). */
+export const CREDIT_PACKS = [100, 250, 500] as const;
 
 export const TopUpSchema = z.object({
   amount: z.coerce

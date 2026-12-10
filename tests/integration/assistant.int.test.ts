@@ -14,7 +14,7 @@ const platform = makePlatformContext(randomUUID());
 let voicePlan: Plan;
 
 beforeAll(async () => {
-  voicePlan = (await listPlans()).find((p) => p.key === 'voice')!;
+  voicePlan = (await listPlans()).find((p) => p.key === 'premium')!;
 });
 
 interface Company {
@@ -113,16 +113,16 @@ describe('assistant chat', () => {
     });
   });
 
-  it('is closed when the company switched voice off, and for a dead link', async () => {
+  it('the voice switch closes only the call; chat follows the plan (M34); a dead link is not found', async () => {
     const c = await company({ voiceOn: false });
-    expect(await isAssistantOpen(c.token)).toBe(false);
-    await expect(chat(c.token, ask('Hello'))).rejects.toMatchObject({ code: 'QZ_ASSISTANT_OFF' });
+    expect(await isAssistantOpen(c.token, 'voice')).toBe(false);
+    expect(await isAssistantOpen(c.token, 'chat')).toBe(true);
     await expect(chat('nonsense-token', ask('Hello'))).rejects.toMatchObject({ code: 'QZ_NOT_FOUND' });
   });
 
   it('refuses a language the company does not offer', async () => {
     const c = await company();
-    expect(await isAssistantOpen(c.token)).toBe(true);
+    expect(await isAssistantOpen(c.token, 'chat')).toBe(true);
     await expect(chat(c.token, ask('Namaste', 'hi'))).rejects.toMatchObject({ code: 'QZ_LANGUAGE' });
   });
 

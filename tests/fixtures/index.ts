@@ -72,3 +72,23 @@ export async function dbError(promise: Promise<unknown>): Promise<string> {
   }
   throw new Error('expected the statement to be rejected');
 }
+
+/**
+ * A plan with voice, chat and exports but nothing included, so every minute and chat is charged (M34).
+ * Tests that check metering use it; the product plans include monthly use. Global, made once;
+ * `pnpm db:clean-tests` removes it.
+ */
+export async function meteredPlanId(): Promise<string> {
+  await rawSql(sql`
+    insert into plans (key, name, description, features, voice_billing_modes, position, is_active)
+    values ('test_metered', 'Test (metered)', 'Test plan: nothing included.',
+      '{"chat": true, "voice": true, "reportsExport": true}', '{prepaid,usage}', 99, true)
+    on conflict (key) do nothing`);
+  await rawSql(sql`
+    insert into plan_bands (plan_id, min_staff, max_staff, monthly_price_minor)
+    select p.id, b.min_staff, b.max_staff, b.price from plans p,
+      (values (1, 5, 49900), (6, 15, 79900)) as b(min_staff, max_staff, price)
+    where p.key = 'test_metered' and not exists (select 1 from plan_bands x where x.plan_id = p.id)`);
+  const [row] = await rawSql<{ id: string }>(sql`select id from plans where key = 'test_metered'`);
+  return row!.id;
+}

@@ -6,7 +6,7 @@ import { listPlans, startSubscription, topUpByPlatform, type Plan } from '@/serv
 import { getTrackingUrl } from '@/server/services/qr';
 import { makePlatformContext, saveVoiceSettings } from '@/server/services/tenancy';
 import { closeAbandonedWebCalls, listCalls, type VoiceProvider } from '@/server/services/voice';
-import { makeBusiness, makeUser, rawSql, sql, type TestUser } from '../fixtures';
+import { makeBusiness, makeUser, meteredPlanId, rawSql, sql, type TestUser } from '../fixtures';
 import { makeTicket } from '../fixtures/data';
 
 /** M32: live web calls. Google is replaced: by a stand-in provider, or by a scripted `fetch`. */
@@ -14,7 +14,9 @@ const platform = makePlatformContext(randomUUID());
 let voicePlan: Plan;
 
 beforeAll(async () => {
-  voicePlan = (await listPlans()).find((p) => p.key === 'voice')!;
+  // Metering is checked on a plan with nothing included (M34).
+  await meteredPlanId();
+  voicePlan = (await listPlans()).find((p) => p.key === 'test_metered')!;
 });
 
 afterEach(() => {

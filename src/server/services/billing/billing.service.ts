@@ -29,6 +29,7 @@ import {
 } from '@/shared/schemas/billing';
 import { STRINGS } from '@/shared/strings/en';
 import { bandsOverlap, dayAfter, entitlements, periodFrom, type Entitlements } from './rules';
+import { periodUsage } from './usage';
 import { listLedger, type LedgerRow } from './wallet.service';
 
 const DAY = 86_400_000;
@@ -52,6 +53,9 @@ export interface Plan {
   description: string;
   features: PlanFeatures;
   isActive: boolean;
+  includedChats: number;
+  includedVoiceMinutes: number;
+  chatPriceMinor: number;
   bands: PlanBand[];
 }
 
@@ -67,6 +71,9 @@ export async function listPlans(): Promise<Plan[]> {
       description: plan.description,
       features: PlanFeaturesSchema.parse(plan.features),
       isActive: plan.isActive,
+      includedChats: plan.includedChats,
+      includedVoiceMinutes: plan.includedVoiceMinutes,
+      chatPriceMinor: plan.chatPriceMinor,
       bands: bandRows
         .filter((band) => band.planId === plan.id)
         .map(({ id, minStaff, maxStaff, monthlyPriceMinor, currency, isActive }) => ({
@@ -92,15 +99,15 @@ async function planAudit(tx: Tx, platform: PlatformContext, action: string, id: 
 }
 
 export async function savePlan(platform: PlatformContext, raw: unknown): Promise<void> {
-  const { id, voice, reportsExport, ...values } = PlanSchema.parse(raw);
+  const { id, chat, voice, reportsExport, chatPrice, ...values } = PlanSchema.parse(raw);
   await withSystem(async (tx) => {
     const [row] = await tx
       .update(plans)
-      .set({ ...values, features: { voice, reportsExport } })
+      .set({ ...values, chatPriceMinor: chatPrice, features: { chat, voice, reportsExport } })
       .where(eq(plans.id, id))
       .returning({ id: plans.id });
     if (!row) throw new NotFoundError();
-    await planAudit(tx, platform, 'plan.update', id, { ...values, voice, reportsExport });
+    await planAudit(tx, platform, 'plan.update', id, { ...values, chatPrice, chat, voice, reportsExport });
   });
 }
 
@@ -382,6 +389,7 @@ export interface SubscriptionInfo {
   lowBalanceThresholdMinor: number;
   autoBlock: boolean;
   usageCapMinor: number | null;
+  chatPriceMinor: number;
 }
 
 export interface BillingState {
@@ -401,6 +409,9 @@ export async function getBillingState(
         planId: subscriptions.planId,
         planName: plans.name,
         features: plans.features,
+        includedChats: plans.includedChats,
+        includedVoiceMinutes: plans.includedVoiceMinutes,
+        chatPriceMinor: plans.chatPriceMinor,
         bandId: subscriptions.bandId,
         minStaff: planBands.minStaff,
         maxStaff: planBands.maxStaff,
@@ -436,7 +447,10 @@ export async function getBillingState(
       )
       .limit(1);
     const usage = row ? await unbilledUsage(tx, businessId) : 0;
-    const { features, ...subscription } = row ?? { features: {} };
+    const used = row ? await periodUsage(tx, businessId, row.currentPeriodStart) : undefined;
+    const { features, includedChats, includedVoiceMinutes, ...subscription } = row ?? { features: {} };
+    const included =
+      includedChats === undefined ? undefined : { chats: includedChats, voiceMinutes: includedVoiceMinutes! };
     return {
       subscription: row ? (subscription as SubscriptionInfo) : null,
       unbilledUsageMinor: usage,
@@ -453,6 +467,8 @@ export async function getBillingState(
             }
           : null,
         features: PlanFeaturesSchema.parse(features),
+        included,
+        used,
         maxStaff: row?.maxStaff ?? null,
         staffCount: staff?.n ?? 0,
         balanceMinor: wallet?.balance ?? 0,
@@ -462,6 +478,11 @@ export async function getBillingState(
       }),
     };
   });
+}
+
+/** Whether the company's plan, status and credits let customers chat with the AI now (M34). */
+export async function isChatOpen(businessId: string): Promise<boolean> {
+  return !(await getEntitlements(businessId)).chatBlocked;
 }
 
 /** What the business may do now (spec §5.3). The staff layout calls it once per request. */

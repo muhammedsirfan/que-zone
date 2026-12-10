@@ -1,0 +1,1 @@
+ALTER TABLE "subscriptions" ALTER COLUMN "voice_rate_minor_per_min" SET DEFAULT 100;

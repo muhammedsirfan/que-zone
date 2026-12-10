@@ -26,7 +26,7 @@ import {
   revokeApiKey,
   simulateCall,
 } from '@/server/services/voice';
-import { makeBusiness, makeUser, rawSql, sql, type TestUser } from '../fixtures';
+import { makeBusiness, makeUser, meteredPlanId, rawSql, sql, type TestUser } from '../fixtures';
 import { makeTicket } from '../fixtures/data';
 
 /** M21: voice settings, API keys, the agent API, metering into the wallet, the simulator. */
@@ -35,9 +35,11 @@ let voicePlan: Plan;
 let starterPlan: Plan;
 
 beforeAll(async () => {
+  // Metering is checked on a plan with nothing included (M34).
+  await meteredPlanId();
   const plans = await listPlans();
-  voicePlan = plans.find((p) => p.key === 'voice')!;
-  starterPlan = plans.find((p) => p.key === 'starter')!;
+  voicePlan = plans.find((p) => p.key === 'test_metered')!;
+  starterPlan = plans.find((p) => p.key === 'basic')!;
 });
 
 const VOICE_ON = { enabled: 'on', lang_en: 'on', lang_ar: 'on', greeting_en: 'Hello' };

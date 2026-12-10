@@ -79,10 +79,22 @@ export function SignInLinkBox({ businessId, email }: { businessId: string; email
         </>
       ) : null}
       <div className="flex flex-wrap gap-2">
-        <Button type="button" variant="outline" className="h-11" disabled={pending} onClick={() => make(false)}>
+        <Button
+          type="button"
+          variant="outline"
+          className="h-11"
+          disabled={pending}
+          onClick={() => make(false)}
+        >
           {text.make}
         </Button>
-        <Button type="button" variant="outline" className="h-11" disabled={pending} onClick={() => make(true)}>
+        <Button
+          type="button"
+          variant="outline"
+          className="h-11"
+          disabled={pending}
+          onClick={() => make(true)}
+        >
           {text.makeAndEmail}
         </Button>
       </div>

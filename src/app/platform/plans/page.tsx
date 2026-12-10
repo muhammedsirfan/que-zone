@@ -34,7 +34,39 @@ export default async function PlansPage() {
                   <Input id={`${plan.id}-description`} name="description" defaultValue={plan.description} />
                 </FormRow>
               </div>
+              <div className="grid gap-4 sm:grid-cols-3">
+                <FormRow id={`${plan.id}-includedChats`} label={text.includedChats}>
+                  <Input
+                    id={`${plan.id}-includedChats`}
+                    name="includedChats"
+                    type="number"
+                    min={0}
+                    defaultValue={plan.includedChats}
+                  />
+                </FormRow>
+                <FormRow id={`${plan.id}-includedVoiceMinutes`} label={text.includedMinutes}>
+                  <Input
+                    id={`${plan.id}-includedVoiceMinutes`}
+                    name="includedVoiceMinutes"
+                    type="number"
+                    min={0}
+                    defaultValue={plan.includedVoiceMinutes}
+                  />
+                </FormRow>
+                <FormRow id={`${plan.id}-chatPrice`} label={text.chatPrice}>
+                  <Input
+                    id={`${plan.id}-chatPrice`}
+                    name="chatPrice"
+                    type="number"
+                    step="0.01"
+                    min={0}
+                    defaultValue={plan.chatPriceMinor / 100}
+                  />
+                </FormRow>
+              </div>
+              <p className="text-xs text-muted-foreground">{text.extraHint}</p>
               <div className="flex flex-wrap gap-x-6">
+                <CheckboxRow name="chat" label={text.chat} defaultChecked={plan.features.chat} />
                 <CheckboxRow name="voice" label={text.voice} defaultChecked={plan.features.voice} />
                 <CheckboxRow
                   name="reportsExport"

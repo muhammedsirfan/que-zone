@@ -73,22 +73,24 @@ print the **handover note**.
 As `manager@laptops.test`: **Reports**. Received and finished per period, turnaround, revenue, open tickets
 by step, technician workload and voice calls. **Download → CSV**.
 
-On a Starter company (for example `admin@coolfix.test`) the downloads show a locked note instead.
+On a Basic company (for example `admin@coolfix.test`) the downloads show a locked note instead.
 
 ## 9. Plans and billing (30 s)
 
-As `admin@laptops.test`: **Admin → Billing** shows the plan, the staff band, invoices and the voice balance.
-**Admin → Users**: adding a sixth person is refused: the plan allows 5 active staff, and the message says
-to ask for a bigger plan.
+As `admin@laptops.test`: **Admin → Billing** shows the plan (Premium, 4 to 7 staff), AI use this month
+against what is included (300 chats, 100 voice minutes), the AI credits with the three packs, and invoices.
+**Admin → Users** shows 5 of 7 staff; once 7 people are active, adding another is refused and the message
+says to ask for a bigger plan.
 
 As the platform owner, open Gulf Laptop Care and use **Change plan** to move it to a bigger staff band. Adding the person now works.
 
 ## 10. Voice-ready (40 s)
 
 Sign in as `admin@mobile.test` (PhoneDoc). **Admin → Voice**: languages, greeting and hours; make an API key
-(shown once). In **Simulate a call**, run a 6-minute call in Arabic. The call is logged, its cost is taken
-from the wallet, and the balance runs out: voice switches itself off and the agent API answers
-"not allowed" until the company tops up.
+(shown once). In **Simulate a call**, run a 6-minute call in Arabic. The call is logged. Premium includes
+100 voice minutes a month (see **Admin → Billing**, "AI use this month"); minutes past them are taken from
+the AI credits at AED 1.00, and when both are used up voice switches itself off and the agent API answers
+"not allowed" until the company buys credits.
 
 ## 11. The customer talks to the assistant (60 s)
 

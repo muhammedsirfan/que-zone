@@ -11,7 +11,12 @@ import { fmt, STRINGS } from '@/shared/strings/en';
 import { createBusinessAction } from '../actions';
 import { CopyLink } from '../signin-link';
 
-type Created = { name: string; adminEmail: string; signInLink: string; emailed: 'sent' | 'logged' | 'failed' };
+type Created = {
+  name: string;
+  adminEmail: string;
+  signInLink: string;
+  emailed: 'sent' | 'logged' | 'failed';
+};
 
 export function NewBusinessForm({
   types,

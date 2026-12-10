@@ -19,8 +19,13 @@ const defaultText = fillDeep(STRINGS.publicStatus, DEFAULT_VOCABULARY);
 export default async function TagPage({ params }: PageProps<'/t/[token]'>) {
   const { token } = await params;
   const status = await getView(token);
-  // The chat and the call need a Gemini key on top of the voice agent being open (M31).
-  const assistant = status?.ticket?.voiceCall ? await isAssistantOpen(token) : false;
+  // The chat needs a plan with AI chat, the call the voice agent; both need a Gemini key (M31, M34).
+  const assistant = status?.ticket
+    ? {
+        chat: await isAssistantOpen(token, 'chat'),
+        call: status.ticket.voiceCall && (await isAssistantOpen(token, 'voice')),
+      }
+    : { chat: false, call: false };
 
   return (
     <main className="mx-auto flex w-full max-w-md flex-col gap-4 p-4">
@@ -42,7 +47,7 @@ function Status({
   business,
   ticket,
   vocabulary,
-}: TrackingView & { token: string; assistant: boolean }) {
+}: TrackingView & { token: string; assistant: { chat: boolean; call: boolean } }) {
   const text = fillDeep(STRINGS.publicStatus, vocabulary);
   const { phone, email, address, website } = business;
   const link = 'inline-flex min-h-11 items-center underline';
@@ -188,14 +193,18 @@ function Status({
           ) : (
             <CallbackForm token={token} text={text} />
           )}
-          {assistant ? (
+          {assistant.call || assistant.chat ? (
             <div className="mt-3 flex flex-col">
-              <a href={`/t/${token}/call`} className={link}>
-                {STRINGS.voice.webCallLink}
-              </a>
-              <a href={`/t/${token}/chat`} className={link}>
-                {STRINGS.assistant.chatLink}
-              </a>
+              {assistant.call ? (
+                <a href={`/t/${token}/call`} className={link}>
+                  {STRINGS.voice.webCallLink}
+                </a>
+              ) : null}
+              {assistant.chat ? (
+                <a href={`/t/${token}/chat`} className={link}>
+                  {STRINGS.assistant.chatLink}
+                </a>
+              ) : null}
             </div>
           ) : null}
         </Panel>

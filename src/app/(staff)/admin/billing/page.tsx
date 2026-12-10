@@ -1,9 +1,7 @@
 import type { Metadata } from 'next';
 import { ActionForm } from '@/components/app/action-form';
-import { FormRow } from '@/components/app/form';
 import { LedgerList } from '@/components/app/ledger-list';
 import { PageTitle, Panel } from '@/components/app/panel';
-import { Input } from '@/components/ui/input';
 import { requireSession } from '@/server/auth/actor';
 import { getStrings } from '@/server/auth/words';
 import { orNotFound } from '@/server/lib/or-not-found';
@@ -11,6 +9,7 @@ import { getBillingView } from '@/server/services/billing';
 import { getBusiness } from '@/server/services/tenancy';
 import { formatDate, formatDateTime } from '@/shared/domain/dates';
 import { formatMoney } from '@/shared/domain/money';
+import { CREDIT_PACKS } from '@/shared/schemas/billing';
 import { can } from '@/shared/permissions/can';
 import { fmt } from '@/shared/strings/en';
 import { topUpAction } from './actions';
@@ -20,7 +19,7 @@ export async function generateMetadata(): Promise<Metadata> {
   return { title: STRINGS.billing.title };
 }
 
-/** The company's plan, staff limit, invoices and voice wallet (spec §8 Billing). */
+/** The company's plan, staff limit, AI use this month, AI credits and invoices (spec §8 Billing, M34). */
 export default async function BillingPage() {
   const STRINGS = await getStrings();
   const b = STRINGS.billing;
@@ -32,6 +31,8 @@ export default async function BillingPage() {
   const currency = sub?.currency ?? 'AED';
   const money = (minor: number) => formatMoney(minor, currency);
   const status = ent.managed ? ent.status : 'none';
+  const hasAi = ent.features.chat || ent.features.voice;
+  const plan = view.plans.find((p) => p.id === sub?.planId);
 
   return (
     <>
@@ -71,35 +72,65 @@ export default async function BillingPage() {
                   })}
                 />
               )}
+              <Fact label={b.chat} value={ent.features.chat ? b.included : b.notIncluded} />
               <Fact label={b.voice} value={ent.features.voice ? b.included : b.notIncluded} />
               <Fact label={b.reportsExport} value={ent.features.reportsExport ? b.included : b.notIncluded} />
             </dl>
           )}
         </Panel>
 
-        {sub && ent.features.voice ? (
+        {sub && hasAi ? (
+          <Panel title={b.usageTitle}>
+            <div className="flex flex-col gap-4">
+              {ent.features.chat ? (
+                <Meter
+                  label={fmt(b.chatsUsed, { used: ent.used.chats, included: ent.included.chats })}
+                  used={ent.used.chats}
+                  included={ent.included.chats}
+                />
+              ) : null}
+              {ent.features.voice ? (
+                <Meter
+                  label={fmt(b.minutesUsed, {
+                    used: ent.used.voiceMinutes,
+                    included: ent.included.voiceMinutes,
+                  })}
+                  used={ent.used.voiceMinutes}
+                  included={ent.included.voiceMinutes}
+                />
+              ) : null}
+              <p className="text-sm text-muted-foreground">
+                {ent.features.voice
+                  ? fmt(b.extraRates, {
+                      chat: money(sub.chatPriceMinor),
+                      minute: money(sub.voiceRateMinorPerMin),
+                    })
+                  : fmt(b.extraChat, { chat: money(sub.chatPriceMinor) })}
+              </p>
+            </div>
+          </Panel>
+        ) : null}
+
+        {sub && hasAi ? (
           <Panel title={b.wallet}>
             <p className="text-sm text-muted-foreground">{b.walletHint}</p>
             <p className="my-3 text-3xl font-semibold tabular-nums">{money(ent.balanceMinor)}</p>
             {can(actor, 'billing.topup') ? (
-              <ActionForm
-                action={topUpAction}
-                submit={b.topUp}
-                done={b.toppedUp}
-                className="flex flex-wrap items-end gap-3"
-              >
-                <FormRow id="topup-amount" label={fmt(b.amount, { currency })}>
-                  <Input
-                    id="topup-amount"
-                    name="amount"
-                    type="number"
-                    step="0.01"
-                    min={1}
-                    defaultValue={100}
-                    className="w-36"
-                  />
-                </FormRow>
-              </ActionForm>
+              <>
+                <h3 className="mb-2 text-sm font-medium">{b.buyCredits}</h3>
+                <div className="flex flex-wrap gap-3">
+                  {CREDIT_PACKS.map((amount) => (
+                    <ActionForm
+                      key={amount}
+                      action={topUpAction}
+                      submit={fmt(b.pack, { amount: money(amount * 100) })}
+                      done={b.toppedUp}
+                    >
+                      <input type="hidden" name="amount" value={amount} />
+                    </ActionForm>
+                  ))}
+                </div>
+              </>
             ) : null}
             <p className="mt-2 text-xs text-muted-foreground">{b.topUpHint}</p>
             <LedgerList rows={view.ledger} money={money} timeZone={timezone} />
@@ -134,18 +165,41 @@ export default async function BillingPage() {
 
         <Panel title={b.otherPlans}>
           <p className="mb-3 text-sm text-muted-foreground">{b.otherPlansHint}</p>
-          <ul className="grid gap-3 sm:grid-cols-2">
-            {view.plans.map((plan) => (
-              <li key={plan.id} className="rounded-lg border p-4 text-sm">
-                <p className="font-semibold">{plan.name}</p>
-                <p className="mb-2 text-muted-foreground">{plan.description}</p>
+          <ul className="grid gap-3 sm:grid-cols-3">
+            {view.plans.map((p) => (
+              <li
+                key={p.id}
+                className={`rounded-lg border p-4 text-sm ${p.id === plan?.id ? 'border-primary' : ''}`}
+              >
+                <p className="font-semibold">{p.name}</p>
+                <p className="mb-2 text-muted-foreground">{p.description}</p>
+                <ul className="mb-2 text-muted-foreground">
+                  {p.features.chat ? (
+                    <li>
+                      {fmt(b.includedLine, {
+                        what: b.chat,
+                        amount: fmt(b.includedChats, { count: p.includedChats }),
+                      })}
+                    </li>
+                  ) : null}
+                  {p.features.voice ? (
+                    <li>
+                      {fmt(b.includedLine, {
+                        what: b.voice,
+                        amount: fmt(b.includedMinutes, { count: p.includedVoiceMinutes }),
+                      })}
+                    </li>
+                  ) : null}
+                </ul>
                 <ul>
-                  {plan.bands
+                  {p.bands
                     .filter((band) => band.isActive)
                     .map((band) => (
-                      <li key={band.id} className="flex justify-between gap-3 tabular-nums">
-                        <span>{fmt(b.staffRange, { min: band.minStaff, max: band.maxStaff })}</span>
-                        <span>
+                      <li key={band.id} className="flex flex-wrap justify-between gap-x-3 tabular-nums">
+                        <span className="whitespace-nowrap">
+                          {fmt(b.staffRange, { min: band.minStaff, max: band.maxStaff })}
+                        </span>
+                        <span className="whitespace-nowrap">
                           {fmt(b.price, { price: formatMoney(band.monthlyPriceMinor, band.currency) })}
                         </span>
                       </li>
@@ -165,6 +219,22 @@ function Fact({ label, value }: { label: string; value: string }) {
     <div>
       <dt className="text-xs text-muted-foreground">{label}</dt>
       <dd className="tabular-nums">{value}</dd>
+    </div>
+  );
+}
+
+/** Used against included, as a bar. Past the allowance the bar is full. */
+function Meter({ label, used, included }: { label: string; used: number; included: number }) {
+  const share = included > 0 ? Math.min(1, used / included) : 1;
+  return (
+    <div>
+      <p className="mb-1 text-sm tabular-nums">{label}</p>
+      <div className="h-2 overflow-hidden rounded bg-muted" aria-hidden>
+        <div
+          className={`h-full rounded ${used >= included ? 'bg-warning' : 'bg-primary'}`}
+          style={{ width: `${share * 100}%` }}
+        />
+      </div>
     </div>
   );
 }

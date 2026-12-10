@@ -8,6 +8,7 @@ import * as audit from '@/server/services/audit';
 import { assertCanOnTicket, type ActorContext } from '@/server/services/permissions';
 import { trackingUrl } from '@/server/services/qr';
 import { toBranding } from '@/server/services/tenancy';
+import { isChatOpen } from '@/server/services/billing';
 import { isVoiceOpen } from '@/server/services/voice';
 import { BusinessSettingsSchema } from '@/shared/schemas/tenancy';
 import { STRINGS } from '@/shared/strings/en';
@@ -78,10 +79,20 @@ async function loadContext(ticketId: string): Promise<Context | null> {
   };
 }
 
-/** The call and chat links go in emails only when the pages would open: a Gemini key and voice on (M32). */
-async function assistantOffered(businessId: string): Promise<boolean> {
-  if (!getEnv().GEMINI_API_KEY) return false;
-  return isVoiceOpen(businessId).catch(() => false);
+/** The call and chat links go in emails only when those pages would open: a Gemini key and the plan (M32, M34). */
+async function assistantOffered(businessId: string): Promise<{ chat: boolean; call: boolean }> {
+  if (!getEnv().GEMINI_API_KEY) return { chat: false, call: false };
+  const [chat, call] = await Promise.all([
+    isChatOpen(businessId).catch(() => false),
+    isVoiceOpen(businessId).catch(() => false),
+  ]);
+  return { chat, call };
+}
+
+async function assistantLinks(businessId: string, link: string) {
+  const offered = await assistantOffered(businessId);
+  if (!offered.chat && !offered.call) return null;
+  return { callUrl: offered.call ? `${link}/call` : null, chatUrl: offered.chat ? `${link}/chat` : null };
 }
 
 const SWITCH: Partial<Record<TemplateKey, keyof Context['settings']['notifications']>> = {
@@ -123,10 +134,7 @@ async function deliver(
     ticketNumber: ctx.ticketNumber,
     stageLabel: options.stageLabel,
     trackingUrl: link,
-    assistant:
-      link && (await assistantOffered(ctx.businessId))
-        ? { callUrl: `${link}/call`, chatUrl: `${link}/chat` }
-        : null,
+    assistant: link ? await assistantLinks(ctx.businessId, link) : null,
   });
   const channel = emailChannel();
   const result = await channel.send({

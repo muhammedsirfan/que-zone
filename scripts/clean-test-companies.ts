@@ -17,7 +17,7 @@ async function main() {
   const sql = postgres(url, { max: 1, onnotice: () => {} });
   try {
     const removed = await sql.begin(async (tx) => {
-      await tx`create temp table doomed on commit drop as select id from businesses where slug like 't-%'`;
+      await tx`create temp table doomed on commit drop as select id from businesses where slug like 't-%' or slug like 'test-t-%'`;
       const [row] = await tx<{ count: number }[]>`select count(*)::int as count from doomed`;
       const count = row?.count ?? 0;
       if (count === 0) return { companies: 0, users: 0 };
@@ -49,6 +49,10 @@ async function main() {
       // Sign-ins are removed with the normal rules on, so their sessions and identities go too.
       await tx`set local session_replication_role = origin`;
       const users = await tx`delete from auth.users where id in (select id from doomed_users)`;
+      // The metering tests' plan (tests/fixtures meteredPlanId), once no company uses it.
+      await tx`delete from plan_bands where plan_id in (select id from plans where key = 'test_metered')
+        and not exists (select 1 from subscriptions s join plans p on p.id = s.plan_id where p.key = 'test_metered')`;
+      await tx`delete from plans where key = 'test_metered' and not exists (select 1 from plan_bands b where b.plan_id = plans.id)`;
       return { companies: count, users: users.count };
     });
     process.stdout.write(`Removed ${removed.companies} test companies and ${removed.users} test sign-ins.\n`);

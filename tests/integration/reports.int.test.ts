@@ -96,8 +96,8 @@ describe('export', () => {
   it('needs a plan with exports, then gives CSV and a PDF', async () => {
     await expect(getReportForExport(admin.actor, {})).rejects.toMatchObject({ code: 'QZ_PLAN_FEATURE' });
     const plans = await listPlans();
-    const starter = plans.find((p) => p.key === 'starter')!;
-    const voice = plans.find((p) => p.key === 'voice')!;
+    const starter = plans.find((p) => p.key === 'basic')!;
+    const voice = plans.find((p) => p.key === 'premium')!;
     const starterCo = await makeBusiness();
     const starterAdmin = await makeUser(starterCo, 'admin');
     await startSubscription(platform, starterCo, { planId: starter.id, bandId: starter.bands[0]!.id });

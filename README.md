@@ -20,7 +20,7 @@ AI voice agent that answers customers about their repair.
 | Paperwork           | intake receipt with the customer's tracking QR, handover note (A4 or till roll)                                   | `/tickets/[id]/receipt`, `/handover-note` |
 | Customer link       | send, renew or switch off the tracking link; call-back requests                                                   | ticket page, `/callbacks`                 |
 | Search              | command bar (Ctrl/⌘ K) for tickets, customers and pages                                                           | everywhere                                |
-| Reports             | received, finished, turnaround, revenue, workload, voice; CSV and PDF (Voice plan)                                | `/reports`                                |
+| Reports             | received, finished, turnaround, revenue, workload, voice; CSV and PDF (Standard and Premium)                                | `/reports`                                |
 | Admin               | users, settings and branding, service types, fields, step names, words, label sizes, billing, voice, activity log | `/admin`                                  |
 
 **Customer pages** (no login)
@@ -34,7 +34,7 @@ AI voice agent that answers customers about their repair.
 - Overview with revenue, growth and warnings; companies with plan changes, trials, suspend and reactivate,
   wallet top-ups; plans and price bands; business types and the fields they bring.
 
-**Voice readiness** (`/admin/voice`, Voice plan)
+**Voice readiness** (`/admin/voice`, Premium plan)
 
 - Agent API under `/api/v1/agent/*` with API keys; lookup only when the caller's phone matches; notes and
   call-backs from the agent; per-minute metering into a prepaid wallet; a call simulator and call log.

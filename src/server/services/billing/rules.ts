@@ -19,6 +19,23 @@ export function bandFor(bands: Band[], staff: number): Band | null {
   return bands.find((b) => b.isActive !== false && staff >= b.minStaff && staff <= b.maxStaff) ?? null;
 }
 
+/**
+ * How much of a use is inside the plan's monthly allowance and how much is charged (M34). `used` is what the
+ * period had already used before this one.
+ */
+export function includedSplit(
+  units: number,
+  used: number,
+  included: number,
+): { included: number; charged: number } {
+  const left = Math.max(0, included - used);
+  const inside = Math.min(Math.max(0, units), left);
+  return { included: inside, charged: Math.max(0, units) - inside };
+}
+
+/** Started minutes of a call: what is counted against the allowance and charged (Q70). */
+export const callMinutes = (seconds: number) => (seconds <= 0 ? 0 : Math.ceil(seconds / 60));
+
 /** A call costs every started minute at the rate (Q70). */
 export function callCharge(seconds: number, ratePerMinuteMinor: number): number {
   if (seconds <= 0) return 0;
@@ -47,6 +64,7 @@ export const WARNING_KEYS = [
   'over_limit',
   'low_balance',
   'voice_blocked',
+  'chat_blocked',
   'suspended',
   'inactive',
 ] as const;
@@ -62,7 +80,10 @@ export interface EntitlementInput {
     autoBlock: boolean;
     usageCapMinor: number | null;
   } | null;
-  features: { voice: boolean; reportsExport: boolean };
+  features: PlanFeatureFlags;
+  /** What the plan includes each month, and what this period has used (M34). */
+  included?: Usage;
+  used?: Usage;
   maxStaff: number | null;
   staffCount: number;
   balanceMinor: number;
@@ -73,14 +94,28 @@ export interface EntitlementInput {
   lastTicketAt?: Date | null;
 }
 
+export interface PlanFeatureFlags {
+  chat: boolean;
+  voice: boolean;
+  reportsExport: boolean;
+}
+
+export interface Usage {
+  chats: number;
+  voiceMinutes: number;
+}
+
 export interface Entitlements {
   /** False for a business with no subscription: no limits (Q101). */
   managed: boolean;
   status: 'trialing' | 'active' | 'past_due' | 'suspended' | 'cancelled';
-  features: { voice: boolean; reportsExport: boolean };
+  features: PlanFeatureFlags;
   staffLimit: number | null;
   staffCount: number;
   voiceBlocked: boolean;
+  chatBlocked: boolean;
+  included: Usage;
+  used: Usage;
   balanceMinor: number;
   warnings: WarningKey[];
 }
@@ -90,6 +125,8 @@ const DAY = 86_400_000;
 /** One answer to "what may this business do now?" (spec §5.3). Worked out when read (Q104). */
 export function entitlements(input: EntitlementInput): Entitlements {
   const { subscription: sub, now } = input;
+  const included = input.included ?? { chats: 0, voiceMinutes: 0 };
+  const used = input.used ?? { chats: 0, voiceMinutes: 0 };
   const warnings: WarningKey[] = [];
   if (input.lastTicketAt !== undefined) {
     const last = input.lastTicketAt?.getTime() ?? 0;
@@ -99,10 +136,13 @@ export function entitlements(input: EntitlementInput): Entitlements {
     return {
       managed: false,
       status: 'active',
-      features: { voice: false, reportsExport: false },
+      features: { chat: false, voice: false, reportsExport: false },
       staffLimit: null,
       staffCount: input.staffCount,
       voiceBlocked: true,
+      chatBlocked: true,
+      included,
+      used,
       balanceMinor: input.balanceMinor,
       warnings,
     };
@@ -122,16 +162,25 @@ export function entitlements(input: EntitlementInput): Entitlements {
   if (input.maxStaff !== null && input.staffCount > input.maxStaff) warnings.push('over_limit');
 
   const prepaid = sub.voiceBillingMode === 'prepaid';
-  if (input.features.voice && prepaid && input.balanceMinor < sub.lowBalanceThresholdMinor) {
+  const { chat, voice } = input.features;
+  // An allowance nearly used up (or none at all) is when the credit balance starts to matter.
+  const nearlyUsed = (kind: keyof Usage) => used[kind] >= included[kind] * 0.8;
+  const leftOver = (kind: keyof Usage) => used[kind] < included[kind];
+  if (
+    prepaid &&
+    input.balanceMinor < sub.lowBalanceThresholdMinor &&
+    ((voice && nearlyUsed('voiceMinutes')) || (chat && nearlyUsed('chats')))
+  ) {
     warnings.push('low_balance');
   }
-  const blocked =
-    !input.features.voice ||
-    status === 'suspended' ||
-    status === 'cancelled' ||
+  const closed = status === 'suspended' || status === 'cancelled';
+  const outOfCredit =
     (prepaid && sub.autoBlock && input.balanceMinor <= 0) ||
     (!prepaid && sub.usageCapMinor !== null && input.unbilledUsageMinor >= sub.usageCapMinor);
-  if (blocked && input.features.voice) warnings.push('voice_blocked');
+  const blocked = !voice || closed || (outOfCredit && !leftOver('voiceMinutes'));
+  const chatBlocked = !chat || closed || (outOfCredit && !leftOver('chats'));
+  if (blocked && voice) warnings.push('voice_blocked');
+  if (chatBlocked && chat) warnings.push('chat_blocked');
 
   return {
     managed: true,
@@ -140,6 +189,9 @@ export function entitlements(input: EntitlementInput): Entitlements {
     staffLimit: input.maxStaff,
     staffCount: input.staffCount,
     voiceBlocked: blocked,
+    chatBlocked,
+    included,
+    used,
     balanceMinor: input.balanceMinor,
     warnings,
   };

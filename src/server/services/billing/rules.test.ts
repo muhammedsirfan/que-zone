@@ -1,5 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { bandFor, bandsOverlap, callCharge, entitlements, periodFrom, type EntitlementInput } from './rules';
+import {
+  bandFor,
+  bandsOverlap,
+  callCharge,
+  entitlements,
+  includedSplit,
+  periodFrom,
+  type EntitlementInput,
+} from './rules';
 
 const band = (id: string, minStaff: number, maxStaff: number, isActive = true) => ({
   id,
@@ -49,7 +57,7 @@ describe('entitlements', () => {
       autoBlock: true,
       usageCapMinor: null,
     },
-    features: { voice: true, reportsExport: true },
+    features: { chat: false, voice: true, reportsExport: true },
     maxStaff: 5,
     staffCount: 3,
     balanceMinor: 10000,
@@ -105,7 +113,7 @@ describe('entitlements', () => {
     expect(suspended).toMatchObject({ status: 'suspended', voiceBlocked: true });
     const starter = entitlements({
       ...base,
-      features: { voice: false, reportsExport: false },
+      features: { chat: false, voice: false, reportsExport: false },
       balanceMinor: 0,
     });
     expect(starter.voiceBlocked).toBe(true);
@@ -114,5 +122,70 @@ describe('entitlements', () => {
     expect(entitlements({ ...base, lastTicketAt: new Date('2026-12-05') }).warnings).not.toContain(
       'inactive',
     );
+  });
+});
+
+describe('included use and credits (M34)', () => {
+  it('splits a use into the part inside the allowance and the part charged', () => {
+    expect(includedSplit(1, 0, 300)).toEqual({ included: 1, charged: 0 });
+    expect(includedSplit(1, 300, 300)).toEqual({ included: 0, charged: 1 });
+    expect(includedSplit(5, 98, 100)).toEqual({ included: 2, charged: 3 });
+    expect(includedSplit(3, 0, 0)).toEqual({ included: 0, charged: 3 });
+    expect(includedSplit(0, 0, 10)).toEqual({ included: 0, charged: 0 });
+  });
+
+  const now = new Date('2026-12-10T12:00:00Z');
+  const standard: EntitlementInput = {
+    now,
+    subscription: {
+      status: 'active',
+      trialEndsAt: null,
+      voiceBillingMode: 'prepaid',
+      lowBalanceThresholdMinor: 5000,
+      autoBlock: true,
+      usageCapMinor: null,
+    },
+    features: { chat: true, voice: false, reportsExport: true },
+    included: { chats: 300, voiceMinutes: 0 },
+    used: { chats: 10, voiceMinutes: 0 },
+    maxStaff: 3,
+    staffCount: 2,
+    balanceMinor: 0,
+    unbilledUsageMinor: 0,
+    hasOverdueInvoice: false,
+  };
+
+  it('chat stays open at zero credit while included chats are left, with no warning', () => {
+    const e = entitlements(standard);
+    expect(e).toMatchObject({ chatBlocked: false, voiceBlocked: true });
+    expect(e.warnings).toEqual([]);
+  });
+
+  it('chat pauses at zero credit once the included chats are used', () => {
+    const e = entitlements({ ...standard, used: { chats: 300, voiceMinutes: 0 } });
+    expect(e.chatBlocked).toBe(true);
+    expect(e.warnings).toEqual(['low_balance', 'chat_blocked']);
+    expect(
+      entitlements({ ...standard, used: { chats: 300, voiceMinutes: 0 }, balanceMinor: 100 }).chatBlocked,
+    ).toBe(false);
+  });
+
+  it('voice stays open at zero credit while included minutes are left (Premium)', () => {
+    const premium = {
+      ...standard,
+      features: { chat: true, voice: true, reportsExport: true },
+      included: { chats: 300, voiceMinutes: 100 },
+    };
+    expect(entitlements({ ...premium, used: { chats: 0, voiceMinutes: 99 } }).voiceBlocked).toBe(false);
+    expect(entitlements({ ...premium, used: { chats: 0, voiceMinutes: 100 } }).voiceBlocked).toBe(true);
+  });
+
+  it('Basic has neither chat nor voice, and no credit warnings', () => {
+    const basic = entitlements({
+      ...standard,
+      features: { chat: false, voice: false, reportsExport: false },
+      included: { chats: 0, voiceMinutes: 0 },
+    });
+    expect(basic).toMatchObject({ chatBlocked: true, voiceBlocked: true, warnings: [] });
   });
 });

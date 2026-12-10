@@ -5,6 +5,7 @@ export {
   getBillingState,
   getBillingView,
   getEntitlements,
+  isChatOpen,
   listInvoices,
   listPlans,
   markInvoicePaid,
@@ -27,9 +28,18 @@ export {
   chargeVoice,
   chargeVoiceInTx,
   listLedger,
+  recordChat,
   topUp,
   topUpByPlatform,
   type LedgerRow,
 } from './wallet.service';
 export { ManualPaymentProvider, SimulatedGatewayProvider, type PaymentProvider } from './payments';
-export { bandFor, callCharge, WARNING_KEYS, type Entitlements, type WarningKey } from './rules';
+export {
+  bandFor,
+  callCharge,
+  WARNING_KEYS,
+  type Entitlements,
+  type PlanFeatureFlags,
+  type Usage,
+  type WarningKey,
+} from './rules';

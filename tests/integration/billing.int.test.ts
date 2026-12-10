@@ -22,7 +22,7 @@ import { getCompany, getOverview } from '@/server/services/platform';
 import { makePlatformContext } from '@/server/services/tenancy';
 import { createTicket, listServiceTypes } from '@/server/services/tickets';
 import { createStaffUser } from '@/server/services/users';
-import { makeBusiness, makeUser, rawSql, sql, type TestUser } from '../fixtures';
+import { makeBusiness, makeUser, meteredPlanId, rawSql, sql, type TestUser } from '../fixtures';
 
 /** M20: plans, subscriptions, staff limits, the voice wallet, invoices and the platform's view. */
 const platform = makePlatformContext(randomUUID());
@@ -30,9 +30,11 @@ let starter: Plan;
 let voice: Plan;
 
 beforeAll(async () => {
+  // Metering is checked on a plan with nothing included (M34).
+  await meteredPlanId();
   const plans = await listPlans();
-  starter = plans.find((p) => p.key === 'starter')!;
-  voice = plans.find((p) => p.key === 'voice')!;
+  starter = plans.find((p) => p.key === 'basic')!;
+  voice = plans.find((p) => p.key === 'test_metered')!;
 });
 
 async function company(plan: () => Plan, trialDays = 0, band = 0) {
@@ -52,7 +54,7 @@ describe('subscriptions', () => {
     const ent = await getEntitlements(businessId);
     expect(ent).toMatchObject({ managed: true, status: 'trialing', staffLimit: 5 });
     // A voice plan starts with an empty wallet: it must be topped up before calls.
-    expect(ent.warnings).toEqual(['low_balance', 'voice_blocked']);
+    expect(ent.warnings).toEqual(['low_balance', 'voice_blocked', 'chat_blocked']);
     const events = await rawSql<{ type: string }>(
       sql`select type from subscription_events where business_id = ${businessId}`,
     );
@@ -100,7 +102,8 @@ describe('staff limit (spec §7, Q64)', () => {
     });
     await changePlan(platform, businessId, { planId: starter.id, bandId: starter.bands[0]!.id });
     const ent = await getEntitlements(businessId);
-    expect(ent).toMatchObject({ staffCount: 6, staffLimit: 5 });
+    // Basic's smallest band is 1 to 3 staff (M34).
+    expect(ent).toMatchObject({ staffCount: 6, staffLimit: 3 });
     expect(ent.warnings).toContain('over_limit');
     expect(ent.features.voice).toBe(false);
   });
@@ -122,16 +125,16 @@ describe('voice wallet (Q107)', () => {
   it('charges per started minute; parallel charges keep the balance right; blocks at zero', async () => {
     const { businessId } = await company(() => voice);
     await topUpByPlatform(platform, businessId, { amount: '5', note: 'bank transfer' });
-    // Rate 0.50 a minute (default 50 fils): ten 61-second calls cost 1.00 each.
+    // Rate 1.00 a minute (default 100 fils since M34): ten 61-second calls cost 2.00 each.
     await Promise.all(Array.from({ length: 10 }, () => chargeVoice(businessId, { seconds: 61 })));
     const [wallet] = await rawSql<{ balance_minor: number }>(
       sql`select balance_minor from voice_wallets where business_id = ${businessId}`,
     );
-    expect(Number(wallet!.balance_minor)).toBe(500 - 10 * 100);
+    expect(Number(wallet!.balance_minor)).toBe(500 - 10 * 200);
     const ledger = await rawSql<{ n: number; last: number }>(sql`
       select count(*)::int as n, min(balance_after_minor)::int as last from wallet_ledger
       where business_id = ${businessId} and kind = 'call_charge'`);
-    expect(ledger[0]).toEqual({ n: 10, last: -500 });
+    expect(ledger[0]).toEqual({ n: 10, last: -1500 });
     const ent = await getEntitlements(businessId);
     expect(ent.voiceBlocked).toBe(true);
     expect(ent.warnings).toEqual(expect.arrayContaining(['low_balance', 'voice_blocked']));

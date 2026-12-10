@@ -46,7 +46,7 @@ function sequence(seed: number) {
 
 export async function seedVoice(platformUserId: string): Promise<void> {
   const platform = makePlatformContext(platformUserId);
-  const voicePlan = (await listPlans()).find((p) => p.key === 'voice');
+  const voicePlan = (await listPlans()).find((p) => p.key === 'premium');
   if (!voicePlan) throw new Error('plan voice missing (run db:migrate)');
   for (const spec of VOICE_COMPANIES) {
     const [business] = await withSystem((tx) =>
@@ -67,7 +67,7 @@ export async function seedVoice(platformUserId: string): Promise<void> {
     // A database seeded before M21 has this company on Starter: move it, before any call is charged.
     const state = await getBillingState(business.id);
     if (state.subscription && !state.entitlements.features.voice) {
-      await changePlan(platform, business.id, { planId: voicePlan.id, bandId: voicePlan.bands[0]!.id });
+      await changePlan(platform, business.id, { planId: voicePlan.id, bandId: voicePlan.bands[1]!.id });
     }
 
     await withSystem(async (tx) => {

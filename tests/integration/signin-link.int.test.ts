@@ -19,7 +19,7 @@ async function newCompany() {
   const plan = (await listPlans()).find((p) => p.isActive && p.bands.some((b) => b.isActive))!;
   const tag = randomUUID().slice(0, 8);
   return createBusinessWithAdmin(platform, {
-    name: `Test t-${tag}`,
+    name: `t-${tag}`,
     businessTypeId: type.id,
     planId: plan.id,
     bandId: plan.bands.find((b) => b.isActive)!.id,

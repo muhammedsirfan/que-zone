@@ -28,7 +28,7 @@ export async function generateMetadata(): Promise<Metadata> {
 const duration = (seconds: number | null) =>
   seconds === null ? '' : `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
 
-/** The voice agent screen (spec §8 Voice): locked on Starter, else settings, keys, simulator and call log. */
+/** The voice agent screen (spec §8 Voice): locked without voice in the plan, else settings, keys, simulator and call log. */
 export default async function VoicePage() {
   const STRINGS = await getStrings();
   const v = STRINGS.voice;

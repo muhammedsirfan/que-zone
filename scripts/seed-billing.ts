@@ -13,18 +13,18 @@ import { makePlatformContext } from '@/server/services/tenancy';
 /** Demo plans so the Super Admin overview has something to show (M20). Runs once per company. */
 const SUBSCRIPTIONS: {
   slug: string;
-  plan: 'starter' | 'voice';
+  plan: 'basic' | 'standard' | 'premium';
   band: number;
   trialDays: number;
   extra?: string;
 }[] = [
-  { slug: 'laptops', plan: 'voice', band: 0, trialDays: 0, extra: 'wallet' },
-  { slug: 'autocare', plan: 'voice', band: 1, trialDays: 14 },
+  { slug: 'laptops', plan: 'premium', band: 1, trialDays: 0, extra: 'wallet' },
+  { slug: 'autocare', plan: 'premium', band: 1, trialDays: 14 },
   // Voice with a low balance: the demo's 6-minute call pushes it into auto-block (spec §12, §13 step 10).
-  { slug: 'mobile', plan: 'voice', band: 0, trialDays: 0 },
-  { slug: 'coolfix', plan: 'starter', band: 0, trialDays: 0, extra: 'overdue' },
-  { slug: 'demo', plan: 'starter', band: 0, trialDays: 30 },
-  { slug: 'vehicles', plan: 'starter', band: 0, trialDays: 3 },
+  { slug: 'mobile', plan: 'premium', band: 1, trialDays: 0 },
+  { slug: 'coolfix', plan: 'basic', band: 1, trialDays: 0, extra: 'overdue' },
+  { slug: 'demo', plan: 'standard', band: 1, trialDays: 30 },
+  { slug: 'vehicles', plan: 'basic', band: 1, trialDays: 3 },
 ];
 
 export async function seedBilling(platformUserId: string): Promise<void> {

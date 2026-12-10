@@ -101,3 +101,33 @@ export const callSessions = pgTable(
     }),
   ],
 );
+
+/**
+ * One AI chat conversation on a customer's tracking page (M34), counted when the customer sends its first
+ * message. Included in the plan's monthly chats or charged from credits. No message text is kept.
+ * Staff may read their own business's rows; only `services/billing` writes.
+ */
+export const chatSessions = pgTable(
+  'chat_sessions',
+  {
+    id: id(),
+    businessId: businessId(),
+    ticketId: uuid('ticket_id').notNull(),
+    language: text('language').notNull(),
+    included: boolean('included').notNull(),
+    costMinor: bigint('cost_minor', { mode: 'number' }).notNull().default(0),
+    ledgerId: uuid('ledger_id'),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    unique('chat_sessions_id_business').on(t.id, t.businessId),
+    index('chat_sessions_business').on(t.businessId, t.createdAt),
+    check('chat_sessions_language', oneOf('language', PREFERRED_LANGUAGES)),
+    check('chat_sessions_cost', sql`${t.costMinor} >= 0`),
+    foreignKey({
+      name: 'chat_sessions_ticket_same_business',
+      columns: [t.ticketId, t.businessId],
+      foreignColumns: [tickets.id, tickets.businessId],
+    }),
+  ],
+);

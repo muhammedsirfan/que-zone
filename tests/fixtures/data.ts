@@ -189,6 +189,10 @@ export async function fillTables(businessId: string, user: TestUser) {
       actorType: 'system',
       callSessionId: call!.id,
     });
+    // M34 chat metering.
+    await tx
+      .insert(s.chatSessions)
+      .values({ businessId, ticketId: ticket.id, language: 'en', included: true });
     await tx.insert(s.invoices).values({
       businessId,
       periodStart: '2026-12-01',

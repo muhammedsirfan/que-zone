@@ -31,7 +31,14 @@ export const SUBSCRIPTION_EVENT_TYPES = [
 ] as const;
 export const VOICE_BILLING_MODES = ['prepaid', 'usage'] as const;
 /** `usage_charge`: voice billed on the next invoice; the balance does not change (Q107). */
-export const LEDGER_KINDS = ['topup', 'call_charge', 'usage_charge', 'adjustment', 'refund'] as const;
+export const LEDGER_KINDS = [
+  'topup',
+  'call_charge',
+  'chat_charge',
+  'usage_charge',
+  'adjustment',
+  'refund',
+] as const;
 export const CALL_CHANNELS = ['phone', 'web'] as const;
 export const CALL_OUTCOMES = [
   'status_given',

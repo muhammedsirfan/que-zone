@@ -1,4 +1,5 @@
 import { getEnv } from '@/server/env';
+import { isChatOpen, recordChat } from '@/server/services/billing';
 import { ForbiddenError, NotFoundError, ValidationError } from '@/server/lib/errors';
 import { resolveToken } from '@/server/services/qr';
 import { hit } from '@/server/services/ratelimit';
@@ -40,17 +41,20 @@ export interface AssistantAccess {
   greeting: Record<PreferredLanguage, string>;
 }
 
+/** The chat needs a plan with AI chat (Standard and up); the call needs the voice agent (Premium). M34. */
+export type AssistantKind = 'chat' | 'voice';
+
 /**
  * The assistant for one tracking token, or the reason there is none. Open only with a Gemini key, the
- * company's voice agent on (plan, switch, balance) and the customer link working.
+ * plan and credits allowing that kind (and, for a call, the company's voice agent switched on), and the
+ * customer link working.
  */
-export async function openAssistant(token: string): Promise<AssistantAccess> {
+export async function openAssistant(token: string, kind: AssistantKind): Promise<AssistantAccess> {
   const found = await resolveToken(token);
   if (!found) throw new NotFoundError();
   if (!assistantKey()) throw new ForbiddenError('QZ_ASSISTANT_OFF', STRINGS.errors.QZ_ASSISTANT_OFF);
-  if (!(await isVoiceOpen(found.businessId))) {
-    throw new ForbiddenError('QZ_ASSISTANT_OFF', STRINGS.errors.QZ_ASSISTANT_OFF);
-  }
+  const open = kind === 'voice' ? await isVoiceOpen(found.businessId) : await isChatOpen(found.businessId);
+  if (!open) throw new ForbiddenError('QZ_ASSISTANT_OFF', STRINGS.errors.QZ_ASSISTANT_OFF);
   const view = await getView(token);
   const facts = view && buildFacts(view);
   if (!view || !facts) throw new NotFoundError();
@@ -66,10 +70,10 @@ export async function openAssistant(token: string): Promise<AssistantAccess> {
   };
 }
 
-/** For pages: whether to offer the chat and the call, without throwing. */
-export async function isAssistantOpen(token: string): Promise<boolean> {
+/** For pages: whether to offer the chat or the call, without throwing. */
+export async function isAssistantOpen(token: string, kind: AssistantKind): Promise<boolean> {
   try {
-    await openAssistant(token);
+    await openAssistant(token, kind);
     return true;
   } catch {
     return false;
@@ -100,9 +104,13 @@ const textOf = (parts: GeminiPart[]) =>
  */
 export async function chat(token: string, raw: unknown): Promise<{ reply: string }> {
   const input = ChatSchema.parse(raw);
-  const access = await openAssistant(token);
+  const access = await openAssistant(token, 'chat');
   assertLanguage(access, input.language);
   await hit(`assistant-chat:${access.ticketId}`, { max: 30, windowSec: 600 });
+  // A conversation is counted (and charged beyond the plan's chats) when its first message arrives (M34).
+  if (input.messages.filter((m) => m.role === 'user').length === 1) {
+    await recordChat(access.businessId, { ticketId: access.ticketId, language: input.language });
+  }
 
   const system = systemPrompt({
     language: input.language,
@@ -156,7 +164,7 @@ export async function startWebCall(
   provider: VoiceProvider = GeminiLiveProvider,
 ): Promise<WebSession & { callId: string }> {
   const input = StartWebCallSchema.parse(raw);
-  const access = await openAssistant(token);
+  const access = await openAssistant(token, 'voice');
   assertLanguage(access, input.language);
   await hit(`assistant-call:${access.ticketId}`, { max: 5, windowSec: 1800 });
 

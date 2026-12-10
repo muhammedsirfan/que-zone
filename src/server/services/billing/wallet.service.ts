@@ -1,14 +1,16 @@
 import { and, desc, eq, sql } from 'drizzle-orm';
-import { auditLog, subscriptions, voiceWallets, walletLedger } from '@/server/db/schema';
+import { auditLog, chatSessions, voiceWallets, walletLedger } from '@/server/db/schema';
 import { withSystem } from '@/server/db/system';
 import type { Tx } from '@/server/db/with-actor';
 import { ConflictError, NotFoundError } from '@/server/lib/errors';
 import { assertCan, type ActorContext } from '@/server/services/permissions';
 import type { PlatformContext } from '@/server/services/tenancy';
+import type { LEDGER_KINDS, PreferredLanguage } from '@/shared/domain/enums';
 import { TopUpSchema } from '@/shared/schemas/billing';
 import { STRINGS } from '@/shared/strings/en';
 import { ManualPaymentProvider, SimulatedGatewayProvider, type PaymentProvider } from './payments';
-import { callCharge } from './rules';
+import { callMinutes, includedSplit } from './rules';
+import { periodUsage, planTerms } from './usage';
 
 type Who = { actorType: 'staff' | 'platform' | 'system' | 'agent'; actorUserId: string | null };
 
@@ -30,7 +32,7 @@ export async function postLedger(
   tx: Tx,
   businessId: string,
   entry: {
-    kind: 'topup' | 'call_charge' | 'usage_charge' | 'adjustment' | 'refund';
+    kind: (typeof LEDGER_KINDS)[number];
     amountMinor: number;
     moveBalance?: boolean;
     paymentRef?: string;
@@ -144,20 +146,28 @@ export async function chargeVoice(
   return withSystem((tx) => chargeVoiceInTx(tx, businessId, call));
 }
 
-/** The same, inside the caller's transaction, so a call is marked ended and charged together (Q114). */
+/**
+ * The same, inside the caller's transaction, so a call is marked ended and charged together (Q114). Minutes
+ * inside the plan's monthly allowance cost nothing; only the rest is charged (M34). The call must already
+ * be marked ended; it is left out of the period's earlier use.
+ */
 export async function chargeVoiceInTx(
   tx: Tx,
   businessId: string,
   call: { seconds: number; callSessionId?: string },
 ): Promise<{ costMinor: number; ledgerId: string | null }> {
-  const [sub] = await tx
-    .select({ mode: subscriptions.voiceBillingMode, rate: subscriptions.voiceRateMinorPerMin })
-    .from(subscriptions)
-    .where(eq(subscriptions.businessId, businessId));
-  if (!sub) return { costMinor: 0, ledgerId: null };
-  const costMinor = callCharge(call.seconds, sub.rate);
+  const terms = await planTerms(tx, businessId);
+  if (!terms) return { costMinor: 0, ledgerId: null };
+  await lockWallet(tx, businessId);
+  const used = await periodUsage(tx, businessId, terms.periodStart, { exceptCallId: call.callSessionId });
+  const { charged } = includedSplit(
+    callMinutes(call.seconds),
+    used.voiceMinutes,
+    terms.included.voiceMinutes,
+  );
+  const costMinor = charged * terms.voiceRateMinorPerMin;
   if (costMinor === 0) return { costMinor, ledgerId: null };
-  const prepaid = sub.mode === 'prepaid';
+  const prepaid = terms.mode === 'prepaid';
   const { id } = await postLedger(tx, businessId, {
     kind: prepaid ? 'call_charge' : 'usage_charge',
     amountMinor: -costMinor,
@@ -167,6 +177,56 @@ export async function chargeVoiceInTx(
     actorUserId: null,
   });
   return { costMinor, ledgerId: id };
+}
+
+/** Serialises metering for one business: the allowance count and the charge happen under one lock. */
+async function lockWallet(tx: Tx, businessId: string) {
+  await tx.insert(voiceWallets).values({ businessId }).onConflictDoNothing();
+  await tx
+    .select({ id: voiceWallets.businessId })
+    .from(voiceWallets)
+    .where(eq(voiceWallets.businessId, businessId))
+    .for('update');
+}
+
+/**
+ * Counts one AI chat conversation (M34): inside the plan's monthly chats it is free, beyond them it costs
+ * the plan's chat price from credits (prepaid) or on the next invoice (usage). No message text is kept.
+ */
+export async function recordChat(
+  businessId: string,
+  chat: { ticketId: string; language: PreferredLanguage },
+): Promise<{ included: boolean; costMinor: number }> {
+  return withSystem(async (tx) => {
+    const terms = await planTerms(tx, businessId);
+    await lockWallet(tx, businessId);
+    const used = terms ? await periodUsage(tx, businessId, terms.periodStart) : { chats: 0, voiceMinutes: 0 };
+    const split = includedSplit(1, used.chats, terms?.included.chats ?? 0);
+    const costMinor = terms ? split.charged * terms.chatPriceMinor : 0;
+    const [session] = await tx
+      .insert(chatSessions)
+      .values({
+        businessId,
+        ticketId: chat.ticketId,
+        language: chat.language,
+        included: split.included === 1,
+        costMinor,
+      })
+      .returning({ id: chatSessions.id });
+    if (costMinor > 0 && terms) {
+      const prepaid = terms.mode === 'prepaid';
+      const { id } = await postLedger(tx, businessId, {
+        kind: prepaid ? 'chat_charge' : 'usage_charge',
+        amountMinor: -costMinor,
+        moveBalance: prepaid,
+        note: 'chat',
+        actorType: 'system',
+        actorUserId: null,
+      });
+      await tx.update(chatSessions).set({ ledgerId: id }).where(eq(chatSessions.id, session!.id));
+    }
+    return { included: split.included === 1, costMinor };
+  });
 }
 
 export async function listLedger(businessId: string, limit = 25): Promise<LedgerRow[]> {

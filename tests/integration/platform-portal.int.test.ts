@@ -18,7 +18,7 @@ import {
 } from '@/server/services/platform';
 import { makePlatformContext } from '@/server/services/tenancy';
 import { createTicket, listServiceTypes } from '@/server/services/tickets';
-import { makeBusiness, makeUser, rawSql, sql } from '../fixtures';
+import { makeBusiness, makeUser, meteredPlanId, rawSql, sql } from '../fixtures';
 
 /** M28: the super admin portal's lists across companies. */
 const platform = makePlatformContext(randomUUID());
@@ -37,9 +37,11 @@ async function company(plan: () => Plan) {
 }
 
 beforeAll(async () => {
+  // Metering is checked on a plan with nothing included (M34).
+  await meteredPlanId();
   const plans = await listPlans();
-  starter = plans.find((p) => p.key === 'starter')!;
-  voice = plans.find((p) => p.key === 'voice')!;
+  starter = plans.find((p) => p.key === 'basic')!;
+  voice = plans.find((p) => p.key === 'test_metered')!;
 });
 
 describe('all invoices', () => {

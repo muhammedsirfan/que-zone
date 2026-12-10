@@ -49,7 +49,7 @@ export const subscriptions = pgTable(
     currentPeriodStart: date('current_period_start').notNull(),
     currentPeriodEnd: date('current_period_end').notNull(),
     voiceBillingMode: text('voice_billing_mode').notNull().default('prepaid'),
-    voiceRateMinorPerMin: integer('voice_rate_minor_per_min').notNull().default(50),
+    voiceRateMinorPerMin: integer('voice_rate_minor_per_min').notNull().default(100),
     lowBalanceThresholdMinor: money('low_balance_threshold_minor').notNull().default(5000),
     autoBlock: boolean('auto_block').notNull().default(true),
     usageCapMinor: money('usage_cap_minor'),

@@ -8,6 +8,7 @@ export {
   openAssistant,
   promptWords,
   type AssistantAccess,
+  type AssistantKind,
 } from './assistant.service';
 export { buildFacts, systemPrompt, type TicketFacts } from './context';
 export { AssistantUnavailableError, GEMINI_BASE, type FunctionDeclaration } from './gemini';

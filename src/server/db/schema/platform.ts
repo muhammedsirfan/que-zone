@@ -98,8 +98,13 @@ export const plans = pgTable('plans', {
   key: text('key').notNull().unique(),
   name: text('name').notNull(),
   description: text('description').notNull().default(''),
-  /** `PlanFeaturesSchema`: `{ voice, reportsExport }`. */
+  /** `PlanFeaturesSchema`: `{ chat, voice, reportsExport }`. */
   features: jsonb('features').notNull().default({}),
+  /** AI chats a month in the price (M34); more are taken from credits at `chat_price_minor`. */
+  includedChats: integer('included_chats').notNull().default(0),
+  /** AI voice minutes a month in the price (M34); more are charged at the subscription's voice rate. */
+  includedVoiceMinutes: integer('included_voice_minutes').notNull().default(0),
+  chatPriceMinor: integer('chat_price_minor').notNull().default(25),
   voiceBillingModes: text('voice_billing_modes')
     .array()
     .notNull()

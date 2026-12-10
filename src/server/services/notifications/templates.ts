@@ -33,7 +33,7 @@ export interface TemplateInput {
   /** Null when the customer link is switched off. */
   trackingUrl: string | null;
   /** The assistant's call and chat pages (M32), when the company offers them; null otherwise. */
-  assistant?: { callUrl: string; chatUrl: string } | null;
+  assistant?: { callUrl: string | null; chatUrl: string | null } | null;
 }
 
 export interface RenderedEmail {
@@ -98,8 +98,13 @@ export function renderEmail(input: TemplateInput): RenderedEmail {
     '',
     body,
     ...(link ? ['', `${open}:`, link] : []),
-    ...(callUrl && chatUrl
-      ? ['', askLine, `${STRINGS.voice.webCallLink}: ${callUrl}`, `${STRINGS.assistant.chatLink}: ${chatUrl}`]
+    ...(callUrl || chatUrl
+      ? [
+          '',
+          askLine,
+          ...(callUrl ? [`${STRINGS.voice.webCallLink}: ${callUrl}`] : []),
+          ...(chatUrl ? [`${STRINGS.assistant.chatLink}: ${chatUrl}`] : []),
+        ]
       : []),
     '',
     ...(contact.length ? [say(STRINGS.email.contact), ...contact, ''] : []),
@@ -125,9 +130,16 @@ ${
     : ''
 }
 ${
-  callUrl && chatUrl
+  callUrl || chatUrl
     ? `<p style="margin:0 0 6px;font-size:14px">${escapeHtml(askLine)}</p>
-<p style="margin:0 0 20px;font-size:14px"><a href="${escapeHtml(callUrl)}" style="color:${color};font-weight:600">${escapeHtml(STRINGS.voice.webCallLink)}</a> &middot; <a href="${escapeHtml(chatUrl)}" style="color:${color};font-weight:600">${escapeHtml(STRINGS.assistant.chatLink)}</a></p>`
+<p style="margin:0 0 20px;font-size:14px">${[
+        callUrl &&
+          `<a href="${escapeHtml(callUrl)}" style="color:${color};font-weight:600">${escapeHtml(STRINGS.voice.webCallLink)}</a>`,
+        chatUrl &&
+          `<a href="${escapeHtml(chatUrl)}" style="color:${color};font-weight:600">${escapeHtml(STRINGS.assistant.chatLink)}</a>`,
+      ]
+        .filter(Boolean)
+        .join(' &middot; ')}</p>`
     : ''
 }
 ${
