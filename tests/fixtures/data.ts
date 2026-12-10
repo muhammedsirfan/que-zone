@@ -131,6 +131,9 @@ export async function fillTables(businessId: string, user: TestUser) {
     await tx.insert(s.handoverItemChecks).values({ ...base, itemId: item!.id, method: 'manual' });
     await tx.insert(s.handovers).values({ ...base, collectedByName: 'C', collectedAt: new Date() });
     await tx.insert(s.notes).values({ ...base, body: 'note', authorType: 'staff' });
+    await tx
+      .insert(s.callbackRequests)
+      .values({ ...base, customerId: ticket.customerId, source: 'tracking' });
     await tx.insert(s.ticketHistory).values({ ...base, ...actor, event: 'created' });
     await tx
       .insert(s.auditLog)

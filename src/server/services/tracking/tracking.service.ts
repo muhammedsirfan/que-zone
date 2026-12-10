@@ -1,0 +1,284 @@
+import { randomUUID } from 'node:crypto';
+import { and, asc, desc, eq, inArray } from 'drizzle-orm';
+import {
+  approvals,
+  businesses,
+  callbackRequests,
+  estimateLines,
+  estimates,
+  notes,
+  ticketHistory,
+  tickets,
+  workflowStages,
+} from '@/server/db/schema';
+import { withSystem } from '@/server/db/system';
+import { withActor, withCustomerScope } from '@/server/db/with-actor';
+import { NotFoundError, WorkflowError } from '@/server/lib/errors';
+import * as audit from '@/server/services/audit';
+import * as events from '@/server/services/events';
+import { assertCan, customerActor, type ActorContext } from '@/server/services/permissions';
+import { getPublicStatus, resolveToken, type PublicTicketStatus } from '@/server/services/qr';
+import { hit } from '@/server/services/ratelimit';
+import { recordApproval } from '@/server/services/records';
+import { getBusiness } from '@/server/services/tenancy';
+import { getAvailableTransitions } from '@/server/services/workflow';
+import { formatDateTime, toZonedInput } from '@/shared/domain/dates';
+import { formatMoney } from '@/shared/domain/money';
+import { CallbackRequestSchema, TrackingDecisionSchema } from '@/shared/schemas/tracking';
+import { STRINGS } from '@/shared/strings/en';
+
+/** The step a ticket must be at for the customer to decide. Records already pin approvals to it. */
+const APPROVAL_STAGE = 'approval';
+
+export interface TrackingEstimate {
+  id: string;
+  lines: { description: string; quantity: string; lineTotal: string }[];
+  subtotal: string;
+  tax: string | null;
+  taxRatePercent: string | null;
+  total: string;
+  notes: string | null;
+  /** What the customer (or staff) already decided about this estimate. */
+  decision: 'approved' | 'rejected' | null;
+  /** True only while the ticket waits at Approval and nothing is decided yet. */
+  canDecide: boolean;
+}
+
+/** Everything a customer may see on the tracking page. One whitelisted shape (spec §3, D17). */
+export interface TrackingView extends Omit<PublicTicketStatus, 'ticket'> {
+  ticket:
+    | (NonNullable<PublicTicketStatus['ticket']> & {
+        timeline: { label: string; at: string }[];
+        notes: { body: string; at: string }[];
+        estimate: TrackingEstimate | null;
+        callbackRequested: boolean;
+      })
+    | null;
+}
+
+const current = <R extends { id: string; supersedesId: string | null }>(rows: R[]): R | null => {
+  const replaced = new Set(rows.map((r) => r.supersedesId));
+  return rows.find((r) => !replaced.has(r.id)) ?? null;
+};
+
+/** Hundredths: "1.5" and "2" as the estimate stores them. */
+const trimQuantity = (quantity: string) => quantity.replace(/\.?0+$/, '') || '0';
+
+export async function getView(token: string): Promise<TrackingView | null> {
+  const found = await resolveToken(token);
+  const base = found && (await getPublicStatus(token));
+  if (!found || !base) return null;
+  if (!base.ticket) return { ...base, ticket: null };
+  const { ticketId } = found;
+
+  const data = await withSystem(async (tx) => {
+    const [head] = await tx
+      .select({
+        stageKey: workflowStages.key,
+        onHold: tickets.onHold,
+        closedAt: tickets.closedAt,
+        timezone: businesses.timezone,
+      })
+      .from(tickets)
+      .innerJoin(workflowStages, eq(workflowStages.id, tickets.stageId))
+      .innerJoin(businesses, eq(businesses.id, tickets.businessId))
+      .where(eq(tickets.id, ticketId));
+    const history = await tx
+      .select({ label: workflowStages.publicLabel, at: ticketHistory.occurredAt })
+      .from(ticketHistory)
+      .innerJoin(workflowStages, eq(workflowStages.id, ticketHistory.toStageId))
+      .where(
+        and(eq(ticketHistory.ticketId, ticketId), inArray(ticketHistory.event, ['created', 'stage_changed'])),
+      )
+      .orderBy(asc(ticketHistory.occurredAt));
+    const publicNotes = await tx
+      .select({ id: notes.id, supersedesId: notes.supersedesId, body: notes.body, at: notes.createdAt })
+      .from(notes)
+      .where(and(eq(notes.ticketId, ticketId), eq(notes.isInternal, false)))
+      .orderBy(desc(notes.createdAt));
+    const estimateRows = await tx
+      .select()
+      .from(estimates)
+      .where(eq(estimates.ticketId, ticketId))
+      .orderBy(desc(estimates.createdAt));
+    const estimate = current(estimateRows);
+    const lines = estimate
+      ? await tx
+          .select()
+          .from(estimateLines)
+          .where(eq(estimateLines.estimateId, estimate.id))
+          .orderBy(asc(estimateLines.position))
+      : [];
+    const decisions = estimate
+      ? await tx
+          .select()
+          .from(approvals)
+          .where(and(eq(approvals.ticketId, ticketId), eq(approvals.estimateId, estimate.id)))
+          .orderBy(desc(approvals.createdAt))
+      : [];
+    const open = await tx
+      .select({ id: callbackRequests.id })
+      .from(callbackRequests)
+      .where(and(eq(callbackRequests.ticketId, ticketId), eq(callbackRequests.status, 'open')))
+      .limit(1);
+    return { head, history, publicNotes, estimate, lines, decision: current(decisions), open };
+  });
+  if (!data.head) return null;
+  const { head, estimate } = data;
+
+  // The same step twice in a row (a hold, a correction) is one line for the customer.
+  const timeline: { label: string; at: string }[] = [];
+  for (const row of data.history) {
+    if (timeline.at(-1)?.label === row.label) continue;
+    timeline.push({ label: row.label, at: formatDateTime(row.at, head.timezone) });
+  }
+
+  const decision = data.decision?.decision ?? null;
+  return {
+    ...base,
+    ticket: {
+      ...base.ticket,
+      timeline,
+      notes: data.publicNotes
+        .filter((n) => !data.publicNotes.some((other) => other.supersedesId === n.id))
+        .reverse()
+        .map((n) => ({ body: n.body, at: formatDateTime(n.at, head.timezone) })),
+      estimate: estimate
+        ? {
+            id: estimate.id,
+            lines: data.lines.map((l) => ({
+              description: l.description,
+              quantity: trimQuantity(l.quantity),
+              lineTotal: formatMoney(Math.round(Number(l.quantity) * l.unitPriceMinor), estimate.currency),
+            })),
+            subtotal: formatMoney(estimate.subtotalMinor, estimate.currency),
+            tax: estimate.taxMinor > 0 ? formatMoney(estimate.taxMinor, estimate.currency) : null,
+            taxRatePercent: estimate.taxMinor > 0 ? String(estimate.taxRateBp / 100) : null,
+            total: formatMoney(estimate.amountMinor, estimate.currency),
+            notes: estimate.notes,
+            decision,
+            canDecide:
+              head.stageKey === APPROVAL_STAGE && !head.onHold && head.closedAt === null && decision === null,
+          }
+        : null,
+      callbackRequested: data.open.length > 0,
+    },
+  };
+}
+
+/**
+ * The customer decides on the estimate shown to them (spec §9). The decision and the move to the next step
+ * are saved together or not at all; a stale estimate or another step is refused by the records service.
+ */
+export async function decide(token: string, raw: unknown): Promise<{ decision: 'approved' | 'rejected' }> {
+  const input = TrackingDecisionSchema.parse(raw);
+  const found = await resolveToken(token);
+  if (!found) throw new NotFoundError();
+  await hit(`decide:${found.ticketId}`, { max: 10, windowSec: 300 });
+
+  const actor = customerActor(found.businessId, randomUUID());
+  await withCustomerScope(found.businessId, async () => {
+    const { timezone } = await getBusiness(actor);
+    // The step to move to is the one the business wired to this decision, not a fixed key.
+    const moves = await getAvailableTransitions(actor, found.ticketId);
+    const move = moves.find((m) => m.needs === input.decision);
+    if (!move) throw new WorkflowError('QZ_WRONG_STEP', undefined, STRINGS.errors.QZ_WRONG_STEP);
+    await recordApproval(actor, {
+      ticketId: found.ticketId,
+      estimateId: input.estimateId,
+      decision: input.decision,
+      decidedByName: input.name,
+      decidedAt: toZonedInput(new Date(), timezone),
+      channel: 'tracking_link',
+      then: { toStageKey: move.toStageKey, expectedFromStageKey: APPROVAL_STAGE },
+    });
+  });
+  // The scope above joined everything into one transaction, so events go out after it committed.
+  await events.dispatchPending();
+  return { decision: input.decision };
+}
+
+/** The customer asks to be called. One open request per ticket; asking again changes nothing. */
+export async function requestCallback(token: string, raw: unknown): Promise<void> {
+  const input = CallbackRequestSchema.parse(raw);
+  const found = await resolveToken(token);
+  if (!found) throw new NotFoundError();
+  await hit(`callback:${found.ticketId}`, { max: 5, windowSec: 600 });
+
+  const actor = customerActor(found.businessId, randomUUID());
+  await withCustomerScope(found.businessId, async (tx) => {
+    const [ticket] = await tx
+      .select({ customerId: tickets.customerId })
+      .from(tickets)
+      .where(eq(tickets.id, found.ticketId));
+    if (!ticket) throw new NotFoundError();
+    const [open] = await tx
+      .select({ id: callbackRequests.id })
+      .from(callbackRequests)
+      .where(and(eq(callbackRequests.ticketId, found.ticketId), eq(callbackRequests.status, 'open')));
+    if (open) return;
+    // No RETURNING: the id is not needed, and the actor has no read policy to satisfy.
+    await tx.insert(callbackRequests).values({
+      businessId: found.businessId,
+      ticketId: found.ticketId,
+      customerId: ticket.customerId,
+      source: 'tracking',
+      preferredTime: input.preferredTime,
+      note: input.note,
+    });
+    await audit.record(tx, actor, 'callback.request', 'ticket', found.ticketId);
+    await events.emit(tx, actor, 'callback.requested', 'ticket', found.ticketId, {
+      ticketId: found.ticketId,
+    });
+  });
+}
+
+export interface CallbackRow {
+  id: string;
+  source: string;
+  preferredTime: string | null;
+  note: string | null;
+  status: 'open' | 'done';
+  createdAt: Date;
+}
+
+/** Staff: the callback requests on a ticket, newest first. */
+export async function listCallbacks(actor: ActorContext, ticketId: string): Promise<CallbackRow[]> {
+  const rows = await withActor(actor, (tx) =>
+    tx
+      .select()
+      .from(callbackRequests)
+      .where(and(eq(callbackRequests.ticketId, ticketId), eq(callbackRequests.businessId, actor.businessId)))
+      .orderBy(desc(callbackRequests.createdAt)),
+  );
+  return rows.map((r) => ({
+    id: r.id,
+    source: r.source,
+    preferredTime: r.preferredTime,
+    note: r.note,
+    status: r.status as 'open' | 'done',
+    createdAt: r.createdAt,
+  }));
+}
+
+/** Staff: the person has been called. */
+export async function markCallbackDone(actor: ActorContext, callbackId: string): Promise<void> {
+  assertCan(actor, 'ticket.update');
+  await withActor(actor, async (tx) => {
+    // The update policy needs the row to be visible, so a ticket the person cannot open is "not found".
+    const rows = await tx
+      .update(callbackRequests)
+      .set({ status: 'done', doneBy: actor.userId, doneAt: new Date() })
+      .where(
+        and(
+          eq(callbackRequests.id, callbackId),
+          eq(callbackRequests.businessId, actor.businessId),
+          eq(callbackRequests.status, 'open'),
+        ),
+      )
+      .returning({ ticketId: callbackRequests.ticketId });
+    const row = rows[0];
+    if (!row) throw new NotFoundError();
+    await audit.record(tx, actor, 'callback.done', 'ticket', row.ticketId, undefined, { callbackId });
+  });
+}

@@ -1,0 +1,196 @@
+import { and, eq } from 'drizzle-orm';
+import { businesses, customers, notificationLog, tickets, workflowStages } from '@/server/db/schema';
+import { withSystem } from '@/server/db/system';
+import { withActor } from '@/server/db/with-actor';
+import { ConflictError, NotFoundError } from '@/server/lib/errors';
+import { logger } from '@/server/lib/logger';
+import * as audit from '@/server/services/audit';
+import { assertCanOnTicket, type ActorContext } from '@/server/services/permissions';
+import { trackingUrl } from '@/server/services/qr';
+import { toBranding } from '@/server/services/tenancy';
+import { BusinessSettingsSchema } from '@/shared/schemas/tenancy';
+import { STRINGS } from '@/shared/strings/en';
+import type { NotificationChannel } from './channel';
+import { EmailChannel } from './email-channel';
+import { LogChannel } from './log-channel';
+import { renderEmail, type TemplateKey } from './templates';
+import { getEnv } from '@/server/env';
+
+/** The event shape this module reads. Matches `DomainEvent` without importing the events module. */
+export interface EventLike {
+  id: string;
+  type: string;
+  aggregateId: string;
+  payload: unknown;
+}
+
+const emailChannel = (): NotificationChannel => (getEnv().SMTP_HOST ? EmailChannel : LogChannel);
+
+interface Context {
+  businessId: string;
+  ticketId: string;
+  ticketNumber: string;
+  customerId: string;
+  customerName: string;
+  customerEmail: string | null;
+  trackingVersion: number;
+  trackingRevoked: boolean;
+  settings: ReturnType<typeof BusinessSettingsSchema.parse>;
+  business: ReturnType<typeof toBranding>;
+}
+
+async function loadContext(ticketId: string): Promise<Context | null> {
+  const [row] = await withSystem((tx) =>
+    tx
+      .select({
+        businessId: tickets.businessId,
+        ticketNumber: tickets.ticketNumber,
+        customerId: tickets.customerId,
+        trackingVersion: tickets.trackingVersion,
+        trackingRevokedAt: tickets.trackingRevokedAt,
+        customerName: customers.fullName,
+        customerEmail: customers.email,
+        businessName: businesses.name,
+        branding: businesses.branding,
+        settings: businesses.settings,
+      })
+      .from(tickets)
+      .innerJoin(
+        customers,
+        and(eq(customers.id, tickets.customerId), eq(customers.businessId, tickets.businessId)),
+      )
+      .innerJoin(businesses, eq(businesses.id, tickets.businessId))
+      .where(eq(tickets.id, ticketId)),
+  );
+  if (!row) return null;
+  return {
+    businessId: row.businessId,
+    ticketId,
+    ticketNumber: row.ticketNumber,
+    customerId: row.customerId,
+    customerName: row.customerName,
+    customerEmail: row.customerEmail,
+    trackingVersion: row.trackingVersion,
+    trackingRevoked: row.trackingRevokedAt !== null,
+    settings: BusinessSettingsSchema.parse(row.settings),
+    business: toBranding(row.businessName, row.branding),
+  };
+}
+
+const SWITCH: Partial<Record<TemplateKey, keyof Context['settings']['notifications']>> = {
+  ticket_created: 'ticketCreated',
+  stage_changed: 'stageChanged',
+  estimate_ready: 'estimateReady',
+  ready_for_pickup: 'readyForPickup',
+};
+
+export type DeliveryOutcome = 'sent' | 'logged' | 'failed' | 'skipped';
+
+/** Renders one email and sends it, then writes the log row. Never throws for a delivery problem. */
+async function deliver(
+  ctx: Context,
+  key: TemplateKey,
+  options: { eventId?: string; stageLabel?: string; ignoreSwitch?: boolean },
+): Promise<DeliveryOutcome> {
+  const switchName = SWITCH[key];
+  if (!options.ignoreSwitch && switchName && !ctx.settings.notifications[switchName]) return 'skipped';
+  if (!ctx.customerEmail) return 'skipped';
+
+  if (options.eventId) {
+    // The same event delivered twice sends one email.
+    const [seen] = await withSystem((tx) =>
+      tx
+        .select({ id: notificationLog.id })
+        .from(notificationLog)
+        .where(and(eq(notificationLog.eventId, options.eventId!), eq(notificationLog.templateKey, key))),
+    );
+    if (seen) return 'skipped';
+  }
+
+  const email = renderEmail({
+    key,
+    vocabulary: ctx.settings.vocabulary,
+    business: ctx.business,
+    customerName: ctx.customerName,
+    ticketNumber: ctx.ticketNumber,
+    stageLabel: options.stageLabel,
+    trackingUrl: ctx.trackingRevoked ? null : trackingUrl(ctx.ticketId, ctx.trackingVersion),
+  });
+  const channel = emailChannel();
+  const result = await channel.send({
+    to: ctx.customerEmail,
+    subject: email.subject,
+    text: email.text,
+    html: email.html,
+    fromName: ctx.business.name,
+    replyTo: ctx.business.email ?? undefined,
+  });
+
+  // The address is never stored: the customer row holds it, the log only says that a message went out.
+  await withSystem((tx) =>
+    tx.insert(notificationLog).values({
+      businessId: ctx.businessId,
+      channel: channel.key,
+      templateKey: key,
+      recipientCustomerId: ctx.customerId,
+      ticketId: ctx.ticketId,
+      eventId: options.eventId,
+      status: result.status,
+      provider: result.provider,
+      payloadRedacted: { ticketNumber: ctx.ticketNumber },
+    }),
+  );
+  if (result.status === 'failed') logger.warn('customer email failed', { ticketId: ctx.ticketId, key });
+  return result.status;
+}
+
+/**
+ * Turns one domain event into at most one customer email. Called by the event dispatcher. A problem with
+ * one customer's email must not hold up the others, so errors are logged and swallowed (Q90).
+ */
+export async function handleEvent(event: EventLike): Promise<void> {
+  try {
+    const ctx = await loadContext(event.aggregateId);
+    if (!ctx) return;
+
+    if (event.type === 'ticket.created') {
+      await deliver(ctx, 'ticket_created', { eventId: event.id });
+      return;
+    }
+    if (event.type !== 'ticket.stage_changed') return;
+
+    const to = (event.payload as { to?: string } | null)?.to;
+    if (!to) return;
+    // The step the ticket moved to, by key, in this ticket's own workflow.
+    const [stage] = await withSystem((tx) =>
+      tx
+        .select({ publicLabel: workflowStages.publicLabel, closesOnEnter: workflowStages.closesOnEnter })
+        .from(tickets)
+        .innerJoin(
+          workflowStages,
+          and(eq(workflowStages.serviceTypeId, tickets.serviceTypeId), eq(workflowStages.key, to)),
+        )
+        .where(eq(tickets.id, event.aggregateId)),
+    );
+    if (!stage) return;
+    if (to === 'approval') await deliver(ctx, 'estimate_ready', { eventId: event.id });
+    else if (to === 'handover') await deliver(ctx, 'ready_for_pickup', { eventId: event.id });
+    else if (!stage.closesOnEnter) {
+      await deliver(ctx, 'stage_changed', { eventId: event.id, stageLabel: stage.publicLabel });
+    }
+  } catch (error) {
+    logger.error('notification failed', { eventId: event.id, error });
+  }
+}
+
+/** Staff: email the customer their tracking link now. Needs `ticket.update` and an email on the customer. */
+export async function sendTrackingLink(actor: ActorContext, ticketId: string): Promise<DeliveryOutcome> {
+  await assertCanOnTicket(actor, 'ticket.update', ticketId);
+  const ctx = await loadContext(ticketId);
+  if (!ctx || ctx.businessId !== actor.businessId) throw new NotFoundError();
+  if (!ctx.customerEmail) throw new ConflictError('QZ_NO_EMAIL', STRINGS.errors.QZ_NO_EMAIL);
+  if (ctx.trackingRevoked) throw new ConflictError('QZ_LINK_OFF', STRINGS.errors.QZ_LINK_OFF);
+  const outcome = await deliver(ctx, 'tracking_link', { ignoreSwitch: true });
+  await withActor(actor, (tx) => audit.record(tx, actor, 'notification.tracking_link', 'ticket', ticketId));
+  return outcome;
+}

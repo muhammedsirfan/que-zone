@@ -162,11 +162,13 @@ export const approvals = pgTable(
     decision: approvalDecision('decision').notNull(),
     decidedByName: text('decided_by_name').notNull(),
     decidedAt: timestamp('decided_at', { withTimezone: true }).notNull(),
+    channel: text('channel').notNull().default('in_person'),
     supersedesId: uuid('supersedes_id'),
     createdAt: createdAt(),
     createdBy: createdBy(),
   },
   (t) => [
+    check('approvals_channel', sql`${t.channel} in ('in_person', 'phone', 'tracking_link', 'voice_agent')`),
     unique('approvals_id_ticket_business').on(t.id, t.ticketId, t.businessId),
     index('approvals_ticket').on(t.businessId, t.ticketId),
     // A row can be corrected once; later corrections supersede the newest row.

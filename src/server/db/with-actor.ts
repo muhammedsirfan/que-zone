@@ -27,10 +27,27 @@ export async function withUser<T>(userId: string, fn: (tx: Tx) => Promise<T>): P
   return run(userId, '', fn);
 }
 
+/**
+ * Privileged scope for the customer on the tracking page (Q87). It BYPASSES RLS, like withSystem, and
+ * `withActor` calls with a null user and the same business join it, so the services that approve and move
+ * a ticket run unchanged. Only `services/tracking` may import it (enforced by tests/architecture).
+ */
+export async function withCustomerScope<T>(businessId: string, fn: (tx: Tx) => Promise<T>): Promise<T> {
+  const key = customerKey(businessId);
+  if (store.getStore()) throw new Error('Cannot open a customer scope inside an open transaction');
+  return getDb().transaction((tx) => store.run({ tx, key }, () => fn(tx)));
+}
+
+const customerKey = (businessId: string) => `customer:${businessId}`;
+
 async function run<T>(userId: string | null, businessId: string, fn: (tx: Tx) => Promise<T>): Promise<T> {
-  if (!userId) throw new Error('A database scope needs a user id');
-  const key = `${userId}:${businessId}`;
   const active = store.getStore();
+  if (!userId) {
+    // Only the customer scope may run without a user, and only for its own business.
+    if (active?.key === customerKey(businessId)) return fn(active.tx);
+    throw new Error('A database scope needs a user id');
+  }
+  const key = `${userId}:${businessId}`;
   if (active) {
     if (active.key !== key) throw new Error('Cannot switch user inside an open transaction');
     return fn(active.tx);

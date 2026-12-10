@@ -52,4 +52,12 @@ describe('QR token', () => {
     expect(valid(fresh, 1, rotated)).toBe(true);
     expect(valid(token, 1, new Map([['b', rotated.get('b')!]]))).toBe(false);
   });
+
+  it('a staff sticker cannot open the customer link, and the customer link cannot scan (spec §6.3)', () => {
+    const track = encodeToken(ticketId, 1, keys, 'a', 'track');
+    expect(track).not.toBe(token);
+    expect(decodeToken(track, keys, 'track')?.verify(1)).toBe(true);
+    expect(decodeToken(track, keys)?.verify(1)).toBe(false);
+    expect(decodeToken(token, keys, 'track')?.verify(1)).toBe(false);
+  });
 });

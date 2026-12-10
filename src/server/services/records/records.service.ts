@@ -1,5 +1,6 @@
 import { and, asc, desc, eq, gt, inArray, isNull, sql } from 'drizzle-orm';
 import { z } from 'zod';
+import type { ApprovalChannel } from '@/shared/domain/enums';
 import {
   approvals,
   estimateLines,
@@ -261,7 +262,13 @@ async function insertApproval(
   tx: Tx,
   actor: ActorContext,
   at: Base,
-  input: { estimateId: string; decision: 'approved' | 'rejected'; decidedByName: string; decidedAt: Date },
+  input: {
+    estimateId: string;
+    decision: 'approved' | 'rejected';
+    decidedByName: string;
+    decidedAt: Date;
+    channel?: ApprovalChannel;
+  },
 ) {
   const row = onlyRow(
     await tx
@@ -342,6 +349,7 @@ export async function recordApproval(actor: ActorContext, raw: unknown): Promise
       decision: input.decision,
       decidedByName: input.decidedByName,
       decidedAt: fromZonedInput(input.decidedAt, timezone),
+      channel: input.channel,
     });
     if (then) await transition(actor, { ...then, ticketId: input.ticketId });
     return row;

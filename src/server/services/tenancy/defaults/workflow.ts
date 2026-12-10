@@ -38,7 +38,7 @@ interface TransitionTemplate {
   to: string;
   kind: TransitionKind;
   label: string;
-  roles: DefaultRoleKey[];
+  roles: (DefaultRoleKey | 'customer')[];
   guards?: GuardRef[];
   requiresReason?: boolean;
   setsResolution?: TicketResolution;
@@ -53,7 +53,7 @@ const forward = (
   from: string,
   to: string,
   label: string,
-  roles: DefaultRoleKey[],
+  roles: (DefaultRoleKey | 'customer')[],
   guards: GuardRef[],
   setsResolution?: TicketResolution,
 ): TransitionTemplate => ({ from, to, kind: 'forward', label, roles, guards, setsResolution });
@@ -84,14 +84,18 @@ export const DEFAULT_TRANSITIONS: TransitionTemplate[] = [
   forward('intake', 'inspection', 'Start inspection', AMR, [{ key: 'technician_assigned' }]),
   forward('inspection', 'estimate', 'Inspection done', AMT, [{ key: 'inspection_recorded' }]),
   forward('estimate', 'approval', 'Send for approval', [...AMR, 'technician'], [{ key: 'estimate_exists' }]),
-  forward('approval', 'repair', 'Approved: start repair', AMR, [
-    { key: 'approval_is', params: { decision: 'approved' } },
-  ]),
+  forward(
+    'approval',
+    'repair',
+    'Approved: start repair',
+    [...AMR, 'customer'],
+    [{ key: 'approval_is', params: { decision: 'approved' } }],
+  ),
   forward(
     'approval',
     'handover',
     'Rejected: return item',
-    AMR,
+    [...AMR, 'customer'],
     [{ key: 'approval_is', params: { decision: 'rejected' } }],
     'returned_unrepaired',
   ),

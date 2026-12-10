@@ -1,44 +1,28 @@
 import type { Metadata } from 'next';
 import Image from 'next/image';
-import { redirect } from 'next/navigation';
 import { Panel } from '@/components/app/panel';
-import { tryGetActorContext } from '@/server/auth/actor';
-import { ForbiddenError, NotFoundError } from '@/server/lib/errors';
-import { getPublicStatus, resolveToken, type PublicTicketStatus } from '@/server/services/qr';
-import { getTicket } from '@/server/services/tickets';
+import { getView, type TrackingView } from '@/server/services/tracking';
 import { formatDate } from '@/shared/domain/dates';
 import { DEFAULT_VOCABULARY, fillDeep } from '@/shared/domain/vocabulary';
 import { fmt, STRINGS } from '@/shared/strings/en';
+import { CallbackForm, DecisionForm } from './tracking-actions';
 
-export const metadata: Metadata = { title: fillDeep(STRINGS, DEFAULT_VOCABULARY).publicStatus.title };
+export const metadata: Metadata = {
+  title: fillDeep(STRINGS, DEFAULT_VOCABULARY).publicStatus.title,
+  robots: { index: false },
+};
 export const dynamic = 'force-dynamic';
 
 const defaultText = fillDeep(STRINGS.publicStatus, DEFAULT_VOCABULARY);
 
-/** The ticket page for this visitor, if they are staff who may open it. */
-async function staffTicketPath(token: string): Promise<string | null> {
-  const actor = await tryGetActorContext();
-  const found = actor && (await resolveToken(token));
-  if (!found || found.businessId !== actor.businessId) return null;
-  try {
-    await getTicket(actor, found.ticketId);
-    return `/tickets/${found.ticketId}`;
-  } catch (error) {
-    if (error instanceof NotFoundError || error instanceof ForbiddenError) return null;
-    throw error;
-  }
-}
-
 export default async function TagPage({ params }: PageProps<'/t/[token]'>) {
   const { token } = await params;
-  const path = await staffTicketPath(token);
-  if (path) redirect(path);
-  const status = await getPublicStatus(token);
+  const status = await getView(token);
 
   return (
     <main className="mx-auto flex w-full max-w-md flex-col gap-4 p-4">
       {status ? (
-        <Status {...status} />
+        <Status token={token} {...status} />
       ) : (
         <Panel>
           <h1 className="text-xl font-semibold">{defaultText.invalidTitle}</h1>
@@ -49,7 +33,7 @@ export default async function TagPage({ params }: PageProps<'/t/[token]'>) {
   );
 }
 
-function Status({ business, ticket, vocabulary }: PublicTicketStatus) {
+function Status({ token, business, ticket, vocabulary }: TrackingView & { token: string }) {
   const text = fillDeep(STRINGS.publicStatus, vocabulary);
   const { phone, email, address, website } = business;
   const link = 'inline-flex min-h-11 items-center underline';
@@ -102,6 +86,98 @@ function Status({ business, ticket, vocabulary }: PublicTicketStatus) {
           <p>{text.unavailable}</p>
         </Panel>
       )}
+
+      {ticket?.estimate ? (
+        <Panel title={text.estimate}>
+          <table className="w-full text-sm">
+            <tbody>
+              {ticket.estimate.lines.map((line, index) => (
+                <tr key={index}>
+                  <td className="py-1 pr-2">
+                    {line.description}
+                    {line.quantity !== '1' ? ` × ${line.quantity}` : ''}
+                  </td>
+                  <td className="py-1 text-right tabular-nums">{line.lineTotal}</td>
+                </tr>
+              ))}
+              {ticket.estimate.lines.length > 0 ? (
+                <tr>
+                  <td className="py-1 pr-2 text-muted-foreground">{text.subtotal}</td>
+                  <td className="py-1 text-right tabular-nums">{ticket.estimate.subtotal}</td>
+                </tr>
+              ) : null}
+              {ticket.estimate.tax ? (
+                <tr>
+                  <td className="py-1 pr-2 text-muted-foreground">
+                    {fmt(text.tax, { rate: ticket.estimate.taxRatePercent ?? '' })}
+                  </td>
+                  <td className="py-1 text-right tabular-nums">{ticket.estimate.tax}</td>
+                </tr>
+              ) : null}
+              <tr className="font-semibold">
+                <td className="border-t py-2 pr-2">{text.total}</td>
+                <td className="border-t py-2 text-right tabular-nums">{ticket.estimate.total}</td>
+              </tr>
+            </tbody>
+          </table>
+          {ticket.estimate.notes ? (
+            <p className="mt-2 whitespace-pre-wrap text-sm">
+              <span className="mr-1 text-muted-foreground">{text.estimateNotes}</span>
+              {ticket.estimate.notes}
+            </p>
+          ) : null}
+          {ticket.estimate.decision === 'approved' ? (
+            <p className="mt-3 font-medium">{text.approved}</p>
+          ) : null}
+          {ticket.estimate.decision === 'rejected' ? (
+            <p className="mt-3 font-medium">{text.rejected}</p>
+          ) : null}
+          {ticket.estimate.canDecide ? (
+            <DecisionForm
+              token={token}
+              estimateId={ticket.estimate.id}
+              total={ticket.estimate.total}
+              text={text}
+            />
+          ) : null}
+        </Panel>
+      ) : null}
+
+      {ticket && ticket.notes.length > 0 ? (
+        <Panel title={text.notes}>
+          <ul className="flex flex-col gap-3">
+            {ticket.notes.map((note, index) => (
+              <li key={index}>
+                <p className="whitespace-pre-wrap">{note.body}</p>
+                <p className="text-xs text-muted-foreground">{note.at}</p>
+              </li>
+            ))}
+          </ul>
+        </Panel>
+      ) : null}
+
+      {ticket && ticket.timeline.length > 0 ? (
+        <Panel title={text.timeline}>
+          <ol className="flex flex-col gap-2">
+            {ticket.timeline.map((step, index) => (
+              <li key={index} className="flex justify-between gap-3">
+                <span>{step.label}</span>
+                <span className="text-sm text-muted-foreground">{step.at}</span>
+              </li>
+            ))}
+          </ol>
+        </Panel>
+      ) : null}
+
+      {ticket ? (
+        <Panel title={text.callbackTitle}>
+          {ticket.callbackRequested ? (
+            <p>{text.callbackAlready}</p>
+          ) : (
+            <CallbackForm token={token} text={text} />
+          )}
+        </Panel>
+      ) : null}
 
       {phone || email || address || website ? (
         <Panel title={text.contact}>

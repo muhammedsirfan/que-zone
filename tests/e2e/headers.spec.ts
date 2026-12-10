@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { expect, test, type Page } from '@playwright/test';
 import { closeDb } from '@/server/db/system';
-import { getTagUrl } from '@/server/services/qr';
+import { getTrackingUrl } from '@/server/services/qr';
 import { DEFAULT_STRINGS as STRINGS } from '@/shared/strings/en';
 import { makeBusiness, makeUser, type TestUser } from '../fixtures';
 import { makeTicket } from '../fixtures/data';
@@ -48,7 +48,7 @@ async function collectViolations(page: Page): Promise<string[]> {
 
 test('the pages work under the content security policy', async ({ page }) => {
   const violations = await collectViolations(page);
-  const path = new URL((await getTagUrl(admin.actor, ticketId))!).pathname.replace('/s/', '/t/'); // the customer page (PLAN Q77)
+  const path = new URL((await getTrackingUrl(admin.actor, ticketId))!).pathname;
   await page.goto(path);
   await page.goto('/no-such-page');
   await signIn(page, admin);

@@ -12,7 +12,8 @@ import { orNotFound } from '@/server/lib/or-not-found';
 import { listNotes } from '@/server/services/notes';
 import { listFields } from '@/server/services/fields';
 import { getSignature, listPhotos } from '@/server/services/photos';
-import { getTagUrl } from '@/server/services/qr';
+import { getTagUrl, getTrackingUrl } from '@/server/services/qr';
+import { listCallbacks } from '@/server/services/tracking';
 import { listRecords } from '@/server/services/records';
 import { getBusiness } from '@/server/services/tenancy';
 import { getTicket, getTimeline } from '@/server/services/tickets';
@@ -34,6 +35,7 @@ import { PhotoUploader } from './photo-uploader';
 import { RecordsPanel } from './records-panel';
 import { stagePanel } from './stage-panel';
 import { TagPanel } from './tag-panel';
+import { TrackingPanel } from './tracking-panel';
 
 export async function generateMetadata(): Promise<Metadata> {
   const STRINGS = await getStrings();
@@ -90,6 +92,8 @@ export default async function TicketPage({ params, searchParams }: PageProps<'/t
     canPrint || canManageTag
       ? { off: (await getTagUrl(actor, id)) === null, canPrint, canManage: canManageTag }
       : null;
+  const trackingLink = await getTrackingUrl(actor, id);
+  const callbacks = await listCallbacks(actor, id);
 
   return (
     <div className="flex flex-col gap-4">
@@ -220,6 +224,14 @@ export default async function TicketPage({ params, searchParams }: PageProps<'/t
           </Panel>
 
           {tag ? <TagPanel ticketId={id} {...tag} /> : null}
+          <TrackingPanel
+            ticketId={id}
+            link={trackingLink}
+            canManage={canManageTag}
+            canMarkDone={mayUpdate}
+            callbacks={callbacks}
+            canEmail={mayUpdate}
+          />
         </aside>
 
         <div className="flex min-w-0 flex-col gap-4">

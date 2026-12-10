@@ -150,6 +150,9 @@ export const notificationLog = pgTable(
     channel: text('channel').notNull(),
     templateKey: text('template_key').notNull(),
     recipientCustomerId: uuid('recipient_customer_id'),
+    ticketId: uuid('ticket_id'),
+    /** The event that caused the message, so a re-delivered event sends nothing twice. */
+    eventId: uuid('event_id'),
     status: text('status').notNull(),
     provider: text('provider').notNull(),
     payloadRedacted: jsonb('payload_redacted').notNull().default({}),
@@ -157,6 +160,7 @@ export const notificationLog = pgTable(
   },
   (t) => [
     index('notification_log_business').on(t.businessId, t.createdAt),
+    index('notification_log_event').on(t.eventId),
     check('notification_log_status', sql`${t.status} in ('logged', 'sent', 'failed')`),
     foreignKey({
       name: 'notification_log_customer_same_business',

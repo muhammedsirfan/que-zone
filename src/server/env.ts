@@ -15,6 +15,12 @@ const QrSecrets = z.string().transform((value, ctx) => {
   return keys;
 });
 
+/** An optional variable: an empty value in the env file counts as not set. */
+const optionalVar = z
+  .string()
+  .transform((value) => value.trim() || undefined)
+  .optional();
+
 const EnvSchema = z.object({
   NEXT_PUBLIC_SUPABASE_URL: z.url(),
   NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: z.string().min(1),
@@ -29,6 +35,13 @@ const EnvSchema = z.object({
   /** Sign-in tries allowed per minute from one address, and for one email. */
   LOGIN_IP_LIMIT: z.coerce.number().int().positive().default(10),
   LOGIN_EMAIL_LIMIT: z.coerce.number().int().positive().default(5),
+  /** Outgoing email (M18). Without SMTP_HOST nothing is sent; messages are only logged. */
+  SMTP_HOST: optionalVar,
+  SMTP_PORT: z.coerce.number().int().positive().default(587),
+  SMTP_USER: optionalVar,
+  SMTP_PASSWORD: optionalVar,
+  /** The sender address. Each business's name is added as the display name. */
+  SMTP_FROM: z.string().trim().min(3).default('noreply@localhost'),
 });
 
 export type Env = z.infer<typeof EnvSchema>;

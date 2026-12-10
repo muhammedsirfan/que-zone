@@ -1,4 +1,4 @@
-import type { TransitionKind } from '@/shared/domain/enums';
+import { CUSTOMER_ROLE, type TransitionKind } from '@/shared/domain/enums';
 import { GUARD_PARAMS, type GuardKey, type GuardRef } from './guard-keys';
 
 export interface WorkflowDefinition {
@@ -39,7 +39,8 @@ export function validateWorkflow({ stages, transitions, knownRoles }: WorkflowDe
     const where = `${byId.get(t.fromStageId)?.key} → ${byId.get(t.toStageId)?.key}`;
     problems.push(...guardProblems(t.guards, where));
     for (const role of t.allowedRoleKeys) {
-      if (!knownRoles.includes(role)) problems.push(`${where}: unknown role "${role}"`);
+      if (role !== CUSTOMER_ROLE && !knownRoles.includes(role))
+        problems.push(`${where}: unknown role "${role}"`);
     }
     const from = byId.get(t.fromStageId);
     if (from?.isTerminal && t.kind !== 'reopen') {

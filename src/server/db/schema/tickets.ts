@@ -15,6 +15,7 @@ import {
   uniqueIndex,
   uuid,
 } from 'drizzle-orm/pg-core';
+import { authUsers } from 'drizzle-orm/supabase';
 import { memberships } from './access';
 import { businessId } from './business-id';
 import { createdAt, createdBy, deletedAt, id, updatedAt } from './columns';
@@ -74,6 +75,9 @@ export const tickets = pgTable(
     closedAt: timestamp('closed_at', { withTimezone: true }),
     qrTokenVersion: integer('qr_token_version').notNull().default(1),
     qrRevokedAt: timestamp('qr_revoked_at', { withTimezone: true }),
+    /** The customer's tracking link (M18). Raising the version switches the old link off. */
+    trackingVersion: integer('tracking_version').notNull().default(1),
+    trackingRevokedAt: timestamp('tracking_revoked_at', { withTimezone: true }),
     customFields: jsonb('custom_fields').notNull().default({}),
     version: integer('version').notNull().default(1),
     createdAt: createdAt(),
@@ -180,6 +184,42 @@ export const ticketPhotos = pgTable(
       name: 'ticket_photos_ticket_same_business',
       columns: [t.ticketId, t.businessId],
       foreignColumns: [tickets.id, tickets.businessId],
+    }),
+  ],
+);
+
+/** A customer asks to be called back (M18 tracking page; M20 voice). Staff mark it done. */
+export const callbackRequests = pgTable(
+  'callback_requests',
+  {
+    id: id(),
+    businessId: businessId(),
+    ticketId: uuid('ticket_id').notNull(),
+    customerId: uuid('customer_id').notNull(),
+    source: text('source').notNull(),
+    preferredTime: text('preferred_time'),
+    note: text('note'),
+    status: text('status').notNull().default('open'),
+    doneBy: uuid('done_by').references(() => authUsers.id),
+    doneAt: timestamp('done_at', { withTimezone: true }),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    index('callback_requests_ticket').on(t.businessId, t.ticketId),
+    index('callback_requests_open')
+      .on(t.businessId, t.createdAt)
+      .where(sql`status = 'open'`),
+    check('callback_requests_source', sql`${t.source} in ('voice', 'tracking')`),
+    check('callback_requests_status', sql`${t.status} in ('open', 'done')`),
+    foreignKey({
+      name: 'callback_requests_ticket_same_business',
+      columns: [t.ticketId, t.businessId],
+      foreignColumns: [tickets.id, tickets.businessId],
+    }),
+    foreignKey({
+      name: 'callback_requests_customer_same_business',
+      columns: [t.customerId, t.businessId],
+      foreignColumns: [customers.id, customers.businessId],
     }),
   ],
 );

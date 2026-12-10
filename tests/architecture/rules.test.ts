@@ -37,10 +37,18 @@ describe('architecture rules', () => {
       offenders(/from\s+['"][^'"]*db\/system['"]/, [
         'src/server/services/qr/',
         'src/server/services/tenancy/',
+        'src/server/services/notifications/',
         'src/server/services/ratelimit/',
+        'src/server/services/tracking/',
         'src/server/services/events/',
         'scripts/',
       ]),
+    ).toEqual([]);
+  });
+
+  it('the customer scope is used only by the tracking service', () => {
+    expect(
+      offenders(/withCustomerScope/, ['src/server/db/with-actor.ts', 'src/server/services/tracking/']),
     ).toEqual([]);
   });
 

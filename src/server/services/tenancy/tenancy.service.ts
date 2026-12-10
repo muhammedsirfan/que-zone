@@ -417,6 +417,10 @@ export interface SettingsForm {
   maxPerTicket: number;
   /** For example 5 for 5%. */
   taxPercent: number;
+  notifyTicketCreated: boolean;
+  notifyStageChanged: boolean;
+  notifyEstimateReady: boolean;
+  notifyReadyForPickup: boolean;
   vocabulary: Vocabulary;
 }
 
@@ -432,7 +436,7 @@ type StoredBusiness = {
 };
 
 function toForm(row: StoredBusiness): Omit<SettingsForm, 'prefixLocked'> {
-  const { photo, statusPage, vocabulary, tax } = BusinessSettingsSchema.parse(row.settings);
+  const { photo, statusPage, vocabulary, tax, notifications } = BusinessSettingsSchema.parse(row.settings);
   const { displayName, logoUrl, colors, contact } = BrandingSchema.parse(row.branding);
   return {
     name: row.name,
@@ -451,6 +455,10 @@ function toForm(row: StoredBusiness): Omit<SettingsForm, 'prefixLocked'> {
     ...statusPage,
     maxPerTicket: photo.maxPerTicket,
     taxPercent: tax.rateBp / 100,
+    notifyTicketCreated: notifications.ticketCreated,
+    notifyStageChanged: notifications.stageChanged,
+    notifyEstimateReady: notifications.estimateReady,
+    notifyReadyForPickup: notifications.readyForPickup,
     vocabulary,
   };
 }
@@ -510,6 +518,12 @@ export async function updateSettings(actor: ActorContext, raw: unknown): Promise
         },
         vocabulary: input.vocabulary,
         tax: { rateBp: Math.round(input.taxPercent * 100) },
+        notifications: {
+          ticketCreated: input.notifyTicketCreated,
+          stageChanged: input.notifyStageChanged,
+          estimateReady: input.notifyEstimateReady,
+          readyForPickup: input.notifyReadyForPickup,
+        },
       },
       branding: BrandingSchema.parse({
         displayName: input.displayName,

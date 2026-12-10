@@ -1,7 +1,7 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
 import { closeDb } from '@/server/db/system';
-import { getTagUrl } from '@/server/services/qr';
+import { getTrackingUrl } from '@/server/services/qr';
 import { makeBusiness, makeUser, type TestUser } from '../fixtures';
 import { makeTicket } from '../fixtures/data';
 import { resetScanLimit, signIn } from './helpers';
@@ -17,7 +17,7 @@ test.beforeAll(async () => {
   const businessId = await makeBusiness();
   admin = await makeUser(businessId, 'admin');
   ticketId = (await makeTicket(businessId)).id;
-  tagPath = new URL((await getTagUrl(admin.actor, ticketId))!).pathname.replace('/s/', '/t/'); // the customer page (PLAN Q77)
+  tagPath = new URL((await getTrackingUrl(admin.actor, ticketId))!).pathname;
 });
 
 test.afterAll(async () => {

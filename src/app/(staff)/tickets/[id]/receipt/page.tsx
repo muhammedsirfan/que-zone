@@ -3,6 +3,7 @@ import { Fact, PrintSheet, printFormat } from '@/components/app/print-sheet';
 import { getStrings } from '@/server/auth/words';
 import { requireSession } from '@/server/auth/actor';
 import { orNotFound } from '@/server/lib/or-not-found';
+import { getTrackingQr } from '@/server/services/qr';
 import { getBusiness, getBranding } from '@/server/services/tenancy';
 import { getTicket } from '@/server/services/tickets';
 import { formatDate, formatDateTime } from '@/shared/domain/dates';
@@ -20,7 +21,11 @@ export default async function ReceiptPage({ params, searchParams }: PageProps<'/
   const { id } = await params;
   const format = printFormat((await searchParams).format);
   const ticket = await orNotFound(getTicket(actor, id));
-  const [business, brand] = await Promise.all([getBusiness(actor), getBranding(actor.businessId)]);
+  const [business, brand, tracking] = await Promise.all([
+    getBusiness(actor),
+    getBranding(actor.businessId),
+    getTrackingQr(actor, id),
+  ]);
 
   return (
     <PrintSheet
@@ -73,6 +78,16 @@ export default async function ReceiptPage({ params, searchParams }: PageProps<'/
           </li>
         ))}
       </ol>
+      {tracking ? (
+        <div className="mt-4 flex items-center gap-3 border-t border-black/30 pt-3">
+          <div
+            aria-hidden
+            className="size-24 shrink-0 [&>svg]:size-full"
+            dangerouslySetInnerHTML={{ __html: tracking.svg }}
+          />
+          <p>{STRINGS.print.trackYourRepair}</p>
+        </div>
+      ) : null}
       <p className="mt-4">{STRINGS.print.keep}</p>
       <p className="mt-2 font-medium">{STRINGS.print.thanks}</p>
     </PrintSheet>

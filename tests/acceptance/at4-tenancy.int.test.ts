@@ -52,9 +52,13 @@ describe('AT4: tenant isolation on every table', () => {
 
   it('A changes none of it', async () => {
     for (const table of tenantTables) {
-      // ticket_photos and ticket_items may update only some columns; other tables get a no-op assignment.
-      const softDeleted = ['ticket_photos', 'ticket_items'].includes(table);
-      const column = sql.identifier(softDeleted ? 'deleted_at' : 'business_id');
+      // A few tables may update only some columns; other tables get a no-op assignment.
+      const updatable: Record<string, string> = {
+        ticket_photos: 'deleted_at',
+        ticket_items: 'deleted_at',
+        callback_requests: 'status',
+      };
+      const column = sql.identifier(updatable[table] ?? 'business_id');
       const update = () =>
         withActor(a.actor, async (tx) => [
           ...(await tx.execute(

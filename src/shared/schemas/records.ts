@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { APPROVAL_CHANNELS } from '@/shared/domain/enums';
 import { parseQuantity } from '@/shared/domain/estimate';
 import { toMinor } from '@/shared/domain/money';
 import { STRINGS } from '@/shared/strings/en';
@@ -99,6 +100,8 @@ export const EstimateSchema = estimateShape.extend({ ticketId }).superRefine(che
 export const ApprovalSchema = ApprovalFields.extend({
   ticketId,
   estimateId: z.uuid(),
+  /** How the decision reached us. Staff default to `in_person`; the tracking page says `tracking_link`. */
+  channel: z.enum(APPROVAL_CHANNELS).default('in_person'),
   then: Then.optional(),
 });
 export const RepairSchema = RepairFields.extend({ ticketId });

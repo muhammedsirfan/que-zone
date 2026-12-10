@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import { useActionState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -43,6 +44,12 @@ export function LoginForm({ initialError, next }: { initialError?: string; next?
       <Button type="submit" disabled={pending} className="h-11">
         {pending ? STRINGS.auth.submitting : STRINGS.auth.submit}
       </Button>
+      <Link
+        href="/forgot-password"
+        className="inline-flex min-h-11 items-center self-center text-sm text-primary"
+      >
+        {STRINGS.auth.forgot}
+      </Link>
     </form>
   );
 }

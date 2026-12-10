@@ -25,6 +25,12 @@ const env = {
   QR_SECRETS: secret('QR_SECRETS', () => `a:${randomBytes(32).toString('base64')}`),
   QR_ACTIVE_KID: old.QR_ACTIVE_KID || 'a',
   IP_HASH_SECRET: secret('IP_HASH_SECRET', () => randomBytes(32).toString('base64')),
+  // Local mail catcher (Mailpit, from the Supabase stack). Your own values win.
+  SMTP_HOST: old.SMTP_HOST ?? '127.0.0.1',
+  SMTP_PORT: old.SMTP_PORT || '54325',
+  SMTP_USER: old.SMTP_USER ?? '',
+  SMTP_PASSWORD: old.SMTP_PASSWORD ?? '',
+  SMTP_FROM: old.SMTP_FROM || 'noreply@que-zone.local',
 };
 
 writeFileSync(

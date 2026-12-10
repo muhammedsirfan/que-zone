@@ -45,6 +45,15 @@ export const BusinessSettingsSchema = z
     vocabulary: VocabularySchema,
     /** Basis points, 500 = 5% (Q67, Q85). Copied onto each estimate when it is made. */
     tax: z.object({ rateBp: z.number().int().min(0).max(10_000).default(500) }).prefault({}),
+    /** Which emails go to the customer (Q89). All on until the business switches one off. */
+    notifications: z
+      .object({
+        ticketCreated: z.boolean().default(true),
+        stageChanged: z.boolean().default(true),
+        estimateReady: z.boolean().default(true),
+        readyForPickup: z.boolean().default(true),
+      })
+      .prefault({}),
   })
   .prefault({});
 
@@ -115,6 +124,10 @@ export const SettingsFormSchema = z.object({
   maxPerTicket: z.coerce.number().int().min(1).max(100),
   /** A percentage as typed, for example 5 or 7.5. Stored as basis points. */
   taxPercent: z.coerce.number().min(0).max(100),
+  notifyTicketCreated: z.boolean().default(true),
+  notifyStageChanged: z.boolean().default(true),
+  notifyEstimateReady: z.boolean().default(true),
+  notifyReadyForPickup: z.boolean().default(true),
   vocabulary: VocabularySchema,
 });
 

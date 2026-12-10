@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { getPublicStatus, getTagUrl } from '@/server/services/qr';
+import { getPublicStatus, getTrackingUrl } from '@/server/services/qr';
 import { getAvailableTransitions, listStepLabels, renameSteps } from '@/server/services/workflow';
 import { makeBusiness, makeUser, rawSql, sql } from '../fixtures';
 import { makeTicket } from '../fixtures/data';
@@ -29,7 +29,7 @@ describe('renaming steps', () => {
     const moves = await getAvailableTransitions(manager.actor, ticket.id);
     expect(moves.find((m) => m.toStageKey === 'inspection')?.label).toBe('Start diagnosis');
     await move(manager.actor, ticket.id, 'intake', 'inspection');
-    const status = await getPublicStatus((await getTagUrl(manager.actor, ticket.id))!.split('/s/')[1]!);
+    const status = await getPublicStatus((await getTrackingUrl(manager.actor, ticket.id))!.split('/t/')[1]!);
     expect(status!.ticket!.stagePublicLabel).toBe('Being diagnosed');
 
     const after = await listStepLabels(admin.actor, ticket.serviceTypeId);

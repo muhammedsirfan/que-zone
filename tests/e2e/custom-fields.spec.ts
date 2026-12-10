@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { closeDb } from '@/server/db/system';
 import { createField } from '@/server/services/fields';
-import { getTagUrl } from '@/server/services/qr';
+import { getTrackingUrl } from '@/server/services/qr';
 import { DEFAULT_STRINGS as STRINGS } from '@/shared/strings/en';
 import { makeBusiness, makeUser, rawSql, sql } from '../fixtures';
 import { resetScanLimit, signIn } from './helpers';
@@ -57,7 +57,7 @@ test('reception fills in a business’s own fields; the ticket shows them; the c
   await expect(page.getByText('Half')).toBeVisible();
 
   const id = page.url().split('/').pop()!;
-  const path = new URL((await getTagUrl(admin.actor, id))!).pathname.replace('/s/', '/t/'); // the customer page (PLAN Q77)
+  const path = new URL((await getTrackingUrl(admin.actor, id))!).pathname;
   await page.context().clearCookies();
   await page.goto(path);
   await expect(page.getByText('Fuel level')).toBeVisible();

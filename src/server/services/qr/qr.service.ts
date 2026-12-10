@@ -1,4 +1,5 @@
 import { and, eq, isNull, sql } from 'drizzle-orm';
+import QRCode from 'qrcode';
 import { businesses, customFieldDefinitions, tickets, workflowStages } from '@/server/db/schema';
 import { withSystem } from '@/server/db/system';
 import { withActor } from '@/server/db/with-actor';
@@ -6,7 +7,13 @@ import { getEnv } from '@/server/env';
 import { ForbiddenError, NotFoundError } from '@/server/lib/errors';
 import * as audit from '@/server/services/audit';
 import * as events from '@/server/services/events';
-import { assertCanOnTicket, can, type ActorContext, type Resource } from '@/server/services/permissions';
+import {
+  assertCan,
+  assertCanOnTicket,
+  can,
+  type ActorContext,
+  type Resource,
+} from '@/server/services/permissions';
 import { getBranding, type Branding } from '@/server/services/tenancy';
 import { BusinessSettingsSchema, FeatureFlagsSchema } from '@/shared/schemas/tenancy';
 import { fill, type Vocabulary } from '@/shared/domain/vocabulary';
@@ -94,18 +101,88 @@ export async function resolveScan(actor: ActorContext, token: string): Promise<{
 }
 
 /**
- * Public: whoever holds a valid token may learn which ticket it is. Privileged, because the visitor has
- * no account. Unknown, switched-off and tampered tokens all answer null.
+ * The address to send to the customer, or null if the link is switched off. Staff who may open the ticket
+ * can read it (Q88: it is a different token from the sticker's).
+ */
+export async function getTrackingUrl(actor: ActorContext, ticketId: string): Promise<string | null> {
+  const [ticket] = await withActor(actor, (tx) =>
+    tx
+      .select({
+        technicianId: tickets.assignedTechnicianId,
+        version: tickets.trackingVersion,
+        revokedAt: tickets.trackingRevokedAt,
+      })
+      .from(tickets)
+      .where(ticketIs(actor, ticketId)),
+  );
+  if (!ticket) throw new NotFoundError();
+  assertCan(actor, 'ticket.read', { type: 'ticket', assignedTechnicianId: ticket.technicianId });
+  if (ticket.revokedAt) return null;
+  return trackingUrl(ticketId, ticket.version);
+}
+
+/** The customer link as a QR drawing for the receipt (Q68), or null when the link is switched off. */
+export async function getTrackingQr(
+  actor: ActorContext,
+  ticketId: string,
+): Promise<{ url: string; svg: string } | null> {
+  const url = await getTrackingUrl(actor, ticketId);
+  if (!url) return null;
+  return { url, svg: await QRCode.toString(url, { type: 'svg', errorCorrectionLevel: 'M', margin: 1 }) };
+}
+
+/** The same address from a ticket id and version, for the emails that run without a signed-in user. */
+export function trackingUrl(ticketId: string, version: number): string {
+  const env = getEnv();
+  return `${env.APP_BASE_URL}/t/${encodeToken(ticketId, version, env.QR_SECRETS, env.QR_ACTIVE_KID, 'track')}`;
+}
+
+/** Raising the version switches the customer's old link off. */
+async function changeTracking(actor: ActorContext, ticketId: string, action: 'regenerate' | 'revoke') {
+  await assertCanOnTicket(actor, 'qr.manage', ticketId);
+  await withActor(actor, async (tx) => {
+    const [row] = await tx
+      .update(tickets)
+      .set({
+        trackingVersion: sql`${tickets.trackingVersion} + 1`,
+        trackingRevokedAt: action === 'revoke' ? new Date() : null,
+        version: sql`${tickets.version} + 1`,
+      })
+      .where(ticketIs(actor, ticketId))
+      .returning({ trackingVersion: tickets.trackingVersion });
+    if (!row) throw new NotFoundError();
+    await audit.record(tx, actor, `tracking.${action}`, 'ticket', ticketId, undefined, {
+      trackingVersion: row.trackingVersion,
+    });
+    await events.emit(
+      tx,
+      actor,
+      `tracking.${action === 'revoke' ? 'revoked' : 'regenerated'}`,
+      'ticket',
+      ticketId,
+      {},
+    );
+  });
+}
+
+export const regenerateTracking = (actor: ActorContext, ticketId: string) =>
+  changeTracking(actor, ticketId, 'regenerate');
+export const revokeTracking = (actor: ActorContext, ticketId: string) =>
+  changeTracking(actor, ticketId, 'revoke');
+
+/**
+ * Public: whoever holds a valid tracking link may learn which ticket it is. Privileged, because the visitor
+ * has no account. Unknown, switched-off, tampered and sticker tokens all answer null.
  */
 export async function resolveToken(token: string): Promise<{ ticketId: string; businessId: string } | null> {
-  const decoded = decodeToken(token, getEnv().QR_SECRETS);
+  const decoded = decodeToken(token, getEnv().QR_SECRETS, 'track');
   if (!decoded) return null;
   const [row] = await withSystem((tx) =>
     tx
       .select({
         businessId: tickets.businessId,
-        version: tickets.qrTokenVersion,
-        revokedAt: tickets.qrRevokedAt,
+        version: tickets.trackingVersion,
+        revokedAt: tickets.trackingRevokedAt,
       })
       .from(tickets)
       .where(and(eq(tickets.id, decoded.ticketId), isNull(tickets.deletedAt))),

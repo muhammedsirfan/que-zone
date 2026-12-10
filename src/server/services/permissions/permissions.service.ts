@@ -2,6 +2,7 @@ import { and, eq } from 'drizzle-orm';
 import { memberRoles, memberships, rolePermissions, roles, tickets } from '@/server/db/schema';
 import { withActor } from '@/server/db/with-actor';
 import { ForbiddenError, NotFoundError } from '@/server/lib/errors';
+import { CUSTOMER_ROLE } from '@/shared/domain/enums';
 import {
   can,
   type PermissionKey,
@@ -60,7 +61,7 @@ export async function loadPermissionMap(userId: string, businessId: string): Pro
 }
 
 /** The value stored in actor_type columns. */
-export function actorTypeOf(actor: ActorContext): 'staff' | 'system' | 'agent' {
+export function actorTypeOf(actor: ActorContext): 'staff' | 'system' | 'agent' | 'customer' {
   return actor.kind === 'user' ? 'staff' : actor.kind;
 }
 
@@ -117,4 +118,19 @@ export async function listMemberIdsWithGrant(
       ),
   );
   return new Set(rows.map((r) => r.userId));
+}
+
+/**
+ * The actor for a customer who holds a valid tracking link (Q87): no user, the role key `customer`, and
+ * only what approving an estimate needs. Used only by `services/tracking`.
+ */
+export function customerActor(businessId: string, requestId: string): ActorContext {
+  return {
+    kind: 'customer',
+    userId: null,
+    businessId,
+    roleKeys: [CUSTOMER_ROLE],
+    permissions: { 'ticket.read': 'all', 'ticket.transition': 'all', 'approval.record': 'all' },
+    requestId,
+  };
 }

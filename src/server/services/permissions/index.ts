@@ -2,6 +2,7 @@ export {
   actorTypeOf,
   assertCan,
   assertCanOnTicket,
+  customerActor,
   listMemberIdsWithGrant,
   listRoles,
   loadGrants,

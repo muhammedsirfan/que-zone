@@ -12,7 +12,16 @@ import { WORD_KEYS } from '@/shared/domain/vocabulary';
 import { saveSettingsAction } from './actions';
 import { LogoUpload } from './logo-upload';
 
-const CHECKS = ['customerStatusPage', 'showItemSummary', 'showExpectedDate', 'photoUpload'] as const;
+const CHECKS = [
+  'customerStatusPage',
+  'showItemSummary',
+  'showExpectedDate',
+  'photoUpload',
+  'notifyTicketCreated',
+  'notifyStageChanged',
+  'notifyEstimateReady',
+  'notifyReadyForPickup',
+] as const;
 
 interface Options {
   timezones: string[];
@@ -170,6 +179,14 @@ export function SettingsForm({
         {check('customerStatusPage')}
         {check('showItemSummary')}
         {check('showExpectedDate')}
+      </Panel>
+
+      <Panel title={text.emails}>
+        <p className="mb-2 text-sm text-muted-foreground">{text.emailsHint}</p>
+        {check('notifyTicketCreated')}
+        {check('notifyStageChanged')}
+        {check('notifyEstimateReady')}
+        {check('notifyReadyForPickup')}
       </Panel>
 
       <Panel title={text.photos}>

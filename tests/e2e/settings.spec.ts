@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { closeDb } from '@/server/db/system';
-import { getTagUrl } from '@/server/services/qr';
+import { getTrackingUrl } from '@/server/services/qr';
 import { DEFAULT_STRINGS as STRINGS } from '@/shared/strings/en';
 import { makeBusiness, makeUser } from '../fixtures';
 import { makeTicket } from '../fixtures/data';
@@ -16,7 +16,7 @@ test('what an admin enters is what a customer sees', async ({ page }) => {
   const businessId = await makeBusiness();
   const admin = await makeUser(businessId, 'admin');
   const ticket = await makeTicket(businessId);
-  const path = new URL((await getTagUrl(admin.actor, ticket.id))!).pathname.replace('/s/', '/t/'); // the customer page (PLAN Q77)
+  const path = new URL((await getTrackingUrl(admin.actor, ticket.id))!).pathname;
 
   await signIn(page, admin);
   await page.getByRole('link', { name: STRINGS.nav.admin }).click();

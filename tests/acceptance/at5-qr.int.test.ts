@@ -2,7 +2,17 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import { createField } from '@/server/services/fields';
 import { getLabelData } from '@/server/services/labels';
 import { addNote } from '@/server/services/notes';
-import { getPublicStatus, getTagUrl, regenerateTag, resolveToken, revokeTag } from '@/server/services/qr';
+import {
+  getPublicStatus,
+  getTagUrl,
+  getTrackingUrl,
+  regenerateTag,
+  regenerateTracking,
+  resolveScan,
+  resolveToken,
+  revokeTag,
+  revokeTracking,
+} from '@/server/services/qr';
 import { recordInspection } from '@/server/services/records';
 import { setHold } from '@/server/services/workflow';
 import { DEFAULT_STRINGS as STRINGS } from '@/shared/strings/en';
@@ -11,8 +21,8 @@ import { makeTicket } from '../fixtures/data';
 import { move } from '../fixtures/records';
 
 /**
- * AT5: a tag opens the right ticket, can be switched off, and shows a customer nothing internal. Since M16
- * the QR holds the staff address `/s/`; until M18 the same token still opens the status page (PLAN Q77).
+ * AT5: a tag opens the right ticket, can be switched off, and shows a customer nothing internal. The QR
+ * holds the staff address `/s/`; the customer's link `/t/` carries a different token (PLAN Q77, Q88).
  */
 let businessId: string;
 let reception: TestUser;
@@ -24,8 +34,9 @@ beforeAll(async () => {
   manager = await makeUser(businessId, 'manager');
 });
 
-const tokenOf = (url: string | null) => url!.split('/s/')[1]!;
-const tagOf = async (ticketId: string) => tokenOf(await getTagUrl(reception.actor, ticketId));
+const tokenOf = (url: string | null) => url!.split(/\/[st]\//)[1]!;
+/** The customer's link token. */
+const tagOf = async (ticketId: string) => tokenOf(await getTrackingUrl(reception.actor, ticketId));
 
 const MARKERS = ['MARK-NOTE', 'MARK-HOLD', 'MARK-FINDINGS', 'MARK-SERIAL', 'MARK-PROBLEM', 'MARK-CUSTOMER'];
 
@@ -51,38 +62,55 @@ async function secretiveTicket() {
 }
 
 describe('AT5: QR tags', () => {
-  it('resolves to the ticket it was printed for', async () => {
+  it('the sticker opens the ticket for staff, the link opens it for the customer, and neither works as the other', async () => {
     const ticket = await makeTicket(businessId);
-    const url = await getTagUrl(reception.actor, ticket.id);
-    expect(url).toMatch(/^https?:\/\/[^/]+\/s\/[A-Za-z0-9_-]{39}$/);
-    expect(await resolveToken(tokenOf(url))).toEqual({ ticketId: ticket.id, businessId });
+    const sticker = await getTagUrl(reception.actor, ticket.id);
+    const link = await getTrackingUrl(reception.actor, ticket.id);
+    expect(sticker).toMatch(/^https?:\/\/[^/]+\/s\/[A-Za-z0-9_-]{39}$/);
+    expect(link).toMatch(/^https?:\/\/[^/]+\/t\/[A-Za-z0-9_-]{39}$/);
+    expect(await resolveScan(reception.actor, tokenOf(sticker))).toEqual({ ticketId: ticket.id });
+    expect(await resolveToken(tokenOf(link))).toEqual({ ticketId: ticket.id, businessId });
+    expect(await resolveToken(tokenOf(sticker))).toBeNull();
+    expect(await getPublicStatus(tokenOf(sticker))).toBeNull();
+    expect(await resolveScan(reception.actor, tokenOf(link))).toBeNull();
+  });
+
+  it('a revoked sticker is refused by the label, and the link keeps working', async () => {
+    const ticket = await makeTicket(businessId);
+    await revokeTag(reception.actor, ticket.id);
+    expect(await getTagUrl(reception.actor, ticket.id)).toBeNull();
+    await expect(getLabelData(reception.actor, ticket.id)).rejects.toMatchObject({ code: 'QZ_TAG_REVOKED' });
+    expect(await getTrackingUrl(reception.actor, ticket.id)).not.toBeNull();
+    await regenerateTag(reception.actor, ticket.id);
+    expect(await getTagUrl(reception.actor, ticket.id)).not.toBeNull();
   });
 
   it('stops working when revoked, and a new tag replaces it', async () => {
     const ticket = await makeTicket(businessId);
     const first = await tagOf(ticket.id);
 
-    await revokeTag(reception.actor, ticket.id);
+    await revokeTracking(reception.actor, ticket.id);
     expect(await resolveToken(first)).toBeNull();
     expect(await getPublicStatus(first)).toBeNull();
-    expect(await getTagUrl(reception.actor, ticket.id)).toBeNull();
-    await expect(getLabelData(reception.actor, ticket.id)).rejects.toMatchObject({
-      code: 'QZ_TAG_REVOKED',
-    });
+    expect(await getTrackingUrl(reception.actor, ticket.id)).toBeNull();
 
-    await regenerateTag(reception.actor, ticket.id);
+    await regenerateTracking(reception.actor, ticket.id);
     const second = await tagOf(ticket.id);
     expect(second).not.toBe(first);
     expect(await resolveToken(first)).toBeNull();
     expect(await resolveToken(second)).toEqual({ ticketId: ticket.id, businessId });
 
-    await regenerateTag(reception.actor, ticket.id);
+    await regenerateTracking(reception.actor, ticket.id);
     expect(await resolveToken(second)).toBeNull();
 
     const events = await rawSql<{ type: string }>(
-      sql`select type from events where aggregate_id = ${ticket.id} and type like 'qr.%' order by type`,
+      sql`select type from events where aggregate_id = ${ticket.id} and type like 'tracking.%' order by type`,
     );
-    expect(events.map((e) => e.type)).toEqual(['qr.regenerated', 'qr.regenerated', 'qr.revoked']);
+    expect(events.map((e) => e.type)).toEqual([
+      'tracking.regenerated',
+      'tracking.regenerated',
+      'tracking.revoked',
+    ]);
   });
 
   it('answers nothing for a made-up token or a deleted ticket', async () => {
@@ -135,7 +163,7 @@ describe('AT5: what the customer sees', () => {
     const other = await makeBusiness();
     const staff = await makeUser(other, 'reception');
     const ticket = await makeTicket(other);
-    const token = tokenOf(await getTagUrl(staff.actor, ticket.id));
+    const token = tokenOf(await getTrackingUrl(staff.actor, ticket.id));
     await rawSql(sql`update businesses set
       settings = '{"statusPage":{"showItemSummary":false,"showExpectedDate":false}}'::jsonb where id = ${other}`);
     await rawSql(sql`update tickets set expected_date = '2026-12-20' where id = ${ticket.id}`);
@@ -181,7 +209,7 @@ describe('AT5: custom fields on the status page', () => {
     );
     await rawSql(sql`update custom_field_definitions set is_active = false where id = ${archived.id}`);
 
-    const token = tokenOf(await getTagUrl(admin.actor, ticket.id));
+    const token = tokenOf(await getTrackingUrl(admin.actor, ticket.id));
     const status = await getPublicStatus(token);
     expect(status!.ticket!.fields).toEqual([{ label: 'Fuel level', value: 'Half' }]);
     const text = JSON.stringify(status);

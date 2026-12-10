@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { closeDb } from '@/server/db/system';
 import { addNote } from '@/server/services/notes';
-import { getTagUrl } from '@/server/services/qr';
+import { getTagUrl, getTrackingUrl } from '@/server/services/qr';
 import { DEFAULT_STRINGS as STRINGS } from '@/shared/strings/en';
 import { makeBusiness, makeUser, rawSql, sql, type TestUser } from '../fixtures';
 import { makeTicket } from '../fixtures/data';
@@ -32,9 +32,9 @@ async function taggedTicket() {
     where id = ${ticket.id}`);
   await rawSql(sql`update customers set full_name = 'MARK-CUSTOMER' where id = ${ticket.customerId}`);
   await addNote(admin.actor, { ticketId: ticket.id, body: 'MARK-NOTE' });
-  // The QR holds the staff address; until M18 the same token opens the customer page (PLAN Q77).
+  // The QR holds the staff address; the customer has a different link (PLAN Q77, Q88).
   const staffPath = new URL((await getTagUrl(admin.actor, ticket.id))!).pathname;
-  return { ...ticket, staffPath, path: staffPath.replace('/s/', '/t/') };
+  return { ...ticket, staffPath, path: new URL((await getTrackingUrl(admin.actor, ticket.id))!).pathname };
 }
 
 test('a customer who scans the tag sees the status and nothing internal', async ({ page }) => {
