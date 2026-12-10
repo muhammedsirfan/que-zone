@@ -165,16 +165,17 @@ export function SidebarBody({
   folded,
   searchable,
   signOut,
-  onToggleFold,
+  showTheme = true,
   onNavigate,
 }: {
   searchable: boolean;
+  /** The computer shows the theme switch in the top bar instead. */
+  showTheme?: boolean;
   model: NavModel;
   brand: ShellBrand;
   user: ShellUser;
   folded: boolean;
   signOut: () => Promise<void>;
-  onToggleFold?: () => void;
   onNavigate?: () => void;
 }) {
   const STRINGS = useStrings();
@@ -190,21 +191,6 @@ export function SidebarBody({
       <div className={cn('flex items-center gap-3 px-1', folded && 'flex-col px-0')}>
         <BrandMark brand={brand} />
         {folded ? null : <span className="min-w-0 flex-1 truncate font-semibold">{brand.name}</span>}
-        {onToggleFold ? (
-          <button
-            type="button"
-            onClick={onToggleFold}
-            title={folded ? text.unfold : text.fold}
-            className="flex size-9 items-center justify-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground"
-          >
-            {folded ? (
-              <PanelLeftOpen aria-hidden className="size-4" />
-            ) : (
-              <PanelLeftClose aria-hidden className="size-4" />
-            )}
-            <span className="sr-only">{folded ? text.unfold : text.fold}</span>
-          </button>
-        ) : null}
       </div>
 
       {model.primary && PrimaryIcon ? (
@@ -247,8 +233,8 @@ export function SidebarBody({
             </p>
           )}
         </div>
-        <div className={cn('flex items-center', folded ? 'flex-col' : 'justify-between')}>
-          <ThemeToggle />
+        <div className={cn('flex items-center', folded ? 'flex-col' : 'justify-around')}>
+          {showTheme ? <ThemeToggle /> : null}
           {user.passwordHref ? (
             <Link
               href={user.passwordHref}
@@ -276,15 +262,21 @@ export function SidebarBody({
   );
 }
 
-/** The computer's sidebar. Folding is remembered in a cookie so the server draws it right the next time. */
-export function DesktopSidebar(props: {
+/**
+ * The computer's frame, after the company's UI template: the menu on a soft background and the page as a
+ * rounded panel beside it, with a slim top bar (fold the menu, search, theme). Folding is remembered in
+ * a cookie so the server draws it right the next time.
+ */
+export function DesktopFrame(props: {
   model: NavModel;
   brand: ShellBrand;
   user: ShellUser;
   initialFolded: boolean;
   searchable: boolean;
   signOut: () => Promise<void>;
+  children: React.ReactNode;
 }) {
+  const text = useStrings().nav;
   const [folded, setFolded] = useState(props.initialFolded);
   function toggle() {
     const next = !folded;
@@ -292,21 +284,50 @@ export function DesktopSidebar(props: {
     document.cookie = `${FOLD_COOKIE}=${next ? 'folded' : 'open'}; path=/; max-age=31536000; samesite=lax`;
   }
   return (
-    <aside
-      className={cn(
-        'sticky top-0 hidden h-dvh shrink-0 border-r bg-card px-3 py-4 transition-[width] duration-200 motion-reduce:transition-none lg:block print:hidden',
-        folded ? 'w-[4.5rem] px-2' : 'w-64',
-      )}
-    >
-      <SidebarBody
-        model={props.model}
-        brand={props.brand}
-        user={props.user}
-        folded={folded}
-        searchable={props.searchable}
-        signOut={props.signOut}
-        onToggleFold={toggle}
-      />
-    </aside>
+    <div className="flex min-w-0 flex-1 lg:bg-sidebar print:block print:bg-transparent">
+      <aside
+        className={cn(
+          'sticky top-0 hidden h-dvh shrink-0 px-3 py-4 transition-[width] duration-200 motion-reduce:transition-none lg:block print:hidden',
+          folded ? 'w-[4.5rem] px-2' : 'w-64',
+        )}
+      >
+        <SidebarBody
+          model={props.model}
+          brand={props.brand}
+          user={props.user}
+          folded={folded}
+          searchable={false}
+          showTheme={false}
+          signOut={props.signOut}
+        />
+      </aside>
+      <div className="flex min-w-0 flex-1 flex-col lg:my-2 lg:mr-2 lg:rounded-xl lg:border lg:bg-background lg:shadow-sm print:m-0 print:border-0 print:shadow-none">
+        <div className="sticky top-0 z-20 hidden h-14 items-center gap-2 rounded-t-xl border-b bg-background/85 px-4 backdrop-blur lg:flex print:hidden">
+          <button
+            type="button"
+            onClick={toggle}
+            title={folded ? text.unfold : text.fold}
+            className="flex size-9 items-center justify-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground"
+          >
+            {folded ? (
+              <PanelLeftOpen aria-hidden className="size-4" />
+            ) : (
+              <PanelLeftClose aria-hidden className="size-4" />
+            )}
+            <span className="sr-only">{folded ? text.unfold : text.fold}</span>
+          </button>
+          <span aria-hidden className="mx-1 h-4 w-px bg-border" />
+          {props.searchable ? (
+            <div className="w-full max-w-md">
+              <SearchButton variant="full" />
+            </div>
+          ) : null}
+          <div className="ml-auto">
+            <ThemeToggle />
+          </div>
+        </div>
+        {props.children}
+      </div>
+    </div>
   );
 }
