@@ -2,6 +2,7 @@ import { getEnv } from '@/server/env';
 import { fmt, STRINGS } from '@/shared/strings/en';
 import type { ChannelResult } from './channel';
 import { EmailChannel } from './email-channel';
+import { emailButton, emailFrame, emailText, escapeHtml } from './email-layout';
 import { LogChannel } from './log-channel';
 
 export interface WelcomeInput {
@@ -11,14 +12,6 @@ export interface WelcomeInput {
   /** The "choose your password" link. A credential: never logged or stored. */
   link: string;
 }
-
-const escapeHtml = (value: string) =>
-  value
-    .replaceAll('&', '&amp;')
-    .replaceAll('<', '&lt;')
-    .replaceAll('>', '&gt;')
-    .replaceAll('"', '&quot;')
-    .replaceAll("'", '&#39;');
 
 /** The email a new company's first admin gets (M33): their sign-in email and the link to set a password. */
 export function renderWelcome(input: Omit<WelcomeInput, 'to'> & { email: string }) {
@@ -32,17 +25,21 @@ export function renderWelcome(input: Omit<WelcomeInput, 'to'> & { email: string 
     fmt(STRINGS.email.sentBy, { business: STRINGS.app.name }),
   ];
   const text = [lines[0], '', lines[1], '', input.link, '', lines[2], lines[3], '', lines[4]].join('\n');
-  const p = (value: string) => `<p style="margin:0 0 16px">${escapeHtml(value)}</p>`;
-  const html = [
-    '<div style="font-family:system-ui,sans-serif;font-size:16px;line-height:1.5;color:#111;max-width:560px">',
-    p(lines[0]!),
-    p(lines[1]!),
-    `<p style="margin:0 0 16px"><a href="${escapeHtml(input.link)}" style="display:inline-block;background:#0a7d5a;color:#fff;padding:12px 20px;border-radius:8px;text-decoration:none">${escapeHtml(t.button)}</a></p>`,
-    p(lines[2]!),
-    p(lines[3]!),
-    `<p style="margin:0;color:#666;font-size:14px">${escapeHtml(lines[4]!)}</p>`,
-    '</div>',
-  ].join('');
+  const html = emailFrame({
+    preheader: lines[1]!,
+    senderName: STRINGS.app.name,
+    headline: fmt(t.subject, vars),
+    body: [
+      emailText.p(lines[0]!),
+      emailText.p(lines[1]!, 'margin-bottom:22px'),
+      emailButton(input.link, t.button, 'primary', true),
+      '<div style="height:22px;line-height:22px;font-size:0">&nbsp;</div>',
+      emailText.p(lines[2]!),
+      emailText.small(escapeHtml(lines[3]!)),
+    ].join('\n'),
+    footer: lines[4]!,
+    poweredBy: false,
+  });
   return { subject: fmt(t.subject, vars), text, html };
 }
 

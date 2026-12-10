@@ -12,7 +12,8 @@
   (`settings.notifications`), when the customer has no email, or when this event was already handled.
   Errors are logged and swallowed (Q90).
 - `sendTrackingLink(actor, ticketId)`: staff email the customer link now (`ticket.update`).
-- `renderEmail(input)`: branded subject, text and HTML. The input has no field for internal notes.
+- `renderEmail(input)`: subject, text and HTML. The input has no field for internal notes. The HTML uses the
+  shared Cue Zone frame in `email-layout.ts` (Q144), also used by the welcome email.
 - `notify(...)`: the older provider-based log call, kept for the existing tests.
 
 **SMTP:** `SMTP_HOST` (empty = log only), `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`, `SMTP_FROM`. Locally

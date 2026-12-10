@@ -1242,7 +1242,7 @@ export const STRINGS = {
       },
       colour: {
         title: 'Colour',
-        body: 'Your own colour for buttons, emails and the customer page.',
+        body: 'Your own colour for buttons and the customer page.',
         action: 'Choose a colour',
       },
       label: {
@@ -1461,8 +1461,14 @@ export const STRINGS = {
     helloAnyone: 'Hello,',
     open: 'Open your {ticket} page',
     linkHint: 'You can follow your {ticket} at any time with this link:',
-    assistant: 'Questions? Our assistant can tell you how your {item} is doing:',
+    assistantTitle: 'Questions about your {item}?',
+    assistant: 'Our assistant knows your {ticket} and can tell you how your {item} is doing.',
+    callButton: 'Start a voice call',
+    chatButton: 'Start a chat',
+    ticketLabel: '{Ticket} number',
+    stepLabel: 'Now',
     sentBy: 'Sent by {business}.',
+    poweredBy: 'Powered by {app}',
     contact: 'Contact us',
     created: {
       subject: 'We have received your {item} ({number})',

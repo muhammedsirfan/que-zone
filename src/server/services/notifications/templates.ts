@@ -1,6 +1,16 @@
-import { DEFAULT_BRAND_COLOUR } from '@/shared/domain/colour';
 import { fill, type Vocabulary } from '@/shared/domain/vocabulary';
 import { fmt, STRINGS } from '@/shared/strings/en';
+import {
+  emailButton,
+  emailButtonPair,
+  emailContact,
+  emailFacts,
+  emailFrame,
+  emailPanel,
+  emailText,
+  escapeHtml,
+  safeUrl,
+} from './email-layout';
 
 export const TEMPLATE_KEYS = [
   'ticket_created',
@@ -43,17 +53,6 @@ export interface RenderedEmail {
   html: string;
 }
 
-const escapeHtml = (value: string) =>
-  value
-    .replaceAll('&', '&amp;')
-    .replaceAll('<', '&lt;')
-    .replaceAll('>', '&gt;')
-    .replaceAll('"', '&quot;')
-    .replaceAll("'", '&#39;');
-
-/** Only http(s) addresses become links or images. */
-const safeUrl = (url: string | null) => (url && /^https?:\/\//i.test(url) ? url : null);
-
 const parts = (key: TemplateKey) => {
   const t = STRINGS.email;
   switch (key) {
@@ -92,7 +91,11 @@ export function renderEmail(input: TemplateInput): RenderedEmail {
   const footer = say(STRINGS.email.sentBy);
   const callUrl = link && safeUrl(input.assistant?.callUrl ?? null);
   const chatUrl = link && safeUrl(input.assistant?.chatUrl ?? null);
+  const askTitle = say(STRINGS.email.assistantTitle);
   const askLine = say(STRINGS.email.assistant);
+  const callLabel = say(STRINGS.email.callButton);
+  const chatLabel = say(STRINGS.email.chatButton);
+  const stage = input.key === 'stage_changed' && input.stageLabel ? input.stageLabel : null;
 
   const text = [
     greeting,
@@ -102,9 +105,10 @@ export function renderEmail(input: TemplateInput): RenderedEmail {
     ...(callUrl || chatUrl
       ? [
           '',
+          askTitle,
           askLine,
-          ...(callUrl ? [`${STRINGS.voice.webCallLink}: ${callUrl}`] : []),
-          ...(chatUrl ? [`${STRINGS.assistant.chatLink}: ${chatUrl}`] : []),
+          ...(callUrl ? [`${callLabel}: ${callUrl}`] : []),
+          ...(chatUrl ? [`${chatLabel}: ${chatUrl}`] : []),
         ]
       : []),
     '',
@@ -112,45 +116,42 @@ export function renderEmail(input: TemplateInput): RenderedEmail {
     footer,
   ].join('\n');
 
-  const logo = safeUrl(business.logoUrl);
-  const color = /^#[0-9a-f]{6}$/i.test(business.color) ? business.color : DEFAULT_BRAND_COLOUR;
-  const html = `<!doctype html>
-<html lang="en"><body style="margin:0;padding:0;background:#f4f4f5;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;color:#18181b">
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f4f4f5"><tr><td align="center" style="padding:24px 12px">
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:520px;background:#ffffff;border-radius:12px;border-top:6px solid ${color}">
-<tr><td style="padding:24px">
-${logo ? `<img src="${escapeHtml(logo)}" alt="" height="48" style="height:48px;margin-bottom:12px;border-radius:8px"><br>` : ''}
-<p style="margin:0 0 4px;font-size:14px;color:#52525b">${escapeHtml(business.name)}</p>
-<h1 style="margin:0 0 16px;font-size:22px;line-height:1.3">${escapeHtml(headline)}</h1>
-<p style="margin:0 0 12px">${escapeHtml(greeting)}</p>
-<p style="margin:0 0 20px">${escapeHtml(body)}</p>
-${
-  link
-    ? `<p style="margin:0 0 20px"><a href="${escapeHtml(link)}" style="display:inline-block;background:${color};color:#ffffff;text-decoration:none;padding:12px 20px;border-radius:8px;font-weight:600">${escapeHtml(open)}</a></p>
-<p style="margin:0 0 20px;font-size:13px;color:#52525b">${escapeHtml(say(STRINGS.email.linkHint))}<br><a href="${escapeHtml(link)}" style="color:#52525b;word-break:break-all">${escapeHtml(link)}</a></p>`
-    : ''
-}
-${
-  callUrl || chatUrl
-    ? `<p style="margin:0 0 6px;font-size:14px">${escapeHtml(askLine)}</p>
-<p style="margin:0 0 20px;font-size:14px">${[
-        callUrl &&
-          `<a href="${escapeHtml(callUrl)}" style="color:${color};font-weight:600">${escapeHtml(STRINGS.voice.webCallLink)}</a>`,
-        chatUrl &&
-          `<a href="${escapeHtml(chatUrl)}" style="color:${color};font-weight:600">${escapeHtml(STRINGS.assistant.chatLink)}</a>`,
-      ]
-        .filter(Boolean)
-        .join(' &middot; ')}</p>`
-    : ''
-}
-${
-  contact.length
-    ? `<p style="margin:0 0 4px;font-size:13px;font-weight:600">${escapeHtml(say(STRINGS.email.contact))}</p>
-<p style="margin:0 0 16px;font-size:13px;color:#52525b;white-space:pre-line">${escapeHtml(contact.join('\n'))}</p>`
-    : ''
-}
-<p style="margin:0;font-size:12px;color:#71717a">${escapeHtml(footer)}</p>
-</td></tr></table></td></tr></table></body></html>`;
+  const assistantButtons =
+    callUrl && chatUrl
+      ? emailButtonPair(
+          emailButton(callUrl, callLabel, 'secondary', true),
+          emailButton(chatUrl, chatLabel, 'outline', true),
+        )
+      : callUrl
+        ? emailButton(callUrl, callLabel, 'secondary')
+        : chatUrl
+          ? emailButton(chatUrl, chatLabel, 'outline')
+          : '';
+
+  const content = [
+    emailText.p(greeting),
+    emailText.p(body, 'margin-bottom:22px'),
+    emailFacts([
+      { label: say(STRINGS.email.ticketLabel), value: ticketNumber },
+      ...(stage ? [{ label: say(STRINGS.email.stepLabel), value: stage }] : []),
+    ]),
+    link
+      ? `${emailButton(link, open, 'primary', true)}
+<div style="height:12px;line-height:12px;font-size:0">&nbsp;</div>
+${emailText.small(`${escapeHtml(say(STRINGS.email.linkHint))}<br><a href="${escapeHtml(link)}" style="${emailText.linkStyle}">${escapeHtml(link)}</a>`, 'margin-bottom:24px')}`
+      : '',
+    assistantButtons ? emailPanel(askTitle, askLine, assistantButtons) : '',
+  ].join('\n');
+
+  const html = emailFrame({
+    preheader: body,
+    senderName: business.name,
+    logoUrl: business.logoUrl,
+    headline,
+    body: content,
+    contactHtml: contact.length ? emailContact(say(STRINGS.email.contact), contact) : null,
+    footer,
+  });
 
   return { subject, text, html };
 }
