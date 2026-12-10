@@ -1,6 +1,6 @@
 'use client';
 
-import { Users } from 'lucide-react';
+import { ChevronRight, Users } from 'lucide-react';
 import Link from 'next/link';
 import { EmptyState } from '@/components/app/empty-state';
 import { useState, useTransition } from 'react';
@@ -9,6 +9,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import type { Customer } from '@/server/services/customers';
 import { useStrings } from '@/components/app/vocabulary';
+import { formatPhone } from '@/shared/domain/phone';
 import { searchCustomersAction } from './actions';
 
 export function CustomerSearch({ initial }: { initial: Customer[] }) {
@@ -51,19 +52,32 @@ export function CustomerSearch({ initial }: { initial: Customer[] }) {
       {customers.length === 0 ? (
         <EmptyState icon={Users} message={STRINGS.customers.empty} />
       ) : (
-        <ul className="flex flex-col gap-2">
-          {customers.map((customer) => (
-            <li key={customer.id}>
-              <Link
-                href={`/customers/${customer.id}`}
-                className="block rounded-xl border bg-card shadow-sm p-4 transition-colors hover:border-primary"
-              >
-                <span className="block font-semibold">{customer.fullName}</span>
-                <span className="block text-sm text-muted-foreground">{customer.phone}</span>
-              </Link>
-            </li>
-          ))}
-        </ul>
+        <div className="overflow-hidden rounded-xl border bg-card shadow-xs">
+          <ul className="-mb-px grid md:grid-cols-2">
+            {customers.map((customer) => (
+              <li key={customer.id} className="border-b md:odd:border-r">
+                <Link
+                  href={`/customers/${customer.id}`}
+                  className="flex min-h-14 items-center gap-3 px-4 py-2.5 transition-colors hover:bg-muted/60"
+                >
+                  <span
+                    aria-hidden
+                    className="flex size-9 shrink-0 items-center justify-center rounded-full bg-primary/10 text-sm font-semibold text-primary"
+                  >
+                    {customer.fullName.trim().charAt(0).toUpperCase()}
+                  </span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate font-medium">{customer.fullName}</span>
+                    <span className="block text-sm text-muted-foreground tabular-nums">
+                      {customer.phone ? formatPhone(customer.phone) : null}
+                    </span>
+                  </span>
+                  <ChevronRight aria-hidden className="size-4 text-muted-foreground" />
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </div>
       )}
     </div>
   );

@@ -89,6 +89,9 @@ export const STRINGS = {
     noTickets: 'No {tickets} yet.',
   },
   tickets: {
+    quick: 'Quick lists',
+    quickAll: 'All',
+    quickOpen: 'Open',
     createdTitle: '{number} is saved.',
     createdPrint: 'Print a label for each {item} now ({n}), so every one can be scanned and tracked.',
     createdLater: 'Later',

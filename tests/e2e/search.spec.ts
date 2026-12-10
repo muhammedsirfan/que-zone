@@ -53,6 +53,22 @@ test('a dashboard card opens the matching list, and search narrows it', async ({
   await expect(link(waiting)).toBeVisible();
 });
 
+test('a quick list opens in one click and keeps the full filters closed', async ({ page }) => {
+  const businessId = await makeBusiness();
+  const owner = await makeUser(businessId, 'admin');
+  await signIn(page, owner);
+  await page.goto('/tickets');
+  const quick = page.getByRole('navigation', { name: STRINGS.tickets.quick });
+  await quick.getByRole('link', { name: STRINGS.search.overdue }).click();
+  await expect(page).toHaveURL(/overdue=1/);
+  await expect(quick.getByRole('link', { name: STRINGS.search.overdue })).toHaveAttribute(
+    'aria-current',
+    'page',
+  );
+  await expect(page.getByLabel(STRINGS.search.stage)).toBeHidden();
+  await noSidewaysScroll(page);
+});
+
 test('home lists a ticket once, even when it is both on hold and mine', async ({ page }) => {
   const businessId = await makeBusiness();
   const owner = await makeUser(businessId, 'admin');
