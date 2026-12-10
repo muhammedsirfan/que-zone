@@ -93,7 +93,7 @@ Sign in as `admin|manager|reception|technician@demo.test` with `SEED_DEFAULT_PAS
 - Server actions are thin: parse → service → `toActionResult` → `revalidatePath`.
 - Errors: throw `AppError` subclasses (`src/server/lib/errors.ts`). Codes are `QZ_*`.
 - Tests: unit tests colocated `*.test.ts`. Integration tests in `tests/integration/*.int.test.ts`. Acceptance tests in `tests/acceptance/`. E2E in `tests/e2e/*.spec.ts`. Each test creates its own business through fixtures (no shared state, no truncation).
-- Commits: `feat(mN): …`, `fix(mN): …`, `test(mN): …`, `docs: …`, ending with the attribution trailer the harness provides.
+- Commits: `feat(mN): …`, `fix(mN): …`, `test(mN): …`, `docs: …`. **No `Co-Authored-By: Claude` line** (user, 2026-12-10); `.claude/settings.json` sets `includeCoAuthoredBy: false`.
 - Times: store UTC; display in the business time zone. Money: `amount_minor` + `currency`. Phone: E.164.
 
 ## Milestones
