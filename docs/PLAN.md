@@ -1059,6 +1059,10 @@ Design (binding, and it overrides the §2 decisions and §16 answers it lists in
 | Q137 | How does a new company's first admin get in (M33)? | A one-use Supabase recovery link (`generateLink`, our `/auth/confirm?token_hash=…`), emailed by us through SMTP and shown on screen to copy; 24 h (`otp_expiry` 86400). A new link only while the admin has not set a password (`QZ_ALREADY_SET` after). Other staff keep the temporary password. |
 | Q138 | What counts as one AI chat, and what replaces Q134's "not charged" (M34)? | One conversation, counted when the customer sends its first message (`chat_sessions`, no text kept). Standard and Premium include 300 a month; then AED 0.25 each from AI credits (prepaid) or the invoice (usage mode). Chat follows the plan, not the voice switch. |
 | Q139 | Voice minutes and existing subscriptions under the three plans (M34)? | Premium includes 100 started minutes a month (current period, ended calls); then the subscription's voice rate (default now AED 1.00). Starter became Basic and Voice became Premium (same rows); each subscription moved to the band that fits its active staff. Prices in spec `2026-12-10-plans-and-signin-link-design.md`. |
+| Q140 | Product name spelling (M35)? | "Cue Zone", as the user wrote it with the logo and as the repo is named; it was "QUE ZONE" in `STRINGS.app.name`. |
+| Q141 | What does `/` show to someone not signed in (M35)? | A public front page: what the product does, how a job moves, features and the plans on sale (read from the database). Signed-in staff and the platform owner are still sent to their pages. No sign-up form: companies are still created by the platform owner. The site stays `noindex` until the user decides to be found by search engines. |
+| Q142 | Can a company change its own plan from Billing (M35)? | No: the plan cards show prices for each team size and mark the current plan; changing plan is still done by the platform owner. |
+| Q143 | Default colour of a new company and of the platform portal (M35)? | Cue Zone green `#0a7d5a`; a company's saved colour always wins. |
 
 ---
 

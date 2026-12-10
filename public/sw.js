@@ -2,7 +2,7 @@
  * Keeps only static files and the offline page (PLAN D20). Pages and API answers hold personal data and
  * are never stored. Raise the version when this file changes what it keeps.
  */
-const CACHE = 'qz-static-v1';
+const CACHE = 'qz-static-v2';
 const SHELL = ['/offline.html', '/icons/icon-192.png', '/icons/icon-512.png'];
 
 self.addEventListener('install', (event) => {

@@ -1,6 +1,6 @@
 import { isSupportedCountry } from 'libphonenumber-js';
 import { z } from 'zod';
-import { isReadableOnWhite } from '@/shared/domain/colour';
+import { DEFAULT_BRAND_COLOUR, isReadableOnWhite } from '@/shared/domain/colour';
 import { VocabularySchema } from '@/shared/domain/vocabulary';
 import { emptyAsUndefined, optionalText } from './common';
 import { VoiceConfigSchema } from './voice';
@@ -72,7 +72,7 @@ export const BrandingSchema = z
       .optional(),
     colors: z
       .object({
-        primary: colour.default('#1d4ed8'),
+        primary: colour.default(DEFAULT_BRAND_COLOUR),
       })
       .prefault({}),
     contact: z

@@ -85,7 +85,7 @@ function ItemLink({
       {item.badge ? (
         <span
           className={cn(
-            'rounded-full bg-primary/10 px-2 py-0.5 text-xs font-semibold tabular-nums text-primary',
+            'rounded-full bg-sidebar-accent px-2 py-0.5 text-xs font-semibold tabular-nums text-foreground ring-1 ring-sidebar-border',
             folded && 'absolute top-1 right-1 px-1.5 py-0 text-[10px]',
           )}
         >
@@ -121,7 +121,7 @@ function Group({
               href={group.foldable.href}
               onClick={onNavigate}
               aria-current={active === group.foldable.href ? 'page' : undefined}
-              className="flex min-h-9 flex-1 items-center rounded-md px-3 text-xs font-semibold text-muted-foreground/80 hover:text-foreground aria-[current=page]:text-foreground"
+              className="flex min-h-9 flex-1 items-center rounded-md px-3 text-xs font-semibold text-muted-foreground hover:text-foreground aria-[current=page]:text-foreground"
             >
               {group.label}
             </Link>
@@ -139,9 +139,7 @@ function Group({
             </button>
           </div>
         ) : (
-          <p className="mt-4 px-3 py-1.5 text-xs font-semibold text-muted-foreground/80">
-            {group.label}
-          </p>
+          <p className="mt-4 px-3 py-1.5 text-xs font-semibold text-muted-foreground">{group.label}</p>
         )
       ) : null}
       {group.label && folded ? <hr className="mx-2 my-2" /> : null}
@@ -223,7 +221,7 @@ export function SidebarBody({
         <div className={cn('flex min-w-0 items-center gap-3 px-1', folded && 'px-0')} title={text.account}>
           <span
             aria-hidden
-            className="flex size-9 shrink-0 items-center justify-center rounded-full bg-primary/12 text-sm font-bold text-primary"
+            className="flex size-9 shrink-0 items-center justify-center rounded-full bg-primary text-sm font-bold text-primary-foreground"
           >
             {user.name.slice(0, 1).toUpperCase()}
           </span>

@@ -26,7 +26,9 @@ export function AuthLayout({
       <aside
         className={cn(
           'relative hidden overflow-hidden p-10 text-white lg:flex lg:flex-col xl:p-14',
-          company ? 'bg-primary' : 'bg-[linear-gradient(150deg,var(--cue-deep)_0%,var(--cue)_62%,var(--cue-bright)_130%)]',
+          company
+            ? 'bg-primary'
+            : 'bg-[linear-gradient(150deg,var(--cue-deep)_0%,var(--cue)_62%,var(--cue-bright)_130%)]',
         )}
       >
         {/* The mark, large and faint, runs off the panel's edge: the one decorative touch on the screen. */}
@@ -39,7 +41,7 @@ export function AuthLayout({
           <p className="text-[2.15rem] leading-[1.15] font-bold tracking-tight text-balance">
             {company ? text.companyPanelTitle : text.panelTitle}
           </p>
-          <ul className="mt-8 flex flex-col gap-4 text-[15px] text-white/85">
+          <ul className="mt-8 flex flex-col gap-4 text-[15px] text-white">
             {text.panelPoints.map((point) => (
               <li key={point} className="flex gap-3">
                 <span className="mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full bg-white/15">
@@ -50,14 +52,12 @@ export function AuthLayout({
             ))}
           </ul>
         </div>
-        <p className="relative mt-12 text-xs text-white/60">{company ? text.poweredBy : text.panelFoot}</p>
+        <p className="relative mt-12 text-xs text-white">{company ? text.poweredBy : text.panelFoot}</p>
       </aside>
 
       <div className="flex flex-col items-center justify-center px-4 py-10 sm:px-8">
         <div className="w-full max-w-[25rem]">
-          <div className="mb-8 lg:hidden">
-            {company ? <CompanyName company={company} /> : <CueLogo />}
-          </div>
+          <div className="mb-8 lg:hidden">{company ? <CompanyName company={company} /> : <CueLogo />}</div>
           <h1 className="text-2xl font-bold tracking-tight sm:text-[1.75rem]">{title}</h1>
           {intro ? <p className="mt-2 text-sm text-muted-foreground">{intro}</p> : <div className="h-1" />}
           <div className="mt-7">{children}</div>

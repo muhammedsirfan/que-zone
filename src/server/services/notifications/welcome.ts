@@ -37,7 +37,7 @@ export function renderWelcome(input: Omit<WelcomeInput, 'to'> & { email: string 
     '<div style="font-family:system-ui,sans-serif;font-size:16px;line-height:1.5;color:#111;max-width:560px">',
     p(lines[0]!),
     p(lines[1]!),
-    `<p style="margin:0 0 16px"><a href="${escapeHtml(input.link)}" style="display:inline-block;background:#2563eb;color:#fff;padding:12px 20px;border-radius:8px;text-decoration:none">${escapeHtml(t.button)}</a></p>`,
+    `<p style="margin:0 0 16px"><a href="${escapeHtml(input.link)}" style="display:inline-block;background:#0a7d5a;color:#fff;padding:12px 20px;border-radius:8px;text-decoration:none">${escapeHtml(t.button)}</a></p>`,
     p(lines[2]!),
     p(lines[3]!),
     `<p style="margin:0;color:#666;font-size:14px">${escapeHtml(lines[4]!)}</p>`,

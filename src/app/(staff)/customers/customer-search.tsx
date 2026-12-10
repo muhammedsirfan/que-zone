@@ -62,7 +62,7 @@ export function CustomerSearch({ initial }: { initial: Customer[] }) {
                 >
                   <span
                     aria-hidden
-                    className="flex size-9 shrink-0 items-center justify-center rounded-full bg-primary/10 text-sm font-semibold text-primary"
+                    className="flex size-9 shrink-0 items-center justify-center rounded-full bg-primary text-sm font-semibold text-primary-foreground"
                   >
                     {customer.fullName.trim().charAt(0).toUpperCase()}
                   </span>

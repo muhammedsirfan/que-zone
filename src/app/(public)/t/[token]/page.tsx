@@ -81,14 +81,6 @@ function Status({
             </span>
           )}
           <p className="min-w-0 flex-1 truncate text-lg font-bold tracking-tight">{business.name}</p>
-          {phone ? (
-            <a
-              href={`tel:${phone.replaceAll(' ', '')}`}
-              className="hidden min-h-11 items-center rounded-lg border px-4 text-sm font-medium hover:bg-muted sm:inline-flex"
-            >
-              {phone}
-            </a>
-          ) : null}
         </div>
       </header>
 
@@ -97,10 +89,8 @@ function Status({
           {ticket ? (
             <section className="overflow-hidden rounded-2xl border bg-card shadow-card">
               <div className="bg-primary px-5 py-6 text-primary-foreground sm:px-7 sm:py-8">
-                <h1 className="text-sm font-medium opacity-85">
-                  {fmt(text.ticket, { number: ticket.ticketNumber })}
-                </h1>
-                <p className="mt-4 text-sm opacity-85">{text.status}</p>
+                <h1 className="text-sm font-medium">{fmt(text.ticket, { number: ticket.ticketNumber })}</h1>
+                <p className="mt-4 text-sm">{text.status}</p>
                 <p className="text-3xl font-bold tracking-tight sm:text-4xl">{ticket.stagePublicLabel}</p>
               </div>
               <div className="p-5 sm:p-7">

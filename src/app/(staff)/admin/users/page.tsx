@@ -38,7 +38,7 @@ export default async function UsersPage() {
             <li key={member.membershipId} className="flex flex-wrap items-start gap-4 p-4 sm:p-5">
               <span
                 aria-hidden
-                className="flex size-10 shrink-0 items-center justify-center rounded-full bg-primary/10 font-bold text-primary"
+                className="flex size-10 shrink-0 items-center justify-center rounded-full bg-primary font-bold text-primary-foreground"
               >
                 {member.displayName.slice(0, 1).toUpperCase()}
               </span>

@@ -1,3 +1,4 @@
+import { DEFAULT_BRAND_COLOUR } from '@/shared/domain/colour';
 import { fill, type Vocabulary } from '@/shared/domain/vocabulary';
 import { fmt, STRINGS } from '@/shared/strings/en';
 
@@ -112,7 +113,7 @@ export function renderEmail(input: TemplateInput): RenderedEmail {
   ].join('\n');
 
   const logo = safeUrl(business.logoUrl);
-  const color = /^#[0-9a-f]{6}$/i.test(business.color) ? business.color : '#1d4ed8';
+  const color = /^#[0-9a-f]{6}$/i.test(business.color) ? business.color : DEFAULT_BRAND_COLOUR;
   const html = `<!doctype html>
 <html lang="en"><body style="margin:0;padding:0;background:#f4f4f5;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;color:#18181b">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f4f4f5"><tr><td align="center" style="padding:24px 12px">

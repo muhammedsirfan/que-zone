@@ -799,6 +799,7 @@ export const STRINGS = {
       catalogueActions: {
         plan: 'Plan edited',
         business_type: 'Business type edited',
+        business: 'Sign-in link made for the admin',
       },
     },
     systemPage: {

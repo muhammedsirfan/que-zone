@@ -134,7 +134,7 @@ export function Landing({ plans }: { plans: PricingPlan[] }) {
             <h2 className="relative max-w-xl text-3xl font-bold tracking-tight text-balance sm:text-4xl">
               {text.ctaTitle}
             </h2>
-            <p className="relative mt-3 max-w-xl text-white/80">{text.ctaBody}</p>
+            <p className="relative mt-3 max-w-xl text-white">{text.ctaBody}</p>
             <Link
               href="/login"
               className="relative mt-8 inline-flex h-12 items-center rounded-lg bg-white px-6 font-semibold text-[var(--cue-deep)] hover:bg-white/90"
@@ -161,7 +161,7 @@ function HeroTicket() {
   const steps = STRINGS.landing.stepNames;
   const at = 4;
   return (
-    <div aria-hidden className="relative mx-auto mb-20 w-full max-w-xl select-none lg:mx-0">
+    <div aria-hidden className="relative mx-auto w-full max-w-xl select-none sm:mb-20 lg:mx-0">
       <div className="rounded-3xl border bg-card p-6 shadow-raised sm:p-7">
         <div className="flex items-center justify-between gap-3">
           <span className="rounded-lg border px-2.5 py-1 font-mono text-sm font-semibold">{t.number}</span>

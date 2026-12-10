@@ -1,4 +1,4 @@
-export const DEFAULT_BRAND_COLOUR = '#1d4ed8';
+export const DEFAULT_BRAND_COLOUR = '#0a7d5a';
 
 const HEX = /^#[0-9a-f]{6}$/i;
 

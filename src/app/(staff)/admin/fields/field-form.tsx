@@ -72,7 +72,7 @@ export function FieldForm({
       className="flex flex-col gap-3 rounded-lg border p-3"
     >
       {field?.fromBusinessType ? (
-        <p className="self-start rounded bg-primary/10 px-2 py-0.5 text-xs font-medium text-primary">
+        <p className="self-start rounded bg-muted px-2 py-0.5 text-xs font-medium text-foreground">
           {text.fromType}
         </p>
       ) : null}
