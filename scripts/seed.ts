@@ -213,10 +213,10 @@ run(async () => {
     process.stdout.write(`${spec.slug}: created with admin|manager|reception|technician@${spec.slug}.test\n`);
   }
   for (const company of COMPANIES) await seedCompany(company, password);
-  const platform = await createPlatformAdmin('admin@cuezone.test', password);
-  process.stdout.write(`platform owner admin@cuezone.test: ${platform}\n`);
+  const platform = await createPlatformAdmin('admin@cuezone.ubnhb', password);
+  process.stdout.write(`platform owner admin@cuezone.ubnhb: ${platform}\n`);
   const [owner] = await withSystem((tx) =>
-    tx.execute<{ id: string }>(sql`select id from auth.users where email = 'admin@cuezone.test'`),
+    tx.execute<{ id: string }>(sql`select id from auth.users where email = 'admin@cuezone.ubnhb'`),
   );
   if (owner) await seedBilling(owner.id);
   if (owner) await seedVoice(owner.id);

@@ -4,7 +4,7 @@ Run `pnpm db:seed` (it skips anything already seeded; `pnpm db:reset` first for 
 password for every account below is `SEED_DEFAULT_PASSWORD` from `.env.local`.
 
 ## Platform owner (no company, never sees tickets)
-- `admin@cuezone.test` signs in at `/login` and lands on `/platform`.
+- `admin@cuezone.ubnhb` signs in at `/login` and lands on `/platform`.
 
 ## Demo companies
 Each company has its own sign-in page with its logo and colour: `/w/<slug>`. Every company has the

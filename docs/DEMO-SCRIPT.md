@@ -12,7 +12,7 @@ Logins are listed in [DEMO.md](DEMO.md). The companies are invented. Prices are 
 
 ## 1. Platform owner (40 s)
 
-Sign in at `/login` as `admin@cuezone.test`.
+Sign in at `/login` as `admin@cuezone.ubnhb`.
 
 - **Overview:** monthly recurring revenue, company growth chart, trials, payments due, suspended companies,
   and "needs attention".
