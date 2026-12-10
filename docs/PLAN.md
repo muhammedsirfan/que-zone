@@ -1064,6 +1064,10 @@ Design (binding, and it overrides the §2 decisions and §16 answers it lists in
 | Q142 | Can a company change its own plan from Billing (M35)? | No: the plan cards show prices for each team size and mark the current plan; changing plan is still done by the platform owner. |
 | Q143 | Default colour of a new company and of the platform portal (M35)? | Cue Zone green `#0a7d5a`; a company's saved colour always wins. |
 | Q144 | Which colour do emails use (user request, 2026-12-10)? | The Cue Zone look (dark green header, green buttons, "Powered by Cue Zone") for every email, whatever colour the company picked; the company's name and logo stay in the header. The assistant call and chat are two buttons in their own box. The company colour still styles the app and the tracking page. |
+| Q145 | A failed test sends a ticket back to Repair: email the customer "In repair" and "Quality check" again (browser test, 2026-12-10)? | No: each step is emailed once per ticket (`notification_log.payload_redacted.stage`; failed sends do not count). The estimate email now carries the total. |
+| Q146 | What does a closed ticket show on the tracking page and to the assistant (2026-12-10)? | "Finished and collected" instead of the last step's label ("Ready for collection"), except for a cancelled ticket; the assistant is told the job is finished and handed back. |
+| Q147 | What does "Email sending" on the platform System status page mean (2026-12-10)? | It logs in to the mail server on each visit (no mail sent) and shows "refused" when the login fails, plus the customer emails that failed in the last 7 days. |
+| Q148 | When does the "received" email go out (2026-12-10)? | Right after the ticket is saved: `createTicket` dispatches its events after commit, like the other writes. Event dispatch runs one at a time per process (later callers wait for it), so parallel bookings cannot empty the connection pool. |
 
 ---
 

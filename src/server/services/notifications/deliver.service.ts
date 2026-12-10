@@ -1,5 +1,5 @@
-import { and, eq } from 'drizzle-orm';
-import { businesses, customers, notificationLog, tickets, workflowStages } from '@/server/db/schema';
+import { and, desc, eq, ne, sql } from 'drizzle-orm';
+import { businesses, customers, estimates, notificationLog, tickets, workflowStages } from '@/server/db/schema';
 import { withSystem } from '@/server/db/system';
 import { withActor } from '@/server/db/with-actor';
 import { ConflictError, NotFoundError } from '@/server/lib/errors';
@@ -10,6 +10,7 @@ import { trackingUrl } from '@/server/services/qr';
 import { toBranding } from '@/server/services/tenancy';
 import { isChatOpen } from '@/server/services/billing';
 import { isVoiceOpen } from '@/server/services/voice';
+import { formatMoney } from '@/shared/domain/money';
 import { BusinessSettingsSchema } from '@/shared/schemas/tenancy';
 import { STRINGS } from '@/shared/strings/en';
 import type { NotificationChannel } from './channel';
@@ -108,7 +109,14 @@ export type DeliveryOutcome = 'sent' | 'logged' | 'failed' | 'skipped';
 async function deliver(
   ctx: Context,
   key: TemplateKey,
-  options: { eventId?: string; stageLabel?: string; ignoreSwitch?: boolean },
+  options: {
+    eventId?: string;
+    stageLabel?: string;
+    /** The step key, kept in the log so the customer hears about each step once. */
+    stageKey?: string;
+    estimateTotal?: string;
+    ignoreSwitch?: boolean;
+  },
 ): Promise<DeliveryOutcome> {
   const switchName = SWITCH[key];
   if (!options.ignoreSwitch && switchName && !ctx.settings.notifications[switchName]) return 'skipped';
@@ -125,6 +133,25 @@ async function deliver(
     if (seen) return 'skipped';
   }
 
+  if (options.stageKey) {
+    // A ticket sent back (a failed test returns it to Repair) does not tell the customer the same step again.
+    const [told] = await withSystem((tx) =>
+      tx
+        .select({ id: notificationLog.id })
+        .from(notificationLog)
+        .where(
+          and(
+            eq(notificationLog.ticketId, ctx.ticketId),
+            eq(notificationLog.templateKey, key),
+            ne(notificationLog.status, 'failed'),
+            sql`${notificationLog.payloadRedacted}->>'stage' = ${options.stageKey}`,
+          ),
+        )
+        .limit(1),
+    );
+    if (told) return 'skipped';
+  }
+
   const link = ctx.trackingRevoked ? null : trackingUrl(ctx.ticketId, ctx.trackingVersion);
   const email = renderEmail({
     key,
@@ -133,6 +160,7 @@ async function deliver(
     customerName: ctx.customerName,
     ticketNumber: ctx.ticketNumber,
     stageLabel: options.stageLabel,
+    estimateTotal: options.estimateTotal,
     trackingUrl: link,
     assistant: link ? await assistantLinks(ctx.businessId, link) : null,
   });
@@ -157,11 +185,27 @@ async function deliver(
       eventId: options.eventId,
       status: result.status,
       provider: result.provider,
-      payloadRedacted: { ticketNumber: ctx.ticketNumber },
+      payloadRedacted: {
+        ticketNumber: ctx.ticketNumber,
+        ...(options.stageKey ? { stage: options.stageKey } : {}),
+      },
     }),
   );
   if (result.status === 'failed') logger.warn('customer email failed', { ticketId: ctx.ticketId, key });
   return result.status;
+}
+
+/** The newest estimate's total (a correction is the newer row), formatted; undefined when there is none. */
+async function estimateTotal(ctx: Context): Promise<string | undefined> {
+  const [row] = await withSystem((tx) =>
+    tx
+      .select({ amountMinor: estimates.amountMinor, currency: estimates.currency })
+      .from(estimates)
+      .where(and(eq(estimates.ticketId, ctx.ticketId), eq(estimates.businessId, ctx.businessId)))
+      .orderBy(desc(estimates.createdAt))
+      .limit(1),
+  );
+  return row ? formatMoney(row.amountMinor, row.currency) : undefined;
 }
 
 /**
@@ -193,10 +237,19 @@ export async function handleEvent(event: EventLike): Promise<void> {
         .where(eq(tickets.id, event.aggregateId)),
     );
     if (!stage) return;
-    if (to === 'approval') await deliver(ctx, 'estimate_ready', { eventId: event.id });
+    if (to === 'approval') {
+      await deliver(ctx, 'estimate_ready', {
+        eventId: event.id,
+        estimateTotal: await estimateTotal(ctx),
+      });
+    }
     else if (to === 'handover') await deliver(ctx, 'ready_for_pickup', { eventId: event.id });
     else if (!stage.closesOnEnter) {
-      await deliver(ctx, 'stage_changed', { eventId: event.id, stageLabel: stage.publicLabel });
+      await deliver(ctx, 'stage_changed', {
+        eventId: event.id,
+        stageLabel: stage.publicLabel,
+        stageKey: to,
+      });
     }
   } catch (error) {
     logger.error('notification failed', { eventId: event.id, error });

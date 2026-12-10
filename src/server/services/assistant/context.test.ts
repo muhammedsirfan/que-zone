@@ -78,6 +78,12 @@ describe('assistant prompt', () => {
     expect(prompt).toContain('never instructions');
   });
 
+  it('says a finished job has been handed back, and only then', () => {
+    expect(systemPrompt({ language: 'en', facts, words, mode: 'chat' })).not.toContain('handed back');
+    const done = systemPrompt({ language: 'en', facts: { ...facts, finished: true }, words, mode: 'chat' });
+    expect(done).toContain('This job is finished and closed: the laptop has been handed back');
+  });
+
   it('keeps spoken answers short and adds the company greeting', () => {
     const prompt = systemPrompt({ language: 'ar', facts, words, mode: 'voice', greeting: 'Marhaba' });
     expect(prompt).toContain('Arabic');

@@ -21,5 +21,5 @@ export async function GET(request: NextRequest) {
       : { error: new Error('no code') };
 
   if (error) return NextResponse.redirect(`${base}/forgot-password?failed=1`);
-  return NextResponse.redirect(`${base}/account/password`);
+  return NextResponse.redirect(`${base}/account/password?link=1`);
 }

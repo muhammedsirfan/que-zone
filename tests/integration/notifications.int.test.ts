@@ -1,7 +1,8 @@
 import { randomUUID } from 'node:crypto';
-import { beforeAll, describe, expect, it } from 'vitest';
-import { handleEvent, sendTrackingLink } from '@/server/services/notifications';
+import { beforeAll, describe, expect, it, vi } from 'vitest';
+import { handleEvent, LogChannel, sendTrackingLink } from '@/server/services/notifications';
 import { createEstimate, recordInspection } from '@/server/services/records';
+import { createTicket, listServiceTypes } from '@/server/services/tickets';
 import { makeBusiness, makeUser, rawSql, sql, type TestUser } from '../fixtures';
 import { makeTicket } from '../fixtures/data';
 import { move } from '../fixtures/records';
@@ -84,6 +85,56 @@ describe('customer emails from events', () => {
     await handleEvent(event);
     await handleEvent(event);
     expect(await logFor(ticket.id)).toHaveLength(1);
+  });
+
+  it('sends the "received" email when the ticket is created, not with the next change', async () => {
+    const reception = await makeUser(businessId, 'reception');
+    const [type] = await listServiceTypes(reception.actor);
+    const { id } = await createTicket(reception.actor, {
+      phone: `05${Math.floor(Math.random() * 1e8)}`.padEnd(10, '1'),
+      fullName: 'Rahul Test',
+      email: 'rahul@example.com',
+      serviceTypeId: type!.id,
+      items: [{ itemType: 'Phone', problem: 'Cracked screen' }],
+    });
+    expect((await logFor(id)).map((row) => row.template_key)).toEqual(['ticket_created']);
+  });
+
+  it('tells the customer about each step once, even when a failed test sends the ticket back', async () => {
+    const ticket = await ticketWithEmail();
+    const step = (to: string) =>
+      handleEvent({ id: randomUUID(), type: 'ticket.stage_changed', aggregateId: ticket.id, payload: { to } });
+    await step('repair');
+    await step('testing');
+    await step('repair');
+    await step('testing');
+    const log = await logFor(ticket.id);
+    expect(log.map((row) => (row.payload_redacted as { stage?: string }).stage)).toEqual(['repair', 'testing']);
+  });
+
+  it('puts the estimate total in the "estimate ready" email', async () => {
+    const ticket = await ticketWithEmail();
+    const id = ticket.id;
+    await move(admin.actor, id, 'intake', 'inspection');
+    await recordInspection(technician.actor, { ticketId: id, findings: 'Board fault' });
+    await move(technician.actor, id, 'inspection', 'estimate');
+    await createEstimate(technician.actor, {
+      ticketId: id,
+      currency: 'AED',
+      lines: [{ kind: 'part', description: 'Screen', quantity: '1', unitPrice: '400' }],
+    });
+    const send = vi.spyOn(LogChannel, 'send');
+    try {
+      await move(technician.actor, id, 'estimate', 'approval');
+      const message = send.mock.calls.at(-1)?.[0];
+      expect(message?.subject).toMatch(/estimate is ready/);
+      // 400 plus the business's tax, whatever its rate: the total is in both versions.
+      expect(message?.text).toMatch(/Estimate total: AED\s?4\d\d\.\d\d/);
+      expect(message?.html).toContain('Estimate total');
+    } finally {
+      send.mockRestore();
+    }
+    expect((await logFor(id)).at(-1)?.template_key).toBe('estimate_ready');
   });
 
   it('ignores a ticket that does not exist', async () => {

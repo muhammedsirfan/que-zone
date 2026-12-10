@@ -296,7 +296,11 @@ export async function getPublicStatusForTicket(
         ? // Same order as the staff screens: brand, model, then what it is.
           [row.itemBrand, row.itemModel, row.itemType].filter(Boolean).join(' ')
         : null,
-      stagePublicLabel: row.stagePublicLabel,
+      // A finished job stays on its last step (Handover says "Ready for collection"), so say it is done.
+      stagePublicLabel:
+        closed && row.resolution && row.resolution !== 'cancelled'
+          ? fill(STRINGS.publicStatus.collected, vocabulary)
+          : row.stagePublicLabel,
       onHold: row.onHold,
       holdReasonPublic:
         row.onHold && row.holdReason ? STRINGS.publicStatus.holdReasons[row.holdReason] : null,

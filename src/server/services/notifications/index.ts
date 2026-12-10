@@ -1,4 +1,4 @@
-export { EmailChannel } from './email-channel';
+export { EmailChannel, verifyMailServer } from './email-channel';
 export { LogChannel, SmsChannel, WhatsAppChannel } from './log-channel';
 export { handleEvent, sendTrackingLink, type DeliveryOutcome } from './deliver.service';
 export { renderEmail, TEMPLATE_KEYS, type TemplateInput, type TemplateKey } from './templates';

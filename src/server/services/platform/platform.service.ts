@@ -113,7 +113,8 @@ async function companyRows(businessId?: string): Promise<CompanyRow[]> {
   return Promise.all(
     base.list.map(async (company) => {
       const lastTicketAt = asDate(counts.get(company.id)?.last);
-      const state = await getBillingState(company.id, { lastTicketAt });
+      // A new company with no tickets yet counts its quiet days from when it was created.
+      const state = await getBillingState(company.id, { lastTicketAt: lastTicketAt ?? company.createdAt });
       return {
         ...company,
         staffCount: staff.get(company.id)?.n ?? 0,

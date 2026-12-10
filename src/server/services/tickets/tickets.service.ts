@@ -1,7 +1,7 @@
 import { and, desc, eq, inArray, isNull, sql } from 'drizzle-orm';
 import { z } from 'zod';
 import { customers, memberships, serviceTypes, tickets, workflowStages } from '@/server/db/schema';
-import { withActor } from '@/server/db/with-actor';
+import { currentTx, withActor } from '@/server/db/with-actor';
 import {
   ConflictError,
   ForbiddenError,
@@ -56,7 +56,10 @@ export async function createTicket(
   if (input.assignedTechnicianId) assertCan(actor, 'ticket.assign');
 
   // One transaction: a failure leaves neither a customer nor a used ticket number behind.
-  return withActor(actor, async (tx) => {
+  // The "we have received it" email goes out once it has committed, not with the next change (a caller
+  // with its own transaction dispatches after its own commit).
+  const joined = !!currentTx();
+  const created = await withActor(actor, async (tx) => {
     const types = await listServiceTypes(actor);
     if (!types.some((t) => t.id === input.serviceTypeId)) {
       throw new ValidationError(undefined, 'QZ_SERVICE_TYPE', STRINGS.errors.QZ_SERVICE_TYPE);
@@ -144,6 +147,8 @@ export async function createTicket(
     });
     return row;
   });
+  if (!joined) await events.dispatchPending();
+  return created;
 }
 
 const summaryColumns = {

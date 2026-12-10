@@ -59,8 +59,32 @@ async function dispatchBatch(failed: string[]): Promise<number> {
   });
 }
 
-/** Delivers waiting events. Never throws: the change that caused them is already saved. */
-export async function dispatchPending(): Promise<void> {
+let running: Promise<void> | null = null;
+let again = false;
+
+/**
+ * Delivers waiting events. Never throws: the change that caused them is already saved. One run at a time
+ * per process: a handler opens its own connections while the batch holds one, so twenty parallel runs
+ * (twenty tickets booked at once) would empty the pool and wait on each other. A caller that arrives
+ * during a run waits for it, and the run goes round once more so that caller's events are delivered too.
+ */
+export function dispatchPending(): Promise<void> {
+  if (running) {
+    again = true;
+    return running;
+  }
+  running = (async () => {
+    do {
+      again = false;
+      await dispatchRound();
+    } while (again);
+  })().finally(() => {
+    running = null;
+  });
+  return running;
+}
+
+async function dispatchRound(): Promise<void> {
   const failed: string[] = [];
   try {
     for (let round = 0; round < 20; round += 1) {

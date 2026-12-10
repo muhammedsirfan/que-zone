@@ -3,6 +3,7 @@ import {
   businesses,
   callSessions,
   invoices,
+  notificationLog,
   platformAuditLog,
   subscriptionEvents,
   walletLedger,
@@ -243,7 +244,10 @@ export async function listActivity(
 }
 
 export interface SystemStatus {
-  email: 'smtp' | 'log';
+  /** `smtp`: the server took our login; `refused`: it is set but the login failed; `log`: none is set. */
+  email: 'smtp' | 'refused' | 'log';
+  /** Customer emails that failed in the last 7 days, and when the newest one failed. */
+  failedEmails: { count: number; lastAt: Date | null };
   appBaseUrl: string;
   database: boolean;
   version: string;
@@ -262,8 +266,22 @@ export async function getSystemStatus(_platform: PlatformContext): Promise<Syste
       error: error instanceof Error ? error.message : String(error),
     });
   }
+  // Loaded on use: the notifications module depends on modules that depend on this one.
+  const { verifyMailServer } = await import('@/server/services/notifications');
+  const since = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000);
+  const [mailOk, failed] = await Promise.all([
+    env.SMTP_HOST ? verifyMailServer() : Promise.resolve(false),
+    withSystem((tx) =>
+      tx
+        .select({ count: sql<number>`count(*)::int`, lastAt: sql<Date | null>`max(${notificationLog.createdAt})` })
+        .from(notificationLog)
+        .where(and(eq(notificationLog.status, 'failed'), gte(notificationLog.createdAt, since))),
+    ).catch(() => []),
+  ]);
+  const lastAt = failed[0]?.lastAt ?? null;
   return {
-    email: env.SMTP_HOST ? 'smtp' : 'log',
+    email: !env.SMTP_HOST ? 'log' : mailOk ? 'smtp' : 'refused',
+    failedEmails: { count: failed[0]?.count ?? 0, lastAt: lastAt ? new Date(lastAt) : null },
     appBaseUrl: env.APP_BASE_URL,
     database,
     version: process.env.npm_package_version ?? APP_VERSION,

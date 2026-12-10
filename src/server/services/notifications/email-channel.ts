@@ -45,3 +45,18 @@ export const EmailChannel: NotificationChannel = {
     }
   },
 };
+
+/**
+ * Logs in to the mail server without sending anything, for the platform's System status page. A server
+ * named in the settings can still refuse the login (a blocked IP, a changed key), so "set" is not "working".
+ */
+export async function verifyMailServer(): Promise<boolean> {
+  if (!getEnv().SMTP_HOST) return false;
+  try {
+    await getTransporter().verify();
+    return true;
+  } catch (error) {
+    logger.warn('mail server check failed', { error });
+    return false;
+  }
+}

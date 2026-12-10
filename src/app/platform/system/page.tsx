@@ -1,10 +1,11 @@
-import { Database, Globe, Mail, Package } from 'lucide-react';
+import { Database, Globe, Mail, MailWarning, Package } from 'lucide-react';
 import type { Metadata } from 'next';
 import { PageHeader } from '@/components/app/page-header';
 import { StatusChip } from '@/components/app/status-chip';
 import { requirePlatformAdmin } from '@/server/auth/platform';
 import { getSystemStatus } from '@/server/services/platform';
-import { STRINGS } from '@/shared/strings/en';
+import { formatDateTime } from '../parts';
+import { fmt, STRINGS } from '@/shared/strings/en';
 
 export const metadata: Metadata = { title: STRINGS.platform.systemPage.title };
 
@@ -17,8 +18,26 @@ export default async function PlatformSystemPage() {
     {
       icon: Mail,
       label: text.email,
-      value: status.email === 'smtp' ? text.emailSmtp : text.emailLog,
-      tone: status.email === 'smtp' ? ('success' as const) : ('warning' as const),
+      value:
+        status.email === 'smtp' ? text.emailSmtp : status.email === 'refused' ? text.emailRefused : text.emailLog,
+      tone:
+        status.email === 'smtp'
+          ? ('success' as const)
+          : status.email === 'refused'
+            ? ('danger' as const)
+            : ('warning' as const),
+    },
+    {
+      icon: MailWarning,
+      label: text.failedEmails,
+      value:
+        status.failedEmails.count === 0
+          ? text.failedNone
+          : fmt(text.failedSome, {
+              count: status.failedEmails.count,
+              at: status.failedEmails.lastAt ? formatDateTime(status.failedEmails.lastAt) : '',
+            }),
+      tone: status.failedEmails.count === 0 ? ('success' as const) : ('danger' as const),
     },
     { icon: Globe, label: text.address, value: status.appBaseUrl, hint: text.addressHint },
     {

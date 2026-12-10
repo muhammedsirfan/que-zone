@@ -41,6 +41,8 @@ export interface TemplateInput {
   ticketNumber: string;
   /** The customer-facing name of the new step, for `stage_changed`. */
   stageLabel?: string;
+  /** The estimate total, already formatted with its currency, for `estimate_ready`. */
+  estimateTotal?: string;
   /** Null when the customer link is switched off. */
   trackingUrl: string | null;
   /** The assistant's call and chat pages (M32), when the company offers them; null otherwise. */
@@ -96,11 +98,14 @@ export function renderEmail(input: TemplateInput): RenderedEmail {
   const callLabel = say(STRINGS.email.callButton);
   const chatLabel = say(STRINGS.email.chatButton);
   const stage = input.key === 'stage_changed' && input.stageLabel ? input.stageLabel : null;
+  const total = input.key === 'estimate_ready' && input.estimateTotal ? input.estimateTotal : null;
+  const totalLabel = say(STRINGS.email.totalLabel);
 
   const text = [
     greeting,
     '',
     body,
+    ...(total ? ['', `${totalLabel}: ${total}`] : []),
     ...(link ? ['', `${open}:`, link] : []),
     ...(callUrl || chatUrl
       ? [
@@ -134,6 +139,7 @@ export function renderEmail(input: TemplateInput): RenderedEmail {
     emailFacts([
       { label: say(STRINGS.email.ticketLabel), value: ticketNumber },
       ...(stage ? [{ label: say(STRINGS.email.stepLabel), value: stage }] : []),
+      ...(total ? [{ label: totalLabel, value: total }] : []),
     ]),
     link
       ? `${emailButton(link, open, 'primary', true)}

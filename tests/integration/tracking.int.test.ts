@@ -1,5 +1,6 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import { addNote } from '@/server/services/notes';
+import { completeTicket } from '@/server/services/workflow';
 import { getTrackingUrl } from '@/server/services/qr';
 import { correctRecord, createEstimate, recordInspection } from '@/server/services/records';
 import {
@@ -11,7 +12,7 @@ import {
 } from '@/server/services/tracking';
 import { makeBusiness, makeUser, rawSql, sql, type TestUser } from '../fixtures';
 import { makeTicket } from '../fixtures/data';
-import { move } from '../fixtures/records';
+import { move, record } from '../fixtures/records';
 
 let businessId: string;
 let admin: TestUser;
@@ -102,6 +103,17 @@ describe('the customer decides', () => {
         where t.id = ${id}`,
     );
     expect(row).toEqual({ stage: 'handover', resolution: 'returned_unrepaired' });
+  });
+
+  it('a finished job no longer says it is waiting to be collected', async () => {
+    const { id, token, estimateId } = await atApproval();
+    await decide(token, { estimateId, decision: 'rejected', name: 'Mona' });
+    expect((await getView(token))!.ticket!.stagePublicLabel).toBe('Ready for collection');
+    await record.handover({ businessId, ticketId: id });
+    await completeTicket(reception.actor, { ticketId: id });
+    const ticket = (await getView(token))!.ticket!;
+    expect(ticket.closed).toBe(true);
+    expect(ticket.stagePublicLabel).toBe('Finished and collected');
   });
 
   it('a second decision is refused, and a name is required', async () => {

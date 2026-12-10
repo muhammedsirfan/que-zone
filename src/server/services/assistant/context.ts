@@ -101,6 +101,9 @@ export function systemPrompt({ language, facts, words, mode, greeting }: PromptI
     `You are the customer assistant of ${facts.business}. You help one customer with their ${words.ticket} ${facts.ticketNumber}${facts.item ? ` (${words.item}: ${facts.item})` : ''}.`,
     LANGUAGE_RULE[language],
     style,
+    facts.finished
+      ? `This ${words.ticket} is finished and closed: the ${words.item} has been handed back, so it is not waiting to be collected. The outcome is in "outcome".`
+      : '',
     'Use only the facts below and your tools. Never guess a date, price, cause or anything else that is not in the facts; say you do not know and offer a callback from the staff.',
     'You can book a callback with the request_callback tool; ask when suits the customer first if they have not said. Call get_ticket_status if the customer asks whether something changed.',
     `You cannot change the ${words.ticket}, approve or reject an estimate, or take a payment: the customer approves an estimate on their tracking page. You know nothing about other customers or other ${words.ticket}s; say you can only help with this one.`,
