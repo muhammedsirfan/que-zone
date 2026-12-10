@@ -291,13 +291,14 @@ Each milestone ends with: typecheck, lint, `pnpm test`, the new integration test
 | M16 | Labels and scanning | QR staff-only `/s/`, label designer with live preview, layouts, PDF at exact size, batch per item, `PrinterAdapter`, `/scan` camera and USB scanner, global scanner listener |
 | M17 | Board, estimates, handover | Kanban board (drag to a step when no record is needed, else opens the next-step box), awaiting-parts badge and filter, estimate lines and VAT, handover checklist by scan, intake receipt and handover note |
 | M18 | Tracking and email | tracking token and page (timeline, public notes, approve/decline, callback request), notification channels, SMTP and Mailpit, four customer emails, staff invites, password reset |
-| M19 | Plans, billing, Super Admin | plans and bands editor, subscriptions, trials, suspend/reactivate, staff limits with upgrade prompt, feature flags, wallet, ledger, top-ups, invoices, warnings, platform overview, companies, company detail, privacy test |
-| M20 | Voice readiness | voice settings (locked on Starter), API keys, agent API, call log, callbacks queue, metering into billing, simulator, provider interface, web-call placeholder page |
-| M21 | Reports | company reports, charts, CSV and PDF export; MRR and growth history on the platform overview |
-| M22 | UX polish and onboarding | command bar, welcome wizard, skeletons, empty states, confirm dialogs, audit log screen, accessibility pass (axe), phone and tablet layout pass |
-| M23 | Harden and hand over | full `pnpm check` and browser suite, fix failures, update broken tests (AT5 and QR tests change by design), README with feature map, `docs/DEMO-SCRIPT.md`, deferred list, PLAN, SRS and CLAUDE.md updated |
+| M19 | Business types and labels (added 2026-12-10, see §17) | Super Admin manages business types and their fields; a company gets its fields from its type and adds its own; no service-type choice at intake; label size, copies and preset chosen at print time; QR branding options |
+| M20 | Plans, billing, Super Admin | plans and bands editor, subscriptions, trials, suspend/reactivate, staff limits with upgrade prompt, feature flags, wallet, ledger, top-ups, invoices, warnings, platform overview, companies, company detail, privacy test |
+| M21 | Voice readiness | voice settings (locked on Starter), API keys, agent API, call log, callbacks queue, metering into billing, simulator, provider interface, web-call placeholder page |
+| M22 | Reports | company reports, charts, CSV and PDF export; MRR and growth history on the platform overview |
+| M23 | UX polish and onboarding | command bar, welcome wizard, skeletons, empty states, confirm dialogs, audit log screen, accessibility pass (axe), phone and tablet layout pass |
+| M24 | Harden and hand over | full `pnpm check` and browser suite, fix failures, update broken tests (AT5 and QR tests change by design), README with feature map, `docs/DEMO-SCRIPT.md`, deferred list, PLAN, SRS and CLAUDE.md updated |
 
-**Cut line if time runs short:** M14 to M20 carry the demo script. M21 can fall back to the existing dashboard. M22 is polish.
+**Cut line if time runs short:** M14 to M21 carry the demo script. M22 can fall back to the existing dashboard. M23 is polish. (Numbers moved up by one on 2026-12-10; older text that says M19 to M23 for billing to hand-over means M20 to M24.)
 
 ---
 
@@ -402,3 +403,31 @@ Each is pinned at install and recorded in CLAUDE.md; I read its current docs bef
 | Scope vs one evening | Order along the demo; cut line in §10 |
 | Browser print is not exact-mm | Server PDF is the exact path; browser print is labelled "quick print" |
 | Seeded "real-looking" names collide with real companies | All demo names are invented; nothing imitates a real brand |
+
+---
+
+## 17. Change of 2026-12-10: business types and labels (user request after M18)
+
+**What the user asked.** "Super Admin sets the business types; a company's fields come from the type it was given; the company adds its own extra fields. Why does New ticket still offer laptop and car? When is the QR done properly: size of the print, white-labelled per company?" Also: email will go through **Brevo** (free, 300 a day); the user sends the account details later.
+
+**Where things stand.** Today the four types (electronics, vehicles, appliances, other) are fixed in code (`tenancy/defaults/templates.ts`); the Super Admin can pick one when creating a company but cannot add or change them. Each type gives a company one service type, so New ticket shows no choice; the choice appears only for a company with two or more service types (the old `demo` seed has laptop and car, which is what the user saw). Company extra fields already exist (Admin, Fields). Labels: M16 built the designer (exact mm size, logo, name, border, QR position, fields, live preview, exact-size PDF, one per item), but the size comes from the service type's default and cannot be picked when printing.
+
+### M19 contents
+1. **Business types as data.** Global tables (D6 allow-list, read by signed-in users, written only by the platform service): `business_types` (`key, name, description, vocabulary jsonb, item_identifier_label, label_width_mm, label_height_mm, is_active, position`) and `business_type_fields` (`business_type_id, key, label, type, options, is_required, is_public, position`). Seeded from today's four templates plus **Mobile phones** and **Laptops**. `businesses.business_type_id` records the type.
+2. **Super Admin screen** `/platform/business-types`: list, add, edit name, words, identifier label, default label size and fields (add, reorder, switch off), deactivate. Audited. Changes apply to companies created afterwards. Existing companies keep their copy, so their own changes are never overwritten (assumption Q92). A "copy new fields to existing companies" button adds missing fields only (Q93).
+3. **Create company** picks from the active business types (replaces the fixed list). Provisioning copies the type's words, identifier label, fields and label size.
+4. **Company fields:** Admin, Fields shows the type's fields marked "from your business type" (the company can hide them, not delete them) and the company's own fields, which it adds, edits and orders freely. Intake shows both.
+5. **No service-type choice at intake.** A company has one service type unless its admin adds more in Admin, Service types (kept, under "Advanced"). The old `demo` seed business is reduced to one type; the vehicles demo stays a separate company (Falcon Auto Service).
+6. **Labels at print time:** a "Print labels" dialog: choose the preset (size), which items, copies per item, then PDF or browser print. The default preset comes from the business type and can be changed per company. Add common sizes as presets (40×30, 50×25, 50×50, 62×29, 100×50, 100×75 mm) and "custom size".
+7. **White-labelled labels and QR:** company logo, name, phone and colour on the label (already possible, now on by default from the type); optional logo in the centre of the QR (error correction raised to H, logo at most 20% of the QR, the PDF and preview check it still decodes with jsQR before saving the preset); QR colour dark-only (must stay readable). The customer tracking QR on the receipt gets the same branding.
+8. **Brevo:** no code. Set `SMTP_HOST=smtp-relay.brevo.com`, `SMTP_PORT=587`, `SMTP_USER` (Brevo SMTP login), `SMTP_PASSWORD` (Brevo SMTP key, not the API key), `SMTP_FROM` (an address verified in Brevo). Documented in `.env.example` and DEPLOYMENT.md.
+9. **Tests:** cross-tenant reads of the global tables are allowed but writes refused for non-platform users; a type change does not touch existing companies; provisioning copies fields; intake with one type shows no choice; label job with chosen preset and copies; QR with logo decodes.
+
+### New assumptions
+| # | Question | Default |
+|---|---|---|
+| Q92 | Does editing a business type change companies that already use it? | No. It applies to new companies; existing ones keep their copy. |
+| Q93 | How do existing companies get a new type field? | Super Admin presses "copy new fields"; only missing keys are added, nothing is changed or removed. |
+| Q94 | Can a company delete a field that came from its type? | No, only hide it, so reports across one type stay comparable. Its own fields it may delete. |
+| Q95 | Logo inside the QR | Optional, off by default; refused if the result does not decode. |
+
