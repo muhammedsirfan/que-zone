@@ -20,7 +20,8 @@ const SUBSCRIPTIONS: {
 }[] = [
   { slug: 'laptops', plan: 'voice', band: 0, trialDays: 0, extra: 'wallet' },
   { slug: 'autocare', plan: 'voice', band: 1, trialDays: 14 },
-  { slug: 'mobile', plan: 'starter', band: 0, trialDays: 0 },
+  // Voice with a low balance: the demo's 6-minute call pushes it into auto-block (spec §12, §13 step 10).
+  { slug: 'mobile', plan: 'voice', band: 0, trialDays: 0 },
   { slug: 'coolfix', plan: 'starter', band: 0, trialDays: 0, extra: 'overdue' },
   { slug: 'demo', plan: 'starter', band: 0, trialDays: 30 },
   { slug: 'vehicles', plan: 'starter', band: 0, trialDays: 3 },

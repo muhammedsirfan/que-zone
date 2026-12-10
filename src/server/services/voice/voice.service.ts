@@ -100,9 +100,16 @@ export async function getConfig(
   const [branding, voice, [row]] = await Promise.all([
     getBranding(businessId),
     getVoiceConfig(businessId),
-    withSystem((tx) =>
-      tx.select({ timezone: businesses.timezone }).from(businesses).where(eq(businesses.id, businessId)),
-    ),
+    withSystem(async (tx) => {
+      // Every agent request leaves a row with the key that made it (spec §9).
+      await audit.record(tx, caller.actor, 'agent.config', 'business', businessId, undefined, {
+        keyId: caller.keyId,
+      });
+      return tx
+        .select({ timezone: businesses.timezone })
+        .from(businesses)
+        .where(eq(businesses.id, businessId));
+    }),
   ]);
   return { businessName: branding.name, voice, timezone: row?.timezone ?? 'UTC' };
 }
@@ -230,7 +237,11 @@ export async function requestCallback(
   return withSystem(async (tx) => {
     const ticket = await findTicket(tx, actor.businessId, ticketNumber);
     if (!ticket) throw new NotFoundError();
-    return { created: await openCallback(tx, actor, ticket, input, keyId) };
+    const created = await openCallback(tx, actor, ticket, input, keyId);
+    if (!created) {
+      await audit.record(tx, actor, 'callback.request', 'ticket', ticket.id, undefined, { keyId, created });
+    }
+    return { created };
   });
 }
 
@@ -280,6 +291,7 @@ async function finishCall(
     ticketNumber?: string;
     verified: boolean;
   },
+  keyId: string | null,
 ): Promise<{ costMinor: number }> {
   const ticket = end.ticketNumber ? await findTicket(tx, actor.businessId, end.ticketNumber) : null;
   const ended = await tx
@@ -315,6 +327,7 @@ async function finishCall(
   });
   await tx.update(callSessions).set({ costMinor, ledgerId }).where(eq(callSessions.id, callId));
   await audit.record(tx, actor, 'call.end', 'call', callId, undefined, {
+    keyId,
     outcome: end.outcome,
     durationSeconds: end.durationSeconds,
     costMinor,
@@ -340,11 +353,11 @@ export async function endCall(
   callId: string,
   raw: unknown,
 ): Promise<{ costMinor: number }> {
-  const { actor } = caller;
+  const { actor, keyId } = caller;
   assertCan(actor, 'agent.lookup');
   const input = EndCallSchema.parse(raw);
   if (!/^[0-9a-f-]{36}$/i.test(callId)) throw new NotFoundError();
-  return withSystem((tx) => finishCall(tx, actor, callId, input));
+  return withSystem((tx) => finishCall(tx, actor, callId, input, keyId));
 }
 
 /**
@@ -366,7 +379,7 @@ export async function recordProviderCall(
     if (ticket && event.outcome === 'note_added' && event.summary) {
       await recordAgentNote(tx, actor, { ticketId: ticket.id, body: event.summary, keyId: null });
     }
-    const { costMinor } = await finishCall(tx, actor, id, event);
+    const { costMinor } = await finishCall(tx, actor, id, event, null);
     return { id, costMinor };
   });
 }

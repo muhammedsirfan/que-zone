@@ -100,6 +100,11 @@ describe('agent API keys', () => {
     expect(c.key.startsWith(stored!.key_prefix)).toBe(true);
 
     expect((await json(await getConfigRoute(call(c.key)))).status).toBe(200);
+    const configAudit = await rawSql<{ n: number }>(
+      sql`select count(*)::int as n from audit_log
+          where business_id = ${c.businessId} and action = 'agent.config' and after->>'keyId' is not null`,
+    );
+    expect(configAudit[0]!.n).toBe(1);
     const [listed] = await listApiKeys(c.admin.actor);
     expect(listed!.lastUsedAt).not.toBeNull();
 
@@ -171,6 +176,14 @@ describe('agent notes and callbacks', () => {
     expect(first.body.data).toEqual({ created: true });
     const second = await json(await postCallback(call(c.key, {}), p));
     expect(second.body.data).toEqual({ created: false });
+    // Every agent request leaves an audit row carrying the key (spec §9).
+    const keyId = (await listApiKeys(c.admin.actor))[0]!.id;
+    const rows = await rawSql<{ action: string; key: string | null }>(
+      sql`select action, after->>'keyId' as key from audit_log
+          where business_id = ${c.businessId} and actor_type = 'agent' order by occurred_at`,
+    );
+    expect(rows.map((r) => r.action)).toEqual(['note.add', 'callback.request', 'callback.request']);
+    expect(rows.every((r) => r.key === keyId)).toBe(true);
     const queue = await listOpenCallbacks(c.admin.actor);
     expect(queue).toHaveLength(1);
     expect(queue[0]).toMatchObject({
@@ -221,6 +234,12 @@ describe('calls and metering', () => {
       sql`select kind, call_session_id from wallet_ledger where business_id = ${c.businessId} and kind = 'call_charge'`,
     );
     expect(ledger).toEqual([{ kind: 'call_charge', call_session_id: id }]);
+    const callAudit = await rawSql<{ action: string; key: string | null }>(
+      sql`select action, after->>'keyId' as key from audit_log
+          where business_id = ${c.businessId} and action in ('call.start', 'call.end')`,
+    );
+    expect(callAudit.map((r) => r.action).sort()).toEqual(['call.end', 'call.start']);
+    expect(callAudit.every((r) => r.key !== null)).toBe(true);
     const ent = await getEntitlements(c.businessId);
     expect(ent.balanceMinor).toBe(10_000 - Number(row!.cost_minor));
     const raw = await rawSql<{ n: number }>(

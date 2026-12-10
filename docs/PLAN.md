@@ -1041,6 +1041,7 @@ Design (binding, and it overrides the §2 decisions and §16 answers it lists in
 | Q121 | How do reports read data (M22)? | Through RLS as the signed-in user (`withActor`). |
 | Q122 | Export format (M22) | CSV of `section,label,value` rows plus a per-period table (UTF-8 with BOM, formulas defused); PDF is an A4 summary of the same tables, no charts. |
 | Q123 | Platform MRR history (M22) | Replayed from `subscription_events` at each month end: paying from `created` or `reactivated` at the latest price; a trial, suspension or cancellation stops it. This month shows the live MRR (Q103). Growth = companies created per month. The seed backdates the demo companies and their first paid event. |
+| Q124 | Demo plans (M21 follow-up) | PhoneDoc (`mobile`) is on Voice, prepaid, with 40 seeded calls and a 2.00 AED balance, so the demo's 6-minute Arabic call blocks it (spec §12, §13 step 10). Falcon Auto (`autocare`) stays the Voice trial M20 seeded (spec §12 says Starter): it shows a trial and an empty-wallet block; the Starter lock is shown by `coolfix`, `demo` and `vehicles`. |
 
 ---
 

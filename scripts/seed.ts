@@ -219,7 +219,7 @@ run(async () => {
     tx.execute<{ id: string }>(sql`select id from auth.users where email = 'super@platform.test'`),
   );
   if (owner) await seedBilling(owner.id);
-  await seedVoice();
+  if (owner) await seedVoice(owner.id);
   await seedHistory();
   process.stdout.write('Password: see SEED_DEFAULT_PASSWORD in .env.local\n');
 });
