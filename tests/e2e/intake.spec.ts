@@ -97,6 +97,8 @@ test('an admin adds a staff user and sees the temporary password once', async ({
   await page.goto('/admin/users');
   await page.getByLabel(STRINGS.users.name, { exact: true }).fill('Second Technician');
   await page.getByLabel(STRINGS.users.email, { exact: true }).fill(`${testInfo.project.name}-${admin.email}`);
+  // No role is picked for you (the first in the list is usually Admin).
+  await page.getByLabel(STRINGS.users.role, { exact: true }).selectOption('technician');
   await page.getByRole('button', { name: STRINGS.users.add }).click();
   await expect(page.getByRole('status')).toContainText(STRINGS.users.created);
 });
