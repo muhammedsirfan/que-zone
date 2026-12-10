@@ -3,6 +3,74 @@ import { DEFAULT_VOCABULARY, fillDeep } from '@/shared/domain/vocabulary';
 /** Every user-facing string lives here (PLAN D19). Some texts hold word tokens such as `{item}` (see vocabulary.ts). */
 export const STRINGS = {
   app: { name: 'Cue Zone', description: 'Service ticketing for repair and service businesses' },
+  landing: {
+    navLabel: 'Sections',
+    navHow: 'How it works',
+    navFeatures: 'Features',
+    navPricing: 'Pricing',
+    signIn: 'Sign in',
+    seePlans: 'See plans and prices',
+    heroTitle: 'Run your repair shop from drop‑off to pick‑up.',
+    heroBody:
+      'Cue Zone takes in every job with photos and a signature, prints its QR tag, moves it through your steps and keeps the customer up to date, so nobody has to ask where their device is.',
+    heroNote: 'Built for phone, laptop, electronics, appliance and car service shops.',
+    howTitle: 'Every job follows the same clear path',
+    howBody: 'Your staff always know the next step, and your customers can see it too.',
+    steps: [
+      {
+        title: 'Take it in',
+        body: 'Customer, items, photos, accessories and a signature in about a minute.',
+      },
+      { title: 'Tag it', body: 'Print a QR label for each item. Scan it later to open the job at once.' },
+      { title: 'Fix it', body: 'Inspect, estimate, get the customer’s approval online, repair and test.' },
+      { title: 'Hand it back', body: 'Scan every item at the counter, take payment and close the job.' },
+    ],
+    featuresTitle: 'Everything the counter and the workshop need',
+    featuresBody: 'One system for the front desk, the technicians and the owner, on any screen.',
+    features: [
+      {
+        title: 'Quick intake',
+        body: 'Several items per job, photos, custom questions and the customer’s signature.',
+      },
+      {
+        title: 'Labels and scanning',
+        body: 'QR labels in your size. Scan with the camera or a USB scanner.',
+      },
+      {
+        title: 'Board and dashboards',
+        body: 'Drag jobs between steps. Each person sees what needs them today.',
+      },
+      { title: 'Customer tracking', body: 'A private link to follow the repair and approve the estimate.' },
+      { title: 'AI assistant', body: 'Customers chat or talk to an assistant in English, Arabic or Hindi.' },
+      { title: 'Reports', body: 'Turnaround, revenue and workload, with CSV and PDF downloads.' },
+      {
+        title: 'Your words, your steps',
+        body: 'Rename steps and terms, add questions, and use your logo and colour.',
+      },
+      { title: 'Safe by design', body: 'Each company’s data is kept apart, and every change is logged.' },
+    ],
+    pricingTitle: 'Simple monthly plans',
+    pricingBody: 'Pick the size of your team. Every plan includes tickets, labels, tracking and emails.',
+    pricingNote: 'Prices are per month. AI use beyond what a plan includes is paid from prepaid credits.',
+    ctaTitle: 'Ready to bring your shop into Cue Zone?',
+    ctaBody: 'Your company account is set up for you, with your steps, labels and staff ready to sign in.',
+    footer: 'Service ticketing for repair and service businesses.',
+    stepNames: ['Intake', 'Inspection', 'Estimate', 'Approval', 'Repair', 'Testing', 'Handover'],
+    demo: {
+      number: 'GLC-000046',
+      chip: 'Approved',
+      item: 'MacBook Air 13" · battery and keyboard',
+      customer: 'Tariq Mahmoud',
+      facts: [
+        { label: 'Technician', value: 'Arjun' },
+        { label: 'Estimate', value: 'AED 640' },
+        { label: 'Expected', value: 'Thu 12 Dec' },
+      ],
+      phoneTitle: 'What the customer sees',
+      phoneStatus: 'Being repaired',
+      phoneButton: 'Call me back',
+    },
+  },
   nav: {
     theme: 'Appearance',
     themes: { light: 'Light', dark: 'Dark', system: 'Same as device' },
@@ -318,7 +386,7 @@ export const STRINGS = {
     brandedTitle: 'Sign in · {business}',
     brandedHeading: 'Staff sign-in',
     poweredBy: 'Powered by Cue Zone',
-    panelTitle: 'Every repair, from drop-off to pick-up, in one place.',
+    panelTitle: 'Every repair, from drop‑off to pick‑up, in one place.',
     companyPanelTitle: 'Sign in to see today’s work.',
     panelPoints: [
       'Take in a job in a minute, with photos and a printed tag.',
@@ -940,6 +1008,7 @@ export const STRINGS = {
       'Chats and calls beyond what your plan includes are paid from these credits. When they run out the AI pauses; tickets keep working.',
     buyCredits: 'Buy credits',
     pack: 'Buy {amount}',
+    buy: 'Buy',
     topUp: 'Top up',
     amount: 'Amount ({currency})',
     topUpHint: 'Payments are simulated in this demo: the money arrives at once.',

@@ -33,39 +33,39 @@ export default async function UsersPage() {
         }
       />
       <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_26rem]">
-      <ul className="flex flex-col divide-y overflow-hidden rounded-2xl border bg-card shadow-card">
-        {staff.map((member) => (
-          <li key={member.membershipId} className="flex flex-wrap items-start gap-4 p-4 sm:p-5">
-            <span
-              aria-hidden
-              className="flex size-10 shrink-0 items-center justify-center rounded-full bg-primary/10 font-bold text-primary"
-            >
-              {member.displayName.slice(0, 1).toUpperCase()}
-            </span>
-            <div className="min-w-0 flex-1">
-            <p className="flex flex-wrap items-center gap-2">
-              <span className="font-semibold">{member.displayName}</span>
-              <Badge variant="secondary">{member.roleName}</Badge>
-              <Badge variant="outline">
-                {member.isActive ? STRINGS.users.active : STRINGS.users.inactive}
-              </Badge>
-            </p>
-            <p className="text-sm text-muted-foreground">{member.email}</p>
-            {member.isActive && member.userId !== actor.userId ? (
-              <MemberControls
-                membershipId={member.membershipId}
-                name={member.displayName}
-                roleKey={member.roleKey}
-                roles={roles}
-              />
-            ) : null}
-            </div>
-          </li>
-        ))}
-      </ul>
-      <Panel title={STRINGS.users.add} className="xl:sticky xl:top-20">
-        <AddUserForm roles={roles} />
-      </Panel>
+        <ul className="flex flex-col divide-y overflow-hidden rounded-2xl border bg-card shadow-card">
+          {staff.map((member) => (
+            <li key={member.membershipId} className="flex flex-wrap items-start gap-4 p-4 sm:p-5">
+              <span
+                aria-hidden
+                className="flex size-10 shrink-0 items-center justify-center rounded-full bg-primary/10 font-bold text-primary"
+              >
+                {member.displayName.slice(0, 1).toUpperCase()}
+              </span>
+              <div className="min-w-0 flex-1">
+                <p className="flex flex-wrap items-center gap-2">
+                  <span className="font-semibold">{member.displayName}</span>
+                  <Badge variant="secondary">{member.roleName}</Badge>
+                  <Badge variant="outline">
+                    {member.isActive ? STRINGS.users.active : STRINGS.users.inactive}
+                  </Badge>
+                </p>
+                <p className="text-sm text-muted-foreground">{member.email}</p>
+                {member.isActive && member.userId !== actor.userId ? (
+                  <MemberControls
+                    membershipId={member.membershipId}
+                    name={member.displayName}
+                    roleKey={member.roleKey}
+                    roles={roles}
+                  />
+                ) : null}
+              </div>
+            </li>
+          ))}
+        </ul>
+        <Panel title={STRINGS.users.add} className="xl:sticky xl:top-20">
+          <AddUserForm roles={roles} />
+        </Panel>
       </div>
     </>
   );

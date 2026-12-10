@@ -42,71 +42,71 @@ export default async function PlansPage() {
               </span>
             }
           >
-            <div className="grid gap-8 xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
-            <ActionForm
-              action={savePlanAction.bind(null, plan.id)}
-              submit={STRINGS.common.save}
-              label={plan.name}
-            >
-              <div className="grid gap-4 sm:grid-cols-2">
-                <FormRow id={`${plan.id}-name`} label={text.name}>
-                  <Input id={`${plan.id}-name`} name="name" defaultValue={plan.name} />
-                </FormRow>
-                <FormRow id={`${plan.id}-description`} label={text.description}>
-                  <Input id={`${plan.id}-description`} name="description" defaultValue={plan.description} />
-                </FormRow>
-              </div>
-              <div className="grid gap-4 sm:grid-cols-3">
-                <FormRow id={`${plan.id}-includedChats`} label={text.includedChats}>
-                  <Input
-                    id={`${plan.id}-includedChats`}
-                    name="includedChats"
-                    type="number"
-                    min={0}
-                    defaultValue={plan.includedChats}
+            <div className="flex flex-col gap-6">
+              <ActionForm
+                action={savePlanAction.bind(null, plan.id)}
+                submit={STRINGS.common.save}
+                label={plan.name}
+              >
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <FormRow id={`${plan.id}-name`} label={text.name}>
+                    <Input id={`${plan.id}-name`} name="name" defaultValue={plan.name} />
+                  </FormRow>
+                  <FormRow id={`${plan.id}-description`} label={text.description}>
+                    <Input id={`${plan.id}-description`} name="description" defaultValue={plan.description} />
+                  </FormRow>
+                </div>
+                <div className="grid gap-4 sm:grid-cols-3">
+                  <FormRow id={`${plan.id}-includedChats`} label={text.includedChats}>
+                    <Input
+                      id={`${plan.id}-includedChats`}
+                      name="includedChats"
+                      type="number"
+                      min={0}
+                      defaultValue={plan.includedChats}
+                    />
+                  </FormRow>
+                  <FormRow id={`${plan.id}-includedVoiceMinutes`} label={text.includedMinutes}>
+                    <Input
+                      id={`${plan.id}-includedVoiceMinutes`}
+                      name="includedVoiceMinutes"
+                      type="number"
+                      min={0}
+                      defaultValue={plan.includedVoiceMinutes}
+                    />
+                  </FormRow>
+                  <FormRow id={`${plan.id}-chatPrice`} label={text.chatPrice}>
+                    <Input
+                      id={`${plan.id}-chatPrice`}
+                      name="chatPrice"
+                      type="number"
+                      step="0.01"
+                      min={0}
+                      defaultValue={plan.chatPriceMinor / 100}
+                    />
+                  </FormRow>
+                </div>
+                <p className="text-xs text-muted-foreground">{text.extraHint}</p>
+                <div className="flex flex-wrap gap-x-6">
+                  <CheckboxRow name="chat" label={text.chat} defaultChecked={plan.features.chat} />
+                  <CheckboxRow name="voice" label={text.voice} defaultChecked={plan.features.voice} />
+                  <CheckboxRow
+                    name="reportsExport"
+                    label={text.reportsExport}
+                    defaultChecked={plan.features.reportsExport}
                   />
-                </FormRow>
-                <FormRow id={`${plan.id}-includedVoiceMinutes`} label={text.includedMinutes}>
-                  <Input
-                    id={`${plan.id}-includedVoiceMinutes`}
-                    name="includedVoiceMinutes"
-                    type="number"
-                    min={0}
-                    defaultValue={plan.includedVoiceMinutes}
-                  />
-                </FormRow>
-                <FormRow id={`${plan.id}-chatPrice`} label={text.chatPrice}>
-                  <Input
-                    id={`${plan.id}-chatPrice`}
-                    name="chatPrice"
-                    type="number"
-                    step="0.01"
-                    min={0}
-                    defaultValue={plan.chatPriceMinor / 100}
-                  />
-                </FormRow>
+                  <CheckboxRow name="isActive" label={text.onSale} defaultChecked={plan.isActive} />
+                </div>
+              </ActionForm>
+              <div className="border-t pt-6">
+                <h3 className="mb-3 text-sm font-semibold">{text.bands}</h3>
+                <div className="flex flex-col gap-3">
+                  {plan.bands.map((band) => (
+                    <BandForm key={`${band.id}-${band.monthlyPriceMinor}`} planId={plan.id} band={band} />
+                  ))}
+                  <BandForm planId={plan.id} />
+                </div>
               </div>
-              <p className="text-xs text-muted-foreground">{text.extraHint}</p>
-              <div className="flex flex-wrap gap-x-6">
-                <CheckboxRow name="chat" label={text.chat} defaultChecked={plan.features.chat} />
-                <CheckboxRow name="voice" label={text.voice} defaultChecked={plan.features.voice} />
-                <CheckboxRow
-                  name="reportsExport"
-                  label={text.reportsExport}
-                  defaultChecked={plan.features.reportsExport}
-                />
-                <CheckboxRow name="isActive" label={text.onSale} defaultChecked={plan.isActive} />
-              </div>
-            </ActionForm>
-            <div className="xl:border-l xl:pl-8">
-            <h3 className="mb-3 text-sm font-semibold">{text.bands}</h3>
-            <div className="flex flex-col gap-3">
-              {plan.bands.map((band) => (
-                <BandForm key={`${band.id}-${band.monthlyPriceMinor}`} planId={plan.id} band={band} />
-              ))}
-              <BandForm planId={plan.id} />
-            </div>
-            </div>
             </div>
           </Panel>
         ))}
@@ -123,7 +123,7 @@ function BandForm({ planId, band }: { planId: string; band?: PlanBand }) {
       action={saveBandAction.bind(null, planId, band?.id ?? null)}
       submit={band ? text.saveBand : text.addBand}
       variant={band ? 'outline' : 'default'}
-      className="flex flex-wrap items-end gap-3 rounded-xl border bg-muted/30 p-3"
+      className="flex flex-wrap items-end gap-x-4 gap-y-3 rounded-xl border bg-muted/30 p-3 [&>div:last-child]:ml-auto"
     >
       <FormRow id={`${id}-min`} label={text.minStaff}>
         <Input

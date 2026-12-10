@@ -122,7 +122,7 @@ export function PricingCards({
                   </span>
                 ) : null}
               </div>
-              <p className="mt-1 min-h-10 text-sm text-muted-foreground">{plan.description}</p>
+              <p className="mt-1 text-sm text-muted-foreground md:min-h-[3.75rem]">{plan.description}</p>
               <p className="mt-5 flex items-baseline gap-1.5">
                 {band ? (
                   <>

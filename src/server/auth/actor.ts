@@ -29,6 +29,11 @@ export async function getActorContext(): Promise<ActorContext> {
   return (await requireSession()).actor;
 }
 
+/** Never redirects: true when anyone is signed in (the home page picks between the front page and the app). */
+export async function isSignedIn(): Promise<boolean> {
+  return (await resolve()).signedIn;
+}
+
 /** Never redirects: for public pages and API routes. */
 export async function tryGetActorContext(): Promise<ActorContext | null> {
   const { session } = await resolve();

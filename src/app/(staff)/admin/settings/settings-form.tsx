@@ -218,23 +218,20 @@ export function SettingsForm({
       </FormSection>
 
       <FormSection title={text.words} description={text.wordsHint}>
-        <details>
-          <summary className="min-h-11 cursor-pointer content-center text-sm font-medium">{text.words}</summary>
-          <div className="mt-3 grid gap-3 sm:grid-cols-2">
-            {WORD_KEYS.map((key) => (
-              <FormRow key={key} id={`word-${key}-one`} label={text.wordNames[key]}>
-                <Input
-                  id={`word-${key}-one`}
-                  name={`word.${key}.one`}
-                  required
-                  maxLength={30}
-                  defaultValue={settings.vocabulary[key].one}
-                  className="h-11"
-                />
-              </FormRow>
-            ))}
-          </div>
-        </details>
+        <div className="grid gap-4 sm:grid-cols-2">
+          {WORD_KEYS.map((key) => (
+            <FormRow key={key} id={`word-${key}-one`} label={text.wordNames[key]}>
+              <Input
+                id={`word-${key}-one`}
+                name={`word.${key}.one`}
+                required
+                maxLength={30}
+                defaultValue={settings.vocabulary[key].one}
+                className="h-11"
+              />
+            </FormRow>
+          ))}
+        </div>
       </FormSection>
 
       <FormSection title={text.ownBrand}>

@@ -64,6 +64,15 @@ describe('fillDeep', () => {
   });
 });
 
+describe('fillDeep with lists', () => {
+  it('keeps a list a list and fills each entry', () => {
+    const result = fillDeep({ lines: ['One {item}', 'Two'], rows: [{ title: '{Tickets}' }] }, DEFAULT_VOCABULARY);
+    expect(Array.isArray(result.lines)).toBe(true);
+    expect(result.lines).toEqual(['One item', 'Two']);
+    expect(result.rows[0]!.title).toBe('Tickets');
+  });
+});
+
 describe('texts that name the words', () => {
   it('leave no default word behind when a business uses its own', async () => {
     const { STRINGS } = await import('@/shared/strings/en');

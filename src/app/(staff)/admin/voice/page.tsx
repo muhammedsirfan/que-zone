@@ -83,7 +83,7 @@ export default async function VoicePage() {
         </Panel>
 
         {manage ? (
-          <Panel title={v.settings} className="xl:row-span-2">
+          <Panel title={v.settings}>
             <ActionForm action={saveVoiceSettingsAction} submit={STRINGS.common.save}>
               <CheckboxRow name="enabled" label={v.enabled} defaultChecked={config.enabled} />
               <fieldset className="flex flex-col gap-1">
@@ -140,79 +140,92 @@ export default async function VoicePage() {
           </Panel>
         ) : null}
 
-        {manage ? (
-          <Panel title={v.keys}>
-            <p className="mb-3 text-sm text-muted-foreground">{v.keysHint}</p>
-            <NewKeyForm action={createKeyAction} />
-            {keys.length === 0 ? (
-              <p className="mt-4 text-sm text-muted-foreground">{v.noKeys}</p>
-            ) : (
-              <ul className="mt-4 flex flex-col divide-y text-sm">
-                {keys.map((key) => (
-                  <li key={key.id} className="flex flex-wrap items-center gap-3 py-2">
-                    <span className="flex-1">
-                      <span className="font-medium">{key.name}</span>{' '}
-                      <code className="font-mono text-xs text-muted-foreground">
-                        {fmt(v.keyPrefix, { prefix: key.keyPrefix })}
-                      </code>
-                      <span className="block text-xs text-muted-foreground">
-                        {key.lastUsedAt
-                          ? fmt(v.lastUsed, { date: formatDateTime(key.lastUsedAt, timezone) })
-                          : v.neverUsed}
+        <div className="flex flex-col gap-5">
+          {manage ? (
+            <Panel title={v.keys}>
+              <p className="mb-3 text-sm text-muted-foreground">{v.keysHint}</p>
+              <NewKeyForm action={createKeyAction} />
+              {keys.length === 0 ? (
+                <p className="mt-4 text-sm text-muted-foreground">{v.noKeys}</p>
+              ) : (
+                <ul className="mt-4 flex flex-col divide-y text-sm">
+                  {keys.map((key) => (
+                    <li key={key.id} className="flex flex-wrap items-center gap-3 py-2">
+                      <span className="flex-1">
+                        <span className="font-medium">{key.name}</span>{' '}
+                        <code className="font-mono text-xs text-muted-foreground">
+                          {fmt(v.keyPrefix, { prefix: key.keyPrefix })}
+                        </code>
+                        <span className="block text-xs text-muted-foreground">
+                          {key.lastUsedAt
+                            ? fmt(v.lastUsed, { date: formatDateTime(key.lastUsedAt, timezone) })
+                            : v.neverUsed}
+                        </span>
                       </span>
-                    </span>
-                    {key.revokedAt ? (
-                      <span className="rounded bg-muted px-2 py-0.5 text-xs">{v.revoked}</span>
-                    ) : (
-                      <ActionForm
-                        action={revokeKeyAction.bind(null, key.id)}
-                        submit={v.revoke}
-                        variant="outline"
-                        confirm={v.revokeConfirm}
-                        label={`${v.revoke}: ${key.name}`}
-                      />
-                    )}
-                  </li>
-                ))}
-              </ul>
-            )}
-          </Panel>
-        ) : null}
+                      {key.revokedAt ? (
+                        <span className="rounded bg-muted px-2 py-0.5 text-xs">{v.revoked}</span>
+                      ) : (
+                        <ActionForm
+                          action={revokeKeyAction.bind(null, key.id)}
+                          submit={v.revoke}
+                          variant="outline"
+                          confirm={v.revokeConfirm}
+                          label={`${v.revoke}: ${key.name}`}
+                        />
+                      )}
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </Panel>
+          ) : null}
 
-        {manage ? (
-          <Panel title={v.simulator}>
-            <p className="mb-3 text-sm text-muted-foreground">{v.simulatorHint}</p>
-            <ActionForm action={simulateCallAction} submit={v.simulate} done={v.simulated}>
-              <div className="grid gap-4 sm:grid-cols-2">
-                <FormRow id="sim-language" label={v.language}>
-                  <NativeSelect id="sim-language" name="language" defaultValue={config.languages[0] ?? 'en'}>
-                    {PREFERRED_LANGUAGES.map((lang) => (
-                      <option key={lang} value={lang}>
-                        {STRINGS.language[lang]}
-                      </option>
-                    ))}
-                  </NativeSelect>
-                </FormRow>
-                <FormRow id="sim-minutes" label={v.minutes}>
-                  <Input id="sim-minutes" name="minutes" type="number" min={0} step="0.5" defaultValue={3} />
-                </FormRow>
-                <FormRow id="sim-outcome" label={v.outcome}>
-                  <NativeSelect id="sim-outcome" name="outcome" defaultValue="status_given">
-                    {CALL_OUTCOMES.map((outcome) => (
-                      <option key={outcome} value={outcome}>
-                        {v.outcomes[outcome]}
-                      </option>
-                    ))}
-                  </NativeSelect>
-                </FormRow>
-                <FormRow id="sim-ticket" label={v.ticketNumber}>
-                  <Input id="sim-ticket" name="ticketNumber" maxLength={40} />
-                </FormRow>
-              </div>
-              <CheckboxRow name="verified" label={v.verified} defaultChecked />
-            </ActionForm>
-          </Panel>
-        ) : null}
+          {manage ? (
+            <Panel title={v.simulator}>
+              <p className="mb-3 text-sm text-muted-foreground">{v.simulatorHint}</p>
+              <ActionForm action={simulateCallAction} submit={v.simulate} done={v.simulated}>
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <FormRow id="sim-language" label={v.language}>
+                    <NativeSelect
+                      id="sim-language"
+                      name="language"
+                      defaultValue={config.languages[0] ?? 'en'}
+                    >
+                      {PREFERRED_LANGUAGES.map((lang) => (
+                        <option key={lang} value={lang}>
+                          {STRINGS.language[lang]}
+                        </option>
+                      ))}
+                    </NativeSelect>
+                  </FormRow>
+                  <FormRow id="sim-minutes" label={v.minutes}>
+                    <Input
+                      id="sim-minutes"
+                      name="minutes"
+                      type="number"
+                      min={0}
+                      step="0.5"
+                      defaultValue={3}
+                    />
+                  </FormRow>
+                  <FormRow id="sim-outcome" label={v.outcome}>
+                    <NativeSelect id="sim-outcome" name="outcome" defaultValue="status_given">
+                      {CALL_OUTCOMES.map((outcome) => (
+                        <option key={outcome} value={outcome}>
+                          {v.outcomes[outcome]}
+                        </option>
+                      ))}
+                    </NativeSelect>
+                  </FormRow>
+                  <FormRow id="sim-ticket" label={v.ticketNumber}>
+                    <Input id="sim-ticket" name="ticketNumber" maxLength={40} />
+                  </FormRow>
+                </div>
+                <CheckboxRow name="verified" label={v.verified} defaultChecked />
+              </ActionForm>
+            </Panel>
+          ) : null}
+        </div>
 
         <Panel title={v.calls} className="xl:col-span-2">
           {calls.length === 0 ? (

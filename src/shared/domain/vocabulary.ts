@@ -68,6 +68,8 @@ type Deep<T> = T extends string ? string : { [K in keyof T]: Deep<T[K]> };
 /** A copy of a strings object with every text filled in. Used once per request, not per string. */
 export function fillDeep<T>(strings: T, vocabulary: Vocabulary): Deep<T> {
   if (typeof strings === 'string') return fill(strings, vocabulary) as Deep<T>;
+  if (Array.isArray(strings)) return strings.map((item: unknown) => fillDeep(item, vocabulary)) as unknown as Deep<T>;
+  if (strings === null || typeof strings !== 'object') return strings as Deep<T>;
   const copy: Record<string, unknown> = {};
   for (const [key, value] of Object.entries(strings as Record<string, unknown>)) {
     copy[key] = fillDeep(value, vocabulary);

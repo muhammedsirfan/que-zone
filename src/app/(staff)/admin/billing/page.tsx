@@ -95,7 +95,7 @@ export default async function BillingPage() {
               <StatCard
                 label={b.creditsLeft}
                 value={hasAi ? money(ent.balanceMinor) : b.notIncluded}
-                note={hasAi ? b.wallet : undefined}
+
                 tone={ent.warnings.includes('low_balance') ? 'warning' : 'neutral'}
                 icon={Sparkles}
               />
@@ -145,7 +145,8 @@ export default async function BillingPage() {
                       <ActionForm
                         key={amount}
                         action={topUpAction}
-                        submit={fmt(b.pack, { amount: money(amount * 100) })}
+                        submit={b.buy}
+                        label={fmt(b.pack, { amount: money(amount * 100) })}
                         done={b.toppedUp}
                         variant="outline"
                         className="flex flex-col gap-2 rounded-xl border bg-muted/40 p-3 [&_button]:w-full"
