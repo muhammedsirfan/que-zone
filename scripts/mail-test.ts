@@ -38,9 +38,12 @@ function hint(error: SmtpError): string {
 run(async () => {
   const { to } = args(['to']);
   const env = getEnv();
-  if (!env.SMTP_HOST) throw new Error('SMTP_HOST is empty: emails are only written to the log. See .env.example.');
+  if (!env.SMTP_HOST)
+    throw new Error('SMTP_HOST is empty: emails are only written to the log. See .env.example.');
   process.stdout.write(`Server ${env.SMTP_HOST}:${env.SMTP_PORT}, sender ${env.SMTP_FROM}\n`);
-  process.stdout.write(`Login ${env.SMTP_USER ? 'set' : 'NOT set'}, password ${env.SMTP_PASSWORD ? 'set' : 'NOT set'}\n`);
+  process.stdout.write(
+    `Login ${env.SMTP_USER ? 'set' : 'NOT set'}, password ${env.SMTP_PASSWORD ? 'set' : 'NOT set'}\n`,
+  );
 
   const transport = nodemailer.createTransport({
     host: env.SMTP_HOST,
@@ -64,7 +67,9 @@ run(async () => {
       text: 'This is a test email from QUE ZONE. If you can read it, outgoing email works.',
     });
     process.stdout.write(`Sent. Server answer: ${info.response}\n`);
-    process.stdout.write('Check the inbox and the spam folder; a Gmail sender sent through Brevo often lands in spam.\n');
+    process.stdout.write(
+      'Check the inbox and the spam folder; a Gmail sender sent through Brevo often lands in spam.\n',
+    );
   } catch (raw) {
     const error = raw as SmtpError;
     process.stdout.write(`Failed: ${error.code ?? ''} ${error.response ?? String(raw)}\n${hint(error)}\n`);

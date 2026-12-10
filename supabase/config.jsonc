@@ -281,7 +281,7 @@
         "user": "",
         "pass": "",
         "admin_email": "noreply@que-zone.local",
-        "sender_name": "QUE ZONE"
+        "sender_name": "QUE ZONE",
       },
 
       // Uncomment to customize email template

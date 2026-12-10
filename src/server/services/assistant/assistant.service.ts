@@ -1,0 +1,130 @@
+import { getEnv } from '@/server/env';
+import { ForbiddenError, NotFoundError, ValidationError } from '@/server/lib/errors';
+import { resolveToken } from '@/server/services/qr';
+import { hit } from '@/server/services/ratelimit';
+import { getVoiceConfig } from '@/server/services/tenancy';
+import { getView, type TrackingView } from '@/server/services/tracking';
+import { isVoiceOpen } from '@/server/services/voice';
+import type { PreferredLanguage } from '@/shared/domain/enums';
+import { ChatSchema } from '@/shared/schemas/assistant';
+import { STRINGS } from '@/shared/strings/en';
+import { buildFacts, systemPrompt, type TicketFacts } from './context';
+import { assistantKey, generateContent, type GeminiContent, type GeminiPart } from './gemini';
+import { runTool, TOOL_DECLARATIONS } from './tools';
+
+/** Tool rounds per answer: a status read and a callback is two. */
+const MAX_TOOL_ROUNDS = 3;
+
+export interface AssistantAccess {
+  token: string;
+  businessId: string;
+  ticketId: string;
+  view: TrackingView;
+  facts: TicketFacts;
+  languages: PreferredLanguage[];
+  greeting: Record<PreferredLanguage, string>;
+}
+
+/**
+ * The assistant for one tracking token, or the reason there is none. Open only with a Gemini key, the
+ * company's voice agent on (plan, switch, balance) and the customer link working.
+ */
+export async function openAssistant(token: string): Promise<AssistantAccess> {
+  const found = await resolveToken(token);
+  if (!found) throw new NotFoundError();
+  if (!assistantKey()) throw new ForbiddenError('QZ_ASSISTANT_OFF', STRINGS.errors.QZ_ASSISTANT_OFF);
+  if (!(await isVoiceOpen(found.businessId))) {
+    throw new ForbiddenError('QZ_ASSISTANT_OFF', STRINGS.errors.QZ_ASSISTANT_OFF);
+  }
+  const view = await getView(token);
+  const facts = view && buildFacts(view);
+  if (!view || !facts) throw new NotFoundError();
+  const config = await getVoiceConfig(found.businessId);
+  return {
+    token,
+    businessId: found.businessId,
+    ticketId: found.ticketId,
+    view,
+    facts,
+    languages: config.languages,
+    greeting: config.greeting,
+  };
+}
+
+/** For pages: whether to offer the chat and the call, without throwing. */
+export async function isAssistantOpen(token: string): Promise<boolean> {
+  try {
+    await openAssistant(token);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+export function assertLanguage(access: AssistantAccess, language: PreferredLanguage): void {
+  if (!access.languages.includes(language)) {
+    throw new ValidationError(undefined, 'QZ_LANGUAGE', STRINGS.errors.QZ_LANGUAGE);
+  }
+}
+
+/** The words the prompt uses for the item and the ticket, from the business's own vocabulary. */
+export function promptWords(view: TrackingView) {
+  return { item: view.vocabulary.item.one, ticket: view.vocabulary.ticket.one };
+}
+
+const textOf = (parts: GeminiPart[]) =>
+  parts
+    .filter((p) => p.text && !p.thought)
+    .map((p) => p.text)
+    .join('')
+    .trim();
+
+/**
+ * One chat turn (spec §5). The browser keeps the conversation and sends its last messages; nothing is stored.
+ * Rate limited per ticket.
+ */
+export async function chat(token: string, raw: unknown): Promise<{ reply: string }> {
+  const input = ChatSchema.parse(raw);
+  const access = await openAssistant(token);
+  assertLanguage(access, input.language);
+  await hit(`assistant-chat:${access.ticketId}`, { max: 30, windowSec: 600 });
+
+  const system = systemPrompt({
+    language: input.language,
+    facts: access.facts,
+    words: promptWords(access.view),
+    mode: 'chat',
+  });
+  const contents: GeminiContent[] = input.messages.map((m) => ({
+    role: m.role === 'user' ? 'user' : 'model',
+    parts: [{ text: m.text }],
+  }));
+
+  for (let round = 0; round <= MAX_TOOL_ROUNDS; round += 1) {
+    const reply = await generateContent({
+      model: getEnv().GEMINI_CHAT_MODEL,
+      systemInstruction: system,
+      contents,
+      tools: TOOL_DECLARATIONS,
+    });
+    const calls = reply.parts.filter((p) => p.functionCall);
+    if (calls.length === 0 || round === MAX_TOOL_ROUNDS) {
+      const text = textOf(reply.parts);
+      return { reply: text || STRINGS.assistant.noAnswer };
+    }
+    contents.push(reply);
+    const responses: GeminiPart[] = [];
+    for (const part of calls) {
+      const call = part.functionCall!;
+      responses.push({
+        functionResponse: {
+          id: call.id,
+          name: call.name,
+          response: await runTool(token, call.name, call.args),
+        },
+      });
+    }
+    contents.push({ role: 'user', parts: responses });
+  }
+  return { reply: STRINGS.assistant.noAnswer };
+}

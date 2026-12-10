@@ -31,5 +31,9 @@ if (ready) {
 
 // One command string: pnpm is a .cmd file on Windows, so it runs through the shell.
 const extra = process.argv.slice(2).filter((a) => /^--?[\w-]+(=[\w.-]+)?$/.test(a));
-const result = spawnSync(['pnpm exec supabase start', ...extra].join(' '), { stdio: 'inherit', env, shell: true });
+const result = spawnSync(['pnpm exec supabase start', ...extra].join(' '), {
+  stdio: 'inherit',
+  env,
+  shell: true,
+});
 process.exitCode = result.status ?? 1;

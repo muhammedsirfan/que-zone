@@ -14,6 +14,7 @@ export const TEST_OUTCOMES = ['passed', 'failed'] as const;
 export const TRANSITION_KINDS = ['forward', 'back', 'cancel', 'reopen'] as const;
 export const PHOTO_KINDS = ['intake', 'inspection', 'repair', 'handover', 'other', 'signature'] as const;
 export const PREFERRED_LANGUAGES = ['en', 'ar', 'hi'] as const;
+export type PreferredLanguage = (typeof PREFERRED_LANGUAGES)[number];
 /** Keys of the built-in business types (M11 templates; data since M19, migration 0018). */
 export const TEMPLATE_KEYS = ['electronics', 'laptops', 'mobile', 'vehicles', 'appliances', 'other'] as const;
 /** M20 billing (spec §6.5). Stored as text with a check, like other small lists added after M2. */

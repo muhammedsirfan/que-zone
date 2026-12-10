@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import Image from 'next/image';
 import { Panel } from '@/components/app/panel';
+import { isAssistantOpen } from '@/server/services/assistant';
 import { getView, type TrackingView } from '@/server/services/tracking';
 import { formatDate } from '@/shared/domain/dates';
 import { DEFAULT_VOCABULARY, fillDeep } from '@/shared/domain/vocabulary';
@@ -18,11 +19,13 @@ const defaultText = fillDeep(STRINGS.publicStatus, DEFAULT_VOCABULARY);
 export default async function TagPage({ params }: PageProps<'/t/[token]'>) {
   const { token } = await params;
   const status = await getView(token);
+  // The chat and the call need a Gemini key on top of the voice agent being open (M31).
+  const assistant = status?.ticket?.voiceCall ? await isAssistantOpen(token) : false;
 
   return (
     <main className="mx-auto flex w-full max-w-md flex-col gap-4 p-4">
       {status ? (
-        <Status token={token} {...status} />
+        <Status token={token} assistant={assistant} {...status} />
       ) : (
         <Panel>
           <h1 className="text-xl font-semibold">{defaultText.invalidTitle}</h1>
@@ -33,7 +36,13 @@ export default async function TagPage({ params }: PageProps<'/t/[token]'>) {
   );
 }
 
-function Status({ token, business, ticket, vocabulary }: TrackingView & { token: string }) {
+function Status({
+  token,
+  assistant,
+  business,
+  ticket,
+  vocabulary,
+}: TrackingView & { token: string; assistant: boolean }) {
   const text = fillDeep(STRINGS.publicStatus, vocabulary);
   const { phone, email, address, website } = business;
   const link = 'inline-flex min-h-11 items-center underline';
@@ -179,10 +188,15 @@ function Status({ token, business, ticket, vocabulary }: TrackingView & { token:
           ) : (
             <CallbackForm token={token} text={text} />
           )}
-          {ticket.voiceCall ? (
-            <a href={`/t/${token}/call`} className={`${link} mt-3`}>
-              {STRINGS.voice.webCallLink}
-            </a>
+          {assistant ? (
+            <div className="mt-3 flex flex-col">
+              <a href={`/t/${token}/call`} className={link}>
+                {STRINGS.voice.webCallLink}
+              </a>
+              <a href={`/t/${token}/chat`} className={link}>
+                {STRINGS.assistant.chatLink}
+              </a>
+            </div>
           ) : null}
         </Panel>
       ) : null}

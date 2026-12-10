@@ -1179,6 +1179,27 @@ export const STRINGS = {
       'Calls in the browser are coming soon. Until then, call us or ask for a callback on the previous page.',
     webCallBack: 'Back to your {ticket}',
   },
+  /** The customer assistant: chat and web call on the tracking link (M31, M32). */
+  assistant: {
+    /** Each language in its own script, so a customer finds theirs. */
+    languageNames: { en: 'English', hi: 'हिन्दी (Hindi)', ar: 'العربية (Arabic)' },
+    chooseLanguage: 'Choose your language',
+    chatTitle: 'Chat with our assistant',
+    chatLink: 'Chat with our assistant',
+    chatIntro:
+      'Ask about your {item}: where it is, when it will be ready, what the estimate covers. The assistant knows only this {ticket}.',
+    chatPlaceholder: 'Type your question',
+    send: 'Send',
+    sending: 'Sending…',
+    you: 'You said: ',
+    assistantName: 'Assistant said: ',
+    changeLanguage: 'Change language',
+    noAnswer: 'Sorry, I could not answer that. You can ask for a callback and our staff will call you.',
+    offTitle: 'The assistant is not available',
+    offBody: 'Call us or ask for a callback on your {ticket} page.',
+    back: 'Back to your {ticket}',
+    aiNote: 'Answers come from an AI assistant and may be wrong. For anything important, ask for a callback.',
+  },
   reports: {
     title: 'Reports',
     from: 'From',
@@ -1549,6 +1570,9 @@ export const STRINGS = {
     QZ_UNAUTHENTICATED: 'Sign in first.',
     QZ_PLAN_FEATURE: 'Your plan does not include this. Ask the platform owner about the Voice plan.',
     QZ_VOICE_OFF: 'The voice agent is switched off for this business.',
+    QZ_ASSISTANT_OFF: 'The assistant is not available here.',
+    QZ_ASSISTANT_UNAVAILABLE: 'The assistant cannot answer right now. Please try again in a minute.',
+    QZ_LANGUAGE: 'This language is not offered here.',
     QZ_VOICE_BLOCKED: 'Voice calls are paused: the plan does not include them, or the balance is used up.',
     QZ_CALL_ENDED: 'This call has already ended.',
     QZ_BAD_API_KEY: 'The API key is missing, wrong or switched off.',

@@ -42,6 +42,10 @@ const EnvSchema = z.object({
   SMTP_PASSWORD: optionalVar,
   /** The sender address. Each business's name is added as the display name. */
   SMTP_FROM: z.string().trim().min(3).default('noreply@localhost'),
+  /** The customer assistant (M31, M32; Q133). Without a key the chat and the web call are off. */
+  GEMINI_API_KEY: optionalVar,
+  GEMINI_CHAT_MODEL: z.string().trim().min(1).default('gemini-3.5-flash-lite'),
+  GEMINI_LIVE_MODEL: z.string().trim().min(1).default('gemini-4-live'),
 });
 
 export type Env = z.infer<typeof EnvSchema>;
