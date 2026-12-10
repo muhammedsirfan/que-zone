@@ -60,7 +60,7 @@ export function PricingCards({
             {b.teamSize}
           </span>
           <div
-            role="radiogroup"
+            role="group"
             aria-labelledby={groupId}
             className="inline-flex flex-wrap rounded-xl border bg-muted p-1"
           >
@@ -68,10 +68,9 @@ export function PricingCards({
               <button
                 key={s.minStaff}
                 type="button"
-                role="radio"
-                aria-checked={size === s.minStaff}
+                aria-pressed={size === s.minStaff}
                 onClick={() => setSize(s.minStaff)}
-                className="min-h-9 rounded-lg px-4 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground aria-checked:bg-card aria-checked:text-foreground aria-checked:shadow-card"
+                className="min-h-9 rounded-lg px-4 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground aria-pressed:bg-card aria-pressed:text-foreground aria-pressed:shadow-card"
               >
                 {fmt(b.staffRange, { min: s.minStaff, max: s.maxStaff })}
               </button>

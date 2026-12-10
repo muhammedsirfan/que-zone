@@ -41,16 +41,18 @@ export function AuthLayout({
           <p className="text-[2.15rem] leading-[1.15] font-bold tracking-tight text-balance">
             {company ? text.companyPanelTitle : text.panelTitle}
           </p>
-          <ul className="mt-8 flex flex-col gap-4 text-[15px] text-white">
-            {text.panelPoints.map((point) => (
-              <li key={point} className="flex gap-3">
-                <span className="mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full bg-white/15">
-                  <Check aria-hidden className="size-3.5" />
-                </span>
-                {point}
-              </li>
-            ))}
-          </ul>
+          {company ? null : (
+            <ul className="mt-8 flex flex-col gap-4 text-[15px] text-white">
+              {text.panelPoints.map((point) => (
+                <li key={point} className="flex gap-3">
+                  <span className="mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full bg-white/15">
+                    <Check aria-hidden className="size-3.5" />
+                  </span>
+                  {point}
+                </li>
+              ))}
+            </ul>
+          )}
         </div>
         <p className="relative mt-12 text-xs text-white">{company ? text.poweredBy : text.panelFoot}</p>
       </aside>
