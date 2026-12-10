@@ -7,6 +7,8 @@ export {
   toBranding,
   getBusiness,
   getSettings,
+  getVoiceConfig,
+  saveVoiceSettings,
   listServiceTypeSettings,
   nextTicketNumber,
   copyWorkflow,

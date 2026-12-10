@@ -22,6 +22,7 @@ import { formatTicketNumber } from '@/shared/domain/ticket-number';
 import type { PermissionKey, Scope } from '@/shared/permissions/keys';
 import { STRINGS } from '@/shared/strings/en';
 import { fieldKeyFromLabel } from '@/shared/schemas/fields';
+import { VoiceSettingsFormSchema, type VoiceConfig } from '@/shared/schemas/voice';
 import {
   AddServiceTypeSchema,
   BrandingSchema,
@@ -533,5 +534,49 @@ export async function updateSettings(actor: ActorContext, raw: unknown): Promise
       { ...toForm(next) },
     );
     await events.emit(tx, actor, 'business.updated', 'business', actor.businessId, {});
+  });
+}
+
+/** The voice agent's settings (spec §6.6). Read by the agent API, which has no staff session. */
+export async function getVoiceConfig(businessId: string): Promise<VoiceConfig> {
+  const [row] = await withSystem((tx) =>
+    tx
+      .select({ settings: businesses.settings })
+      .from(businesses)
+      .where(and(eq(businesses.id, businessId), isNull(businesses.deletedAt))),
+  );
+  if (!row) throw new NotFoundError();
+  return BusinessSettingsSchema.parse(row.settings).voice;
+}
+
+/**
+ * Saves the voice settings (Q111). `voice.manage` is not `business.settings.manage`, so the row is written
+ * with the system scope after the permission check; only the `voice` key of the settings changes.
+ */
+export async function saveVoiceSettings(actor: ActorContext, raw: unknown): Promise<void> {
+  assertCan(actor, 'voice.manage');
+  const voice = VoiceSettingsFormSchema.parse(raw);
+  await withSystem(async (tx) => {
+    const where = eq(businesses.id, actor.businessId);
+    const [row] = await tx
+      .select({ settings: businesses.settings })
+      .from(businesses)
+      .where(where)
+      .for('update');
+    if (!row) throw new NotFoundError();
+    const before = BusinessSettingsSchema.parse(row.settings).voice;
+    await tx
+      .update(businesses)
+      .set({ settings: { ...(row.settings as object), voice } })
+      .where(where);
+    await audit.record(
+      tx,
+      actor,
+      'voice.settings',
+      'business',
+      actor.businessId,
+      { ...before },
+      { ...voice },
+    );
   });
 }

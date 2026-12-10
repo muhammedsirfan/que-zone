@@ -164,9 +164,31 @@ export async function fillTables(businessId: string, user: TestUser) {
     });
     await tx.insert(s.subscriptionEvents).values({ businessId, type: 'created', actorType: 'system' });
     await tx.insert(s.voiceWallets).values({ businessId, balanceMinor: 100 });
-    await tx
-      .insert(s.walletLedger)
-      .values({ businessId, kind: 'topup', amountMinor: 100, balanceAfterMinor: 100, actorType: 'system' });
+    // M21 voice tables.
+    const [key] = await tx
+      .insert(s.agentApiKeys)
+      .values({ businessId, name: 'k', keyPrefix: 'qz_x', keyHash: randomUUID() })
+      .returning({ id: s.agentApiKeys.id });
+    const [call] = await tx
+      .insert(s.callSessions)
+      .values({
+        businessId,
+        provider: 'simulator',
+        channel: 'phone',
+        language: 'en',
+        ticketId: ticket.id,
+        customerId: ticket.customerId,
+        apiKeyId: key!.id,
+      })
+      .returning({ id: s.callSessions.id });
+    await tx.insert(s.walletLedger).values({
+      businessId,
+      kind: 'topup',
+      amountMinor: 100,
+      balanceAfterMinor: 100,
+      actorType: 'system',
+      callSessionId: call!.id,
+    });
     await tx.insert(s.invoices).values({
       businessId,
       periodStart: '2026-12-01',

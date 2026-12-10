@@ -1,1 +1,8 @@
-export { addNote, correctNote, listNotes, type Note, type NoteVersion } from './notes.service';
+export {
+  addNote,
+  correctNote,
+  listNotes,
+  recordAgentNote,
+  type Note,
+  type NoteVersion,
+} from './notes.service';

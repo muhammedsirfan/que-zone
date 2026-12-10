@@ -43,6 +43,7 @@ describe('architecture rules', () => {
         'src/server/services/events/',
         'src/server/services/billing/',
         'src/server/services/platform/',
+        'src/server/services/voice/',
         'scripts/',
       ]),
     ).toEqual([]);

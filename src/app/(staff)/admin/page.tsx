@@ -1,6 +1,8 @@
 import {
   ChevronRight,
   CreditCard,
+  Headset,
+  PhoneCall,
   ListChecks,
   Printer,
   Settings,
@@ -26,6 +28,8 @@ const ICONS: Record<string, LucideIcon> = {
   '/admin/settings': Settings,
   '/admin/users': Users,
   '/admin/billing': CreditCard,
+  '/admin/voice': Headset,
+  '/callbacks': PhoneCall,
   '/admin/label-presets': Printer,
   '/admin/service-types': Tags,
   '/admin/fields': SlidersHorizontal,

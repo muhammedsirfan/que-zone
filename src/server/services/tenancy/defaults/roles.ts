@@ -15,7 +15,12 @@ type Grants = Partial<Record<PermissionKey, Scope>>;
 const all = (...keys: PermissionKey[]): Grants => Object.fromEntries(keys.map((k) => [k, 'all']));
 const assigned = (...keys: PermissionKey[]): Grants => Object.fromEntries(keys.map((k) => [k, 'assigned']));
 
-const admin = all(...PERMISSIONS.map((p) => p.key));
+/** Held only by the voice agent's actor (Q109), never by a staff role. */
+export const AGENT_PERMISSIONS = ['agent.lookup', 'agent.note'] as const satisfies readonly PermissionKey[];
+
+const admin = all(
+  ...PERMISSIONS.map((p) => p.key).filter((k) => !(AGENT_PERMISSIONS as readonly string[]).includes(k)),
+);
 
 const manager = all(
   'audit.read',
@@ -41,6 +46,8 @@ const manager = all(
   'photo.upload',
   'qr.manage',
   'label.print',
+  'voice.read',
+  'callback.manage',
 );
 
 const reception = all(
@@ -60,6 +67,7 @@ const reception = all(
   'photo.upload',
   'qr.manage',
   'label.print',
+  'callback.manage',
 );
 
 const technician = assigned(

@@ -121,6 +121,21 @@ export async function listMemberIdsWithGrant(
 }
 
 /**
+ * The voice agent calling the agent API with one of the business's keys (Q109): no user, no membership,
+ * only the two agent permissions. Used only by `services/voice`.
+ */
+export function agentActor(businessId: string, requestId: string): ActorContext {
+  return {
+    kind: 'agent',
+    userId: null,
+    businessId,
+    roleKeys: [],
+    permissions: { 'agent.lookup': 'all', 'agent.note': 'all' },
+    requestId,
+  };
+}
+
+/**
  * The actor for a customer who holds a valid tracking link (Q87): no user, the role key `customer`, and
  * only what approving an estimate needs. Used only by `services/tracking`.
  */

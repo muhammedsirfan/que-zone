@@ -1,0 +1,23 @@
+export {
+  addNote,
+  authenticate,
+  createApiKey,
+  endCall,
+  getConfig,
+  getVoiceOverview,
+  isVoiceOpen,
+  listApiKeys,
+  listCalls,
+  lookup,
+  recordProviderCall,
+  requestCallback,
+  revokeApiKey,
+  simulateCall,
+  startCall,
+  type AgentCaller,
+  type ApiKeyRow,
+  type CallRow,
+  type LookupResult,
+  type VoiceOverview,
+} from './voice.service';
+export { SimulatorVoiceProvider, type CallEvent, type VoiceProvider } from './provider';

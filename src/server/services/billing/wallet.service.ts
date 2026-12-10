@@ -141,25 +141,32 @@ export async function chargeVoice(
   businessId: string,
   call: { seconds: number; callSessionId?: string },
 ): Promise<{ costMinor: number; ledgerId: string | null }> {
-  return withSystem(async (tx) => {
-    const [sub] = await tx
-      .select({ mode: subscriptions.voiceBillingMode, rate: subscriptions.voiceRateMinorPerMin })
-      .from(subscriptions)
-      .where(eq(subscriptions.businessId, businessId));
-    if (!sub) return { costMinor: 0, ledgerId: null };
-    const costMinor = callCharge(call.seconds, sub.rate);
-    if (costMinor === 0) return { costMinor, ledgerId: null };
-    const prepaid = sub.mode === 'prepaid';
-    const { id } = await postLedger(tx, businessId, {
-      kind: prepaid ? 'call_charge' : 'usage_charge',
-      amountMinor: -costMinor,
-      moveBalance: prepaid,
-      callSessionId: call.callSessionId,
-      actorType: 'system',
-      actorUserId: null,
-    });
-    return { costMinor, ledgerId: id };
+  return withSystem((tx) => chargeVoiceInTx(tx, businessId, call));
+}
+
+/** The same, inside the caller's transaction, so a call is marked ended and charged together (Q114). */
+export async function chargeVoiceInTx(
+  tx: Tx,
+  businessId: string,
+  call: { seconds: number; callSessionId?: string },
+): Promise<{ costMinor: number; ledgerId: string | null }> {
+  const [sub] = await tx
+    .select({ mode: subscriptions.voiceBillingMode, rate: subscriptions.voiceRateMinorPerMin })
+    .from(subscriptions)
+    .where(eq(subscriptions.businessId, businessId));
+  if (!sub) return { costMinor: 0, ledgerId: null };
+  const costMinor = callCharge(call.seconds, sub.rate);
+  if (costMinor === 0) return { costMinor, ledgerId: null };
+  const prepaid = sub.mode === 'prepaid';
+  const { id } = await postLedger(tx, businessId, {
+    kind: prepaid ? 'call_charge' : 'usage_charge',
+    amountMinor: -costMinor,
+    moveBalance: prepaid,
+    callSessionId: call.callSessionId,
+    actorType: 'system',
+    actorUserId: null,
   });
+  return { costMinor, ledgerId: id };
 }
 
 export async function listLedger(businessId: string, limit = 25): Promise<LedgerRow[]> {

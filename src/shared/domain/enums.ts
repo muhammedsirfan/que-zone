@@ -30,6 +30,16 @@ export const SUBSCRIPTION_EVENT_TYPES = [
 export const VOICE_BILLING_MODES = ['prepaid', 'usage'] as const;
 /** `usage_charge`: voice billed on the next invoice; the balance does not change (Q107). */
 export const LEDGER_KINDS = ['topup', 'call_charge', 'usage_charge', 'adjustment', 'refund'] as const;
+export const CALL_CHANNELS = ['phone', 'web'] as const;
+export const CALL_OUTCOMES = [
+  'status_given',
+  'note_added',
+  'callback_requested',
+  'not_verified',
+  'handed_to_staff',
+  'failed',
+] as const;
+export type CallOutcome = (typeof CALL_OUTCOMES)[number];
 export const INVOICE_STATUSES = ['open', 'paid', 'void'] as const;
 export const CUSTOM_FIELD_TYPES = ['text', 'number', 'date', 'boolean', 'select'] as const;
 export const HISTORY_EVENTS = [

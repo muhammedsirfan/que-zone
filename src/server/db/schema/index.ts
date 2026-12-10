@@ -8,3 +8,4 @@ export * from './ratelimit';
 export * from './records';
 export * from './tenancy';
 export * from './tickets';
+export * from './voice';

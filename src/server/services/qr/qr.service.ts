@@ -240,6 +240,18 @@ async function publicFields(
 export async function getPublicStatus(token: string): Promise<PublicTicketStatus | null> {
   const found = await resolveToken(token);
   if (!found) return null;
+  return getPublicStatusForTicket(found.businessId, found.ticketId);
+}
+
+/**
+ * The same whitelisted view for a ticket found another way: the voice agent after it verified the caller
+ * (spec §9 Agent API). Callers must have done that check.
+ */
+export async function getPublicStatusForTicket(
+  businessId: string,
+  ticketId: string,
+): Promise<PublicTicketStatus | null> {
+  const found = { businessId, ticketId };
 
   const [row] = await withSystem((tx) =>
     tx

@@ -51,3 +51,9 @@ export class RateLimitError extends AppError {
     super(code, message);
   }
 }
+/** A missing, wrong or switched-off agent API key (HTTP 401). */
+export class UnauthenticatedError extends AppError {
+  constructor(code: ErrorCode = 'QZ_UNAUTHENTICATED', message: string = STRINGS.errors.QZ_UNAUTHENTICATED) {
+    super(code, message);
+  }
+}

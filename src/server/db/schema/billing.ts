@@ -4,6 +4,7 @@ import {
   boolean,
   check,
   date,
+  foreignKey,
   index,
   integer,
   pgTable,
@@ -23,6 +24,7 @@ import { businessId } from './business-id';
 import { createdAt, id, updatedAt } from './columns';
 import { actorType } from './enums';
 import { planBands, plans } from './platform';
+import { callSessions } from './voice';
 
 const oneOf = (column: string, values: readonly string[]) =>
   sql.raw(`${column} in (${values.map((v) => `'${v}'`).join(', ')})`);
@@ -100,7 +102,7 @@ export const walletLedger = pgTable(
     kind: text('kind').notNull(),
     amountMinor: money('amount_minor').notNull(),
     balanceAfterMinor: money('balance_after_minor').notNull(),
-    /** The call it charged (M21); no foreign key until call sessions exist. */
+    /** The call it charged (M21). */
     callSessionId: uuid('call_session_id'),
     paymentRef: text('payment_ref'),
     note: text('note'),
@@ -111,6 +113,11 @@ export const walletLedger = pgTable(
   (t) => [
     index('wallet_ledger_business').on(t.businessId, t.createdAt),
     check('wallet_ledger_kind', oneOf('kind', LEDGER_KINDS)),
+    foreignKey({
+      name: 'wallet_ledger_call_same_business',
+      columns: [t.callSessionId, t.businessId],
+      foreignColumns: [callSessions.id, callSessions.businessId],
+    }),
   ],
 );
 

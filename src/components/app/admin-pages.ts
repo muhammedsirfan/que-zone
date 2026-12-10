@@ -19,6 +19,18 @@ export function adminPages(subject: PermissionSubject) {
       show: can(subject, 'billing.read'),
     },
     {
+      href: '/admin/voice',
+      title: admin.voice,
+      hint: admin.voiceHint,
+      show: can(subject, 'voice.read') || can(subject, 'voice.manage'),
+    },
+    {
+      href: '/callbacks',
+      title: admin.callbacks,
+      hint: admin.callbacksHint,
+      show: can(subject, 'callback.manage'),
+    },
+    {
       href: '/admin/label-presets',
       title: admin.labelPresets,
       hint: admin.labelPresetsHint,

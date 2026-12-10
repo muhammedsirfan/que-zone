@@ -178,6 +178,11 @@ qr.manage                A A A -
 label.print              A A A -
 billing.read             A - - -
 billing.topup            A - - -
+voice.manage             A - - -
+voice.read               A A - -
+callback.manage          A A A -
+agent.lookup             - - - -
+agent.note               - - - -
 `;
 const ROLES = ['admin', 'manager', 'reception', 'technician'] as const;
 

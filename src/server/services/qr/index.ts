@@ -1,5 +1,6 @@
 export {
   getPublicStatus,
+  getPublicStatusForTicket,
   getTagUrl,
   getTrackingUrl,
   regenerateTracking,

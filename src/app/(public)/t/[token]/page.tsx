@@ -176,6 +176,11 @@ function Status({ token, business, ticket, vocabulary }: TrackingView & { token:
           ) : (
             <CallbackForm token={token} text={text} />
           )}
+          {ticket.voiceCall ? (
+            <a href={`/t/${token}/call`} className={`${link} mt-3`}>
+              {STRINGS.voice.webCallLink}
+            </a>
+          ) : null}
         </Panel>
       ) : null}
 

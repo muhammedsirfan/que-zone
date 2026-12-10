@@ -1,11 +1,18 @@
+import { randomUUID } from 'node:crypto';
 import { and, asc, eq } from 'drizzle-orm';
 import { memberships, notes } from '@/server/db/schema';
-import { withActor } from '@/server/db/with-actor';
+import { withActor, type Tx } from '@/server/db/with-actor';
 import { isUniqueViolation } from '@/server/lib/db-errors';
 import { ConflictError, ForbiddenError, NotFoundError } from '@/server/lib/errors';
 import * as audit from '@/server/services/audit';
 import * as events from '@/server/services/events';
-import { actorTypeOf, assertCanOnTicket, can, type ActorContext } from '@/server/services/permissions';
+import {
+  actorTypeOf,
+  assertCan,
+  assertCanOnTicket,
+  can,
+  type ActorContext,
+} from '@/server/services/permissions';
 import { AddNoteSchema, CorrectNoteSchema } from '@/shared/schemas/notes';
 import { STRINGS } from '@/shared/strings/en';
 
@@ -42,6 +49,34 @@ export async function addNote(actor: ActorContext, raw: unknown): Promise<{ id: 
     await events.emit(tx, actor, 'note.added', 'ticket', input.ticketId, { noteId: row.id });
     return row;
   });
+}
+
+/**
+ * A note from the voice agent (Q113): always internal, inside the agent service's transaction, because the
+ * agent has no user to open a scope with. The caller has checked `agent.note` and the ticket's business.
+ */
+export async function recordAgentNote(
+  tx: Tx,
+  actor: ActorContext,
+  input: { ticketId: string; body: string; keyId: string | null },
+): Promise<void> {
+  assertCan(actor, 'agent.note');
+  // No RETURNING: the agent has no read policy to satisfy.
+  const id = randomUUID();
+  await tx.insert(notes).values({
+    id,
+    businessId: actor.businessId,
+    ticketId: input.ticketId,
+    body: input.body,
+    isInternal: true,
+    authorType: actorTypeOf(actor),
+    authorUserId: null,
+  });
+  await audit.record(tx, actor, 'note.add', 'ticket', input.ticketId, undefined, {
+    noteId: id,
+    keyId: input.keyId,
+  });
+  await events.emit(tx, actor, 'note.added', 'ticket', input.ticketId, { noteId: id });
 }
 
 /** A correction is a new row that supersedes the old one. Only the author may correct (PLAN Q31). */

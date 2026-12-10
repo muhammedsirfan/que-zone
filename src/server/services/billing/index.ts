@@ -23,6 +23,13 @@ export {
   type PlanBand,
   type SubscriptionInfo,
 } from './billing.service';
-export { chargeVoice, listLedger, topUp, topUpByPlatform, type LedgerRow } from './wallet.service';
+export {
+  chargeVoice,
+  chargeVoiceInTx,
+  listLedger,
+  topUp,
+  topUpByPlatform,
+  type LedgerRow,
+} from './wallet.service';
 export { ManualPaymentProvider, SimulatedGatewayProvider, type PaymentProvider } from './payments';
 export { bandFor, callCharge, WARNING_KEYS, type Entitlements, type WarningKey } from './rules';

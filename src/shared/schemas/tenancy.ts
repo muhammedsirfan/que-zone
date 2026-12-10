@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { isReadableOnWhite } from '@/shared/domain/colour';
 import { VocabularySchema } from '@/shared/domain/vocabulary';
 import { emptyAsUndefined, optionalText } from './common';
+import { VoiceConfigSchema } from './voice';
 
 /** `z.url()` alone would also accept `javascript:` addresses. */
 const webUrl = z.url({ protocol: /^https?$/ });
@@ -53,6 +54,8 @@ export const BusinessSettingsSchema = z
         readyForPickup: z.boolean().default(true),
       })
       .prefault({}),
+    /** The voice agent (M21, Q111). Saved by its own screen. */
+    voice: VoiceConfigSchema,
   })
   .prefault({});
 

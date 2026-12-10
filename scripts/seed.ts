@@ -15,6 +15,7 @@ import { COOLFIX_JOBS } from './seed-data/coolfix';
 import { LAPTOP_JOBS } from './seed-data/laptops';
 import { MOBILE_JOBS } from './seed-data/mobile';
 import { seedBilling } from './seed-billing';
+import { seedVoice } from './seed-voice';
 import { createStaff } from './staff';
 
 const BUSINESSES = [
@@ -217,5 +218,6 @@ run(async () => {
     tx.execute<{ id: string }>(sql`select id from auth.users where email = 'super@platform.test'`),
   );
   if (owner) await seedBilling(owner.id);
+  await seedVoice();
   process.stdout.write('Password: see SEED_DEFAULT_PASSWORD in .env.local\n');
 });

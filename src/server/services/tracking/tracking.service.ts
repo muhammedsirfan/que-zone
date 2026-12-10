@@ -4,6 +4,7 @@ import {
   approvals,
   businesses,
   callbackRequests,
+  customers,
   estimateLines,
   estimates,
   notes,
@@ -21,6 +22,7 @@ import { getPublicStatus, resolveToken, type PublicTicketStatus } from '@/server
 import { hit } from '@/server/services/ratelimit';
 import { recordApproval } from '@/server/services/records';
 import { getBusiness } from '@/server/services/tenancy';
+import { isVoiceOpen } from '@/server/services/voice';
 import { getAvailableTransitions } from '@/server/services/workflow';
 import { formatDateTime, toZonedInput } from '@/shared/domain/dates';
 import { formatMoney } from '@/shared/domain/money';
@@ -52,6 +54,8 @@ export interface TrackingView extends Omit<PublicTicketStatus, 'ticket'> {
         notes: { body: string; at: string }[];
         estimate: TrackingEstimate | null;
         callbackRequested: boolean;
+        /** The voice agent is on: the page offers a call in the browser (Q116). */
+        voiceCall: boolean;
       })
     | null;
 }
@@ -162,6 +166,7 @@ export async function getView(token: string): Promise<TrackingView | null> {
           }
         : null,
       callbackRequested: data.open.length > 0,
+      voiceCall: await isVoiceOpen(found.businessId),
     },
   };
 }
@@ -281,4 +286,39 @@ export async function markCallbackDone(actor: ActorContext, callbackId: string):
     if (!row) throw new NotFoundError();
     await audit.record(tx, actor, 'callback.done', 'ticket', row.ticketId, undefined, { callbackId });
   });
+}
+
+export interface OpenCallback {
+  id: string;
+  ticketId: string;
+  ticketNumber: string;
+  customerName: string;
+  source: string;
+  preferredTime: string | null;
+  note: string | null;
+  createdAt: Date;
+}
+
+/** Staff: everyone waiting for a call, oldest first (spec §8 callback queue). */
+export async function listOpenCallbacks(actor: ActorContext): Promise<OpenCallback[]> {
+  assertCan(actor, 'callback.manage');
+  return withActor(actor, (tx) =>
+    tx
+      .select({
+        id: callbackRequests.id,
+        ticketId: callbackRequests.ticketId,
+        ticketNumber: tickets.ticketNumber,
+        customerName: customers.fullName,
+        source: callbackRequests.source,
+        preferredTime: callbackRequests.preferredTime,
+        note: callbackRequests.note,
+        createdAt: callbackRequests.createdAt,
+      })
+      .from(callbackRequests)
+      .innerJoin(tickets, eq(tickets.id, callbackRequests.ticketId))
+      .innerJoin(customers, eq(customers.id, callbackRequests.customerId))
+      .where(and(eq(callbackRequests.businessId, actor.businessId), eq(callbackRequests.status, 'open')))
+      .orderBy(asc(callbackRequests.createdAt))
+      .limit(200),
+  );
 }

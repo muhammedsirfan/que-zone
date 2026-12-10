@@ -1,4 +1,4 @@
-import { Plus } from 'lucide-react';
+import { PhoneCall, Plus } from 'lucide-react';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { TicketList } from '@/components/app/ticket-list';
@@ -6,6 +6,7 @@ import { buttonVariants } from '@/components/ui/button';
 import { requireSession } from '@/server/auth/actor';
 import { dashboardCounts, searchTickets } from '@/server/services/search';
 import { listTickets, type TicketSummary } from '@/server/services/tickets';
+import { listOpenCallbacks } from '@/server/services/tracking';
 import { listStages } from '@/server/services/workflow';
 import { can, scopeOf } from '@/shared/permissions/can';
 import { getStrings } from '@/server/auth/words';
@@ -47,6 +48,7 @@ export default async function DashboardPage() {
       : [];
   const latest = reads ? take(await listTickets(actor), LATEST) : [];
   const stages = reads ? await listStages(actor) : [];
+  const callbacks = can(actor, 'callback.manage') ? (await listOpenCallbacks(actor)).length : 0;
 
   return (
     <>
@@ -72,6 +74,15 @@ export default async function DashboardPage() {
       </header>
 
       <div className="flex flex-col gap-6">
+        {callbacks > 0 ? (
+          <Link
+            href="/callbacks"
+            className="flex min-h-11 items-center gap-3 self-start rounded-lg border border-warning bg-warning-surface px-4 py-2 text-sm font-medium"
+          >
+            <PhoneCall aria-hidden className="size-4" />
+            {fmt(STRINGS.callbacks.waiting, { count: callbacks })}
+          </Link>
+        ) : null}
         {counts && actor.userId ? <Totals counts={counts} userId={actor.userId} /> : null}
 
         <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_24rem]">

@@ -1026,6 +1026,15 @@ Design (binding, and it overrides the §2 decisions and §16 answers it lists in
 | Q106 | Platform audit (M20) | Platform actions on a company go to its `audit_log` with actor type `platform`; plan edits go to `platform_audit_log`. |
 | Q107 | Wallet maths (M20) | Balance and ledger change in one transaction under a row lock. Voice is blocked when prepaid with auto-block and balance at or below 0, or in usage mode with the cap reached. |
 | Q108 | Time zone of platform screens (M20) | Asia/Dubai. A suspended company's staff see only a "suspended" page; customer tracking pages stay open. |
+| Q109 | Is the voice agent a database role (M21)? | No (changes spec §7): `agentActor` carries only `agent.lookup` and `agent.note`, has no membership, never counts as staff and never shows in role lists. The admin role does not get the `agent.*` keys. |
+| Q110 | How does the agent API reach the database (M21)? | `services/voice` uses `withSystem`, always filtered by the key's business, after the key, plan and block checks. Staff read keys and calls through RLS; writes only through `services/voice`. |
+| Q111 | When does the agent answer (M21)? | Only when the plan includes voice, billing does not block it (suspended, empty prepaid wallet, usage cap) and the business switched it on (`settings.voice.enabled`, off by default). Errors `QZ_VOICE_BLOCKED`, `QZ_VOICE_OFF`. |
+| Q112 | When is a caller verified (M21)? | When the phone, normalised with the business's default country, equals the ticket customer's phone. Every failure answers `not_verified`. Limits: 5 lookups per ticket number per 10 minutes, 60 requests per key per minute. |
+| Q113 | Agent notes and callbacks (M21) | An agent note is internal; staff share it by writing a customer note. An agent callback has source `voice`; one open request per ticket. |
+| Q114 | When is a call charged (M21)? | Once, when it ends, in the same transaction that marks it ended; ending twice is refused. Ending skips the block check so a call under way is still charged. Only the caller's last four digits are stored. |
+| Q115 | Provider webhook (M21) | Not built: a real provider's webhook needs its own signature check. `VoiceProvider` and `SimulatorVoiceProvider` exist; `recordProviderCall` is the path a webhook will use. |
+| Q116 | Web call (M21) | `/t/{token}/call` is a placeholder, linked from the tracking page only while voice is on and not blocked. |
+| Q117 | Where are the voice screens (M21)? | `/admin/voice` (settings, keys, simulator for `voice.manage`; call log for `voice.read`) and `/callbacks` (`callback.manage`), both on the Admin page, plus a "waiting for a callback" link on the dashboard. This replaces the `/voice` page in spec §8. Hours are seven open/close rows. |
 
 ---
 
