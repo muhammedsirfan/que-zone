@@ -9,8 +9,8 @@ const checkbox = z.preprocess((value) => value === true || value === 'on' || val
 const money = (max: number) =>
   z.coerce
     .number({ error: STRINGS.validation.required })
-    .min(0)
-    .max(max)
+    .min(0, STRINGS.validation.notNegative)
+    .max(max, STRINGS.validation.tooLarge)
     .transform((value) => Math.round(value * 100));
 
 export const PlanFeaturesSchema = z
@@ -44,7 +44,10 @@ export const BandSchema = z
     monthlyPrice: money(1_000_000),
     isActive: checkbox.default(false),
   })
-  .refine((band) => band.maxStaff >= band.minStaff, { path: ['maxStaff'], message: 'max_below_min' });
+  .refine((band) => band.maxStaff >= band.minStaff, {
+    path: ['maxStaff'],
+    message: STRINGS.validation.maxBelowMin,
+  });
 
 export const StartSubscriptionSchema = z.object({
   planId: z.uuid({ error: STRINGS.validation.required }),

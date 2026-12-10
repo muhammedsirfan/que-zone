@@ -136,7 +136,7 @@ export default async function PlatformPage() {
                       <p className="text-muted-foreground">
                         {company.warnings
                           .filter((w) => w !== 'inactive')
-                          .map((w) => STRINGS.billing.warnings[w])
+                          .map((w) => STRINGS.platform.warnings[w])
                           .join(' ')}
                       </p>
                     </div>

@@ -129,6 +129,17 @@ describe('customers', () => {
 });
 
 describe('tickets', () => {
+  it('refuses a promised date in the past, on the date field, and creates nothing', async () => {
+    const result = await toActionResult(() =>
+      createTicket(reception.actor, intake({ fullName: 'Past Date', expectedDate: '2020-01-01' })),
+    );
+    expect(result.ok).toBe(false);
+    if (!result.ok) expect(result.error.fieldErrors?.expectedDate?.[0]).toBeTruthy();
+    const soon = new Date(Date.now() + 2 * 86_400_000).toISOString().slice(0, 10);
+    const ok = await createTicket(reception.actor, intake({ expectedDate: soon }));
+    expect((await getTicket(reception.actor, ok.id)).expectedDate).toBe(soon);
+  });
+
   it('creates the customer, number, history, audit and event together', async () => {
     const { id, ticketNumber } = await createTicket(reception.actor, intake());
     expect(ticketNumber).toMatch(/-\d{6}$/);

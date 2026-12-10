@@ -32,7 +32,7 @@ export function DecisionForm({
 
   const choose = (decision: 'approved' | 'rejected') => {
     if (!name.trim()) {
-      setError(text.yourName);
+      setError(text.nameNeeded);
       return;
     }
     setError(undefined);

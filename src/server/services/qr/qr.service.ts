@@ -293,7 +293,8 @@ export async function getPublicStatusForTicket(
     ticket: {
       ticketNumber: row.ticketNumber,
       itemSummary: statusPage.showItemSummary
-        ? [row.itemType, row.itemBrand, row.itemModel].filter(Boolean).join(' ')
+        ? // Same order as the staff screens: brand, model, then what it is.
+          [row.itemBrand, row.itemModel, row.itemType].filter(Boolean).join(' ')
         : null,
       stagePublicLabel: row.stagePublicLabel,
       onHold: row.onHold,

@@ -109,7 +109,8 @@ export async function getVoiceSummary(platform: PlatformContext): Promise<VoiceR
       .select({
         businessId: callSessions.businessId,
         calls: sql<number>`count(*)::int`,
-        seconds: sql<number>`coalesce(sum(${callSessions.durationSeconds}), 0)::int`,
+        // Billed minutes: each call rounded up, as billing and the company's reports count them.
+        minutes: sql<number>`coalesce(sum(ceil(coalesce(${callSessions.durationSeconds}, 0) / 60.0)), 0)::int`,
         cost: sql<number>`coalesce(sum(${callSessions.costMinor}), 0)::bigint`.mapWith(Number),
       })
       .from(callSessions)
@@ -130,7 +131,7 @@ export async function getVoiceSummary(platform: PlatformContext): Promise<VoiceR
     return {
       company,
       calls: u?.calls ?? 0,
-      minutes: Math.round((u?.seconds ?? 0) / 6) / 10,
+      minutes: u?.minutes ?? 0,
       costMinor: u?.cost ?? 0,
       low: company.warnings.includes('low_balance'),
       blocked: company.warnings.includes('voice_blocked'),

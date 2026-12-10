@@ -19,6 +19,7 @@ import { getBusiness, nextTicketNumber } from '@/server/services/tenancy';
 import { listTechnicians } from '@/server/services/users';
 import { editWindow, initialStageId, recordAssigned, recordCreated } from '@/server/services/workflow';
 import { buildValuesSchema, type FieldDefinition, type FieldValue } from '@/shared/schemas/fields';
+import { toZonedInput } from '@/shared/domain/dates';
 import { IntakeSchema } from '@/shared/schemas/tickets';
 import { AssignTechnicianSchema } from '@/shared/schemas/workflow';
 import { STRINGS } from '@/shared/strings/en';
@@ -66,6 +67,18 @@ export async function createTicket(
         throw new ValidationError(undefined, 'QZ_NOT_TECHNICIAN', STRINGS.errors.QZ_NOT_TECHNICIAN);
       }
     }
+    const business = await getBusiness(actor);
+    // A promised date in the past would make the ticket overdue at once and tell the customer a wrong date.
+    if (input.expectedDate && input.expectedDate < toZonedInput(new Date(), business.timezone).slice(0, 10)) {
+      throw new z.ZodError([
+        {
+          code: 'custom',
+          path: ['expectedDate'],
+          message: STRINGS.validation.dateInPast,
+          input: input.expectedDate,
+        },
+      ]);
+    }
     const definitions = await listFields(actor, input.serviceTypeId);
     const parsedFields = buildValuesSchema(definitions).safeParse(input.customFields ?? {});
     if (!parsedFields.success) {
@@ -85,7 +98,6 @@ export async function createTicket(
           recordingConsent: input.recordingConsent,
         });
 
-    const business = await getBusiness(actor);
     const stageId = await initialStageId(actor, input.serviceTypeId);
     const first = input.items[0]!;
     const details = {

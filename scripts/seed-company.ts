@@ -6,8 +6,8 @@
 import { randomUUID } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
-import { eq } from 'drizzle-orm';
-import { businesses } from '@/server/db/schema';
+import { eq, sql } from 'drizzle-orm';
+import { businesses, tickets } from '@/server/db/schema';
 import { withSystem } from '@/server/db/system';
 import { setDefaultPreset, setServiceTypePreset, upsertPreset } from '@/server/services/labels';
 import type { LabelLayout } from '@/shared/schemas/labels';
@@ -211,6 +211,7 @@ export async function seedCompany(spec: CompanySpec, password: string): Promise<
   async function seedJob(job: Job): Promise<string> {
     const tech = job.tech ? `technician${job.tech}` : null;
     const known = customerIds.get(job.phone);
+    const due = job.due === undefined || CLOSED.has(job.stop) ? undefined : job.due;
     const created = await createTicket(front, {
       ...(known ? { customerId: known } : { fullName: job.customer, phone: job.phone, email: job.email }),
       serviceTypeId: serviceType!.id,
@@ -226,10 +227,19 @@ export async function seedCompany(spec: CompanySpec, password: string): Promise<
         problem: it.problem,
       })),
       priority: job.priority ?? 'normal',
-      expectedDate: job.due === undefined || CLOSED.has(job.stop) ? undefined : dayOffset(job.due),
+      // Intake refuses a date in the past; an overdue demo ticket gets its date just after (below).
+      expectedDate: due === undefined || due < 0 ? undefined : dayOffset(due),
       customFields: job.customFields,
     });
     const ticketId = created.id;
+    if (due !== undefined && due < 0) {
+      await withSystem((tx) =>
+        tx
+          .update(tickets)
+          .set({ expectedDate: dayOffset(due), version: sql`${tickets.version} + 1` })
+          .where(eq(tickets.id, ticketId)),
+      );
+    }
     if (!known) {
       const { customerId } = await getTicket(front, ticketId);
       if (customerId) customerIds.set(job.phone, customerId);

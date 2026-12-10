@@ -1,8 +1,9 @@
 /**
- * Removes the companies that tests create (slug `t-…`, name "Test t-…") from the LOCAL database,
- * with everything that belongs to them: rows in every table that points at `businesses`, their
- * stored files' rows, and the sign-ins of people who worked only for them.
- * Seeded and hand-made companies are kept.
+ * Removes the companies that tests create (slug `t-…`, name "Test t-…") and screenshot scripts create
+ * (name "Shot Co …") from the LOCAL database, with everything that belongs to them: rows in every table
+ * that points at `businesses`, their stored files' rows, and the sign-ins of people who worked only for them.
+ * Seeded and hand-made companies are kept. Also removes the business types the tests make (key `bikes_…` or description
+ * "Bicycle repair", see tests/integration/business-types.int.test.ts) once no company uses them.
  */
 import './load-env';
 import postgres from 'postgres';
@@ -13,14 +14,26 @@ if (!/@(127\.0\.0\.1|localhost)[:/]/.test(url)) {
   process.exit(1);
 }
 
+/** The business types tests make, once no company points at them. */
+async function removeTestTypes(tx: postgres.TransactionSql): Promise<number> {
+  await tx`create temp table doomed_types on commit drop as
+    select id from business_types t
+    where (t.description = 'Bicycle repair' or t.key ~ '^bikes_[0-9a-f]{6}$')
+      and not exists (select 1 from businesses b where b.business_type_id = t.id)`;
+  await tx`delete from business_type_fields where business_type_id in (select id from doomed_types)`;
+  const types = await tx`delete from business_types where id in (select id from doomed_types)`;
+  return types.count;
+}
+
 async function main() {
   const sql = postgres(url, { max: 1, onnotice: () => {} });
   try {
     const removed = await sql.begin(async (tx) => {
-      await tx`create temp table doomed on commit drop as select id from businesses where slug like 't-%' or slug like 'test-t-%'`;
+      await tx`create temp table doomed on commit drop as select id from businesses
+        where slug like 't-%' or slug like 'test-t-%' or name like 'Shot Co %'`;
       const [row] = await tx<{ count: number }[]>`select count(*)::int as count from doomed`;
       const count = row?.count ?? 0;
-      if (count === 0) return { companies: 0, users: 0 };
+      if (count === 0) return { companies: 0, users: 0, types: await removeTestTypes(tx) };
 
       // People whose only memberships are in test companies.
       await tx`
@@ -53,9 +66,11 @@ async function main() {
       await tx`delete from plan_bands where plan_id in (select id from plans where key = 'test_metered')
         and not exists (select 1 from subscriptions s join plans p on p.id = s.plan_id where p.key = 'test_metered')`;
       await tx`delete from plans where key = 'test_metered' and not exists (select 1 from plan_bands b where b.plan_id = plans.id)`;
-      return { companies: count, users: users.count };
+      return { companies: count, users: users.count, types: await removeTestTypes(tx) };
     });
-    process.stdout.write(`Removed ${removed.companies} test companies and ${removed.users} test sign-ins.\n`);
+    process.stdout.write(
+      `Removed ${removed.companies} test companies, ${removed.users} test sign-ins and ${removed.types} test business types.\n`,
+    );
   } finally {
     await sql.end();
   }

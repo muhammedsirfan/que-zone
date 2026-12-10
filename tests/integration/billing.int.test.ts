@@ -74,6 +74,10 @@ describe('subscriptions', () => {
     expect(await getEntitlements(businessId)).toMatchObject({ status: 'suspended', voiceBlocked: true });
     await reactivate(platform, businessId);
     expect((await getEntitlements(businessId)).status).toBe('active');
+    // A paying company is not put back on a trial.
+    await expect(extendTrial(platform, businessId, { days: 30 })).rejects.toMatchObject({
+      code: 'QZ_NOT_TRIAL',
+    });
   });
 
   it('a business without a subscription has no limits (Q101)', async () => {

@@ -146,7 +146,7 @@ describe('AT5: what the customer sees', () => {
       ].sort(),
     );
     expect(status!.ticket).toMatchObject({
-      itemSummary: 'Laptop Acme Book 5',
+      itemSummary: 'Acme Book 5 Laptop',
       onHold: true,
       holdReasonPublic: STRINGS.publicStatus.holdReasons.waiting_parts,
       expectedDate: '2026-12-20',

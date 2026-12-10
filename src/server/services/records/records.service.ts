@@ -627,6 +627,8 @@ export async function listRecords(actor: ActorContext, ticketId: string) {
         canChange: estimate.canChange,
       },
       handoverItems,
+      /** True while the ticket sits at the step where the customer's answer is written down. */
+      atApprovalStep: !ticket?.closed && kindOf('approvals').stages.includes(step.stageKey),
       approval: await one('approvals'),
       repair: await many('repair_entries'),
       test: await many('test_results'),

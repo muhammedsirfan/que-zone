@@ -18,6 +18,14 @@ interface SmtpError {
 /** What to try for each answer Brevo (and most SMTP servers) give. */
 function hint(error: SmtpError): string {
   const code = error.responseCode;
+  // Brevo's "Authorized IPs" list: the login is right, but this computer's address is not on it.
+  if (code === 525 || /unauthori[sz]ed ip/i.test(error.response ?? '')) {
+    return [
+      "Brevo refused this computer's internet address (the login itself is fine).",
+      'In Brevo, open Security, then Authorized IPs: add the address Brevo shows as blocked,',
+      "or turn the IP check off. A home connection's address can change, which stops mail without warning.",
+    ].join('\n');
+  }
   if (error.code === 'EAUTH' || code === 535 || code === 454) {
     return [
       'The server refused the login. In Brevo, open SMTP & API, then the SMTP tab:',

@@ -100,6 +100,11 @@ function stepForm({ ticket, business, records, transitions }: Input, STRINGS: St
     );
     return { form, moves: withoutResultMoves };
   }
+  if (records.atApprovalStep && asked && approval.current?.estimateId !== asked.id) {
+    // Someone who may not write the customer's answer still sees why nothing can happen yet.
+    const form = <p className="rounded-xl bg-muted p-3">{STRINGS.records.waitingForApproval}</p>;
+    return { form, moves: transitions };
+  }
   if (canAdd.repair) {
     const form = thisRound(repair) ? <AddRepair ticketId={ticket.id} /> : <RepairForm target={target} />;
     return { form, moves: transitions };

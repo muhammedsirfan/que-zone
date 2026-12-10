@@ -277,6 +277,8 @@ export async function extendTrial(platform: PlatformContext, businessId: string,
   const who = byPlatform(platform);
   await withSystem(async (tx) => {
     const sub = await lockSubscription(tx, businessId);
+    // Only a trial can be extended: doing it to a paying company would quietly stop its billing.
+    if (sub.status !== 'trialing') throw new ConflictError('QZ_NOT_TRIAL', STRINGS.errors.QZ_NOT_TRIAL);
     const from = Math.max(Date.now(), sub.trialEndsAt?.getTime() ?? 0);
     const trialEndsAt = new Date(from + days * DAY);
     await tx

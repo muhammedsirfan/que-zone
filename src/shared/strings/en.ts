@@ -124,6 +124,10 @@ export const STRINGS = {
     quantity: 'Enter a number such as 1 or 2.5.',
     estimateEmpty: 'Add at least one line.',
     tooLong: 'This is too long.',
+    notNegative: 'Enter 0 or more.',
+    dateInPast: 'Choose today or a later date.',
+    tooLarge: 'This number is too large.',
+    maxBelowMin: 'The highest number of staff cannot be lower than the lowest.',
   },
   priority: { low: 'Low', normal: 'Normal', high: 'High', urgent: 'Urgent' },
   holdReason: {
@@ -238,6 +242,7 @@ export const STRINGS = {
     photoFailed: 'The {ticket} was created, but some photos could not be uploaded. Add them here.',
   },
   records: {
+    waitingForApproval: 'Waiting for the customer to approve the estimate.',
     title: 'Job record',
     inspection: 'Inspection',
     findings: 'What did you find?',
@@ -380,6 +385,7 @@ export const STRINGS = {
     deactivate: 'Deactivate',
     changeRole: 'Change role',
     roleOf: 'Role of {name}',
+    chooseRole: 'Choose a role',
     created: 'User created. Temporary password (shown only once):',
   },
   auth: {
@@ -588,6 +594,7 @@ export const STRINGS = {
     approved: 'You approved this estimate. Thank you.',
     rejected: 'You declined this estimate. We will be in touch about your {item}.',
     yourName: 'Your name',
+    nameNeeded: 'Type your name first, then choose Approve or Decline.',
     approve: 'Approve',
     decline: 'Decline',
     confirmApproveTitle: 'Approve this estimate?',
@@ -786,6 +793,18 @@ export const STRINGS = {
       paused: 'Paused',
       ok: 'OK',
     },
+    /** The billing warnings, said about a company to the platform owner (not "your"). */
+    warnings: {
+      trial_ending: 'Free trial ends soon.',
+      trial_ended: 'Free trial has ended.',
+      payment_due: 'An invoice is overdue.',
+      over_limit: 'More active staff than the plan allows.',
+      low_balance: 'AI credits are running low.',
+      voice_blocked: 'AI voice calls are paused until more credits are bought.',
+      chat_blocked: 'AI chat is paused until more credits are bought.',
+      suspended: 'This company is suspended.',
+      inactive: 'No new tickets for 14 days.',
+    },
     activityPage: {
       title: 'Activity log',
       hint: 'What the platform did: plan changes, payments and catalogue edits. Newest first.',
@@ -793,7 +812,11 @@ export const STRINGS = {
       anyCompany: 'Every company',
       kind: 'Kind',
       anyKind: 'Everything',
-      kinds: { subscription: 'Plans and status', wallet: 'Payments', catalogue: 'Catalogue' },
+      kinds: {
+        subscription: 'Plans and status',
+        wallet: 'Payments',
+        catalogue: 'Catalogue and sign-in links',
+      },
       none: 'Nothing has happened yet.',
       byCompany: 'By the company',
       catalogueActions: {
@@ -1370,7 +1393,8 @@ export const STRINGS = {
     noValue: 'None yet',
     repeat: 'Returning customers',
     repeatValue: '{percent}%',
-    repeatHint: 'Of {count} customers who brought something in.',
+    repeatHint:
+      'Of {count} customers who brought something in, the share who had been here before this period.',
     byStep: 'Open {tickets} by step',
     trend: 'Received and finished',
     trendHint: { day: 'Per day.', week: 'Per week, from Monday.', month: 'Per month.' },
@@ -1694,6 +1718,7 @@ export const STRINGS = {
       'Your plan allows {limit} active staff. Ask the platform owner to move you to a bigger plan, or switch someone off first.',
     QZ_BAND_OVERLAP: 'This staff range overlaps another price band of the plan.',
     QZ_NO_SUBSCRIPTION: 'This company has no subscription yet.',
+    QZ_NOT_TRIAL: 'Only a company on a free trial can have its trial extended.',
     QZ_HAS_SUBSCRIPTION: 'This company already has a subscription.',
     QZ_PAYMENT_FAILED: 'The payment did not go through. Nothing was charged.',
     QZ_QR_UNREADABLE:

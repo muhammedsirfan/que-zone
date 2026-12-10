@@ -6,6 +6,7 @@ import { PageHeader } from '@/components/app/page-header';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { requirePlatformAdmin } from '@/server/auth/platform';
+import { listPlans } from '@/server/services/billing';
 import { getOverview, type CompanyRow } from '@/server/services/platform';
 import { formatMoney } from '@/shared/domain/money';
 import { fmt, STRINGS } from '@/shared/strings/en';
@@ -29,7 +30,7 @@ const sorters: Record<Sort, (a: CompanyRow, b: CompanyRow) => number> = {
 export default async function CompaniesPage(props: PageProps<'/platform/companies'>) {
   const params = await props.searchParams;
   const { context } = await requirePlatformAdmin();
-  const { companies } = await getOverview(context);
+  const [{ companies }, allPlans] = await Promise.all([getOverview(context), listPlans()]);
   const text = STRINGS.platform.list;
   const o = STRINGS.platform.overview;
 
@@ -41,9 +42,13 @@ export default async function CompaniesPage(props: PageProps<'/platform/companie
     ? (one(params.sort) as Sort)
     : 'newest';
 
+  // Every plan, even one no company is on yet, so the filter always shows the whole catalogue.
   const plans = [
-    ...new Set(companies.flatMap((c) => (c.subscription ? [c.subscription.planName] : []))),
-  ].sort();
+    ...new Set([
+      ...allPlans.map((p) => p.name),
+      ...companies.flatMap((c) => (c.subscription ? [c.subscription.planName] : [])),
+    ]),
+  ];
   const types = [...new Set(companies.flatMap((c) => (c.businessType ? [c.businessType] : [])))].sort();
   const needle = q.toLowerCase();
   const matching = companies

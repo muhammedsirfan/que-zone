@@ -56,7 +56,12 @@ export async function seedBilling(platformUserId: string): Promise<void> {
       await withSystem((tx) =>
         tx
           .update(invoices)
-          .set({ dueAt: sql`now() - interval '3 days'` })
+          // Last month's invoice, so its period ends before it fell due.
+          .set({
+            periodStart: sql`${invoices.periodStart} - interval '1 month'`,
+            periodEnd: sql`${invoices.periodEnd} - interval '1 month'`,
+            dueAt: sql`now() - interval '3 days'`,
+          })
           .where(eq(invoices.id, id)),
       );
     }

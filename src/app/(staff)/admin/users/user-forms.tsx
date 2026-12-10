@@ -48,7 +48,11 @@ export function AddUserForm({ roles }: { roles: Role[] }) {
         <Input id="email" name="email" type="email" autoComplete="off" required className="h-11" />
       </FormRow>
       <FormRow id="roleKey" label={STRINGS.users.role}>
-        <NativeSelect id="roleKey" name="roleKey" required>
+        {/* No role is picked for you: the first one in the list is usually Admin. */}
+        <NativeSelect id="roleKey" name="roleKey" required defaultValue="">
+          <option value="" disabled>
+            {STRINGS.users.chooseRole}
+          </option>
           <RoleOptions roles={roles} />
         </NativeSelect>
       </FormRow>

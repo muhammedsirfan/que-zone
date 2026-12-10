@@ -1,10 +1,12 @@
 import type { Metadata } from 'next';
+import { cache } from 'react';
 import { ActionForm } from '@/components/app/action-form';
 import { CheckboxRow, FormRow, NativeSelect } from '@/components/app/form';
 import { PageHeader } from '@/components/app/page-header';
 import { Panel } from '@/components/app/panel';
 import { Input } from '@/components/ui/input';
 import { requirePlatformAdmin } from '@/server/auth/platform';
+import type { PlatformContext } from '@/server/services/tenancy';
 import { orNotFound } from '@/server/lib/or-not-found';
 import { listPlans } from '@/server/services/billing';
 import { getCompany, listActivity } from '@/server/services/platform';
@@ -36,7 +38,16 @@ import {
   StateChip,
 } from '../../parts';
 
-export const metadata: Metadata = { title: STRINGS.platform.title };
+/** One read of the company for both the tab title and the page. */
+const loadCompany = cache((context: PlatformContext, id: string) => getCompany(context, id));
+
+const monthLabel = new Intl.DateTimeFormat('en-GB', { month: 'short', year: 'numeric', timeZone: 'UTC' });
+
+export async function generateMetadata({ params }: PageProps<'/platform/companies/[id]'>): Promise<Metadata> {
+  const { context } = await requirePlatformAdmin();
+  const company = await loadCompany(context, (await params).id).catch(() => null);
+  return { title: company?.name ?? STRINGS.platform.title };
+}
 
 const major = (minor: number | null | undefined) => (minor == null ? '' : String(minor / 100));
 
@@ -49,7 +60,7 @@ export default async function CompanyPage({ params, searchParams }: PageProps<'/
   const asked = one((await searchParams).tab);
   const tab: Tab = (TABS as readonly string[]).includes(asked) ? (asked as Tab) : 'overview';
   const [company, plans, activity, admin] = await Promise.all([
-    orNotFound(getCompany(context, id)),
+    orNotFound(loadCompany(context, id)),
     listPlans(),
     tab === 'activity' ? listActivity(context, { businessId: id }) : [],
     tab === 'overview' ? firstAdmin(id) : null,
@@ -79,7 +90,7 @@ export default async function CompanyPage({ params, searchParams }: PageProps<'/
         <div role="alert" className="rounded-lg border border-warning bg-warning-surface p-4 text-sm">
           <ul>
             {company.warnings.map((w) => (
-              <li key={w}>{b.warnings[w]}</li>
+              <li key={w}>{STRINGS.platform.warnings[w]}</li>
             ))}
           </ul>
         </div>
@@ -118,7 +129,9 @@ export default async function CompanyPage({ params, searchParams }: PageProps<'/
             <ul className="flex flex-col gap-1 text-sm">
               {company.ticketsByMonth.map((m) => (
                 <li key={m.month} className="grid grid-cols-[5rem_1fr_3rem] items-center gap-3">
-                  <span className="tabular-nums">{m.month}</span>
+                  <span className="tabular-nums">
+                    {monthLabel.format(new Date(`${m.month}-01T00:00:00Z`))}
+                  </span>
                   <span className="h-2 rounded bg-primary" style={{ width: `${(m.count / most) * 100}%` }} />
                   <span className="text-right tabular-nums">{m.count}</span>
                 </li>
@@ -176,19 +189,21 @@ export default async function CompanyPage({ params, searchParams }: PageProps<'/
                 <ActionForm action={changePlanAction.bind(null, id)} submit={text.change}>
                   <PlanBandSelect id="change-plan" plans={plans} value={`${sub.planId}:${sub.bandId}`} />
                 </ActionForm>
-                <ActionForm action={extendTrialAction.bind(null, id)} submit={text.extend}>
-                  <FormRow id="extend-days" label={text.days}>
-                    <Input
-                      id="extend-days"
-                      name="days"
-                      type="number"
-                      min={1}
-                      max={90}
-                      defaultValue={14}
-                      className="w-28"
-                    />
-                  </FormRow>
-                </ActionForm>
+                {company.status === 'trialing' ? (
+                  <ActionForm action={extendTrialAction.bind(null, id)} submit={text.extend}>
+                    <FormRow id="extend-days" label={text.days}>
+                      <Input
+                        id="extend-days"
+                        name="days"
+                        type="number"
+                        min={1}
+                        max={90}
+                        defaultValue={14}
+                        className="w-28"
+                      />
+                    </FormRow>
+                  </ActionForm>
+                ) : null}
               </div>
               <div className="mt-5 border-t pt-4">
                 {company.status === 'suspended' ? (
