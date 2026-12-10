@@ -17,7 +17,8 @@ export const WEEKDAYS = [0, 1, 2, 3, 4, 5, 6] as const;
 export const VoiceConfigSchema = z
   .object({
     enabled: z.boolean().default(false),
-    languages: z.array(z.enum(PREFERRED_LANGUAGES)).default(['en']),
+    // All three until the company chooses (M34): a Standard company has chat but no voice screen to pick them on.
+    languages: z.array(z.enum(PREFERRED_LANGUAGES)).default(['en', 'ar', 'hi']),
     greeting: z
       .object({
         en: z.string().max(500).default(''),

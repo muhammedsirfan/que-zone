@@ -62,6 +62,16 @@ describe('email templates', () => {
     ).not.toContain('javascript');
   });
 
+  it('a chat-only plan (Standard) gets the chat link without the call link (M34)', () => {
+    const email = renderEmail({
+      ...base,
+      assistant: { callUrl: null, chatUrl: 'https://app.example.com/t/abc/chat' },
+    });
+    expect(email.text).toContain('https://app.example.com/t/abc/chat');
+    expect(email.html).toContain('https://app.example.com/t/abc/chat');
+    expect(email.text).not.toContain('/call');
+  });
+
   it('uses the business words', () => {
     const email = renderEmail({
       ...base,
