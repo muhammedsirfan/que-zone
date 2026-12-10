@@ -112,7 +112,7 @@ export async function FrontDesk({ actor, counts, stages, timezone, today }: View
           {callbacks.length === 0 ? (
             <EmptyState icon={CheckCircle2} message={text.callbacksEmpty} />
           ) : (
-            <ul className="divide-y overflow-hidden rounded-xl border bg-card shadow-xs">
+            <ul className="divide-y overflow-hidden rounded-2xl border bg-card shadow-card">
               {callbacks.slice(0, SHOWN).map((row) => (
                 <li key={row.id} className="flex flex-wrap items-center gap-3 px-4 py-3 text-sm">
                   <div className="min-w-0 flex-1">

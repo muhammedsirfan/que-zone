@@ -93,7 +93,7 @@ export default async function CompaniesPage(props: PageProps<'/platform/companie
       />
       <form
         action="/platform/companies"
-        className="mb-4 grid gap-3 rounded-xl border bg-card p-4 shadow-xs sm:grid-cols-2 lg:grid-cols-[minmax(0,2fr)_repeat(4,minmax(0,1fr))_auto] lg:items-end"
+        className="mb-4 grid gap-3 rounded-2xl border bg-card p-4 shadow-card sm:grid-cols-2 lg:grid-cols-[minmax(0,2fr)_repeat(4,minmax(0,1fr))_auto] lg:items-end"
       >
         <FormRow id="company-q" label={o.find}>
           <Input

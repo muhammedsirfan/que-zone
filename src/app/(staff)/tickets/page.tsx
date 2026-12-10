@@ -29,7 +29,7 @@ const address = (filter: TicketFilter) => {
 
 const BOARD_SIZE = 100;
 
-const pageLink = 'min-h-11 content-center rounded-xl border bg-card shadow-sm px-4 text-primary';
+const pageLink = 'min-h-11 content-center rounded-2xl border bg-card shadow-sm px-4 text-primary';
 
 export default async function TicketsPage({ searchParams }: PageProps<'/tickets'>) {
   const STRINGS = await getStrings();

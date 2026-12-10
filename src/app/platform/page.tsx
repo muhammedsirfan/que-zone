@@ -120,7 +120,7 @@ export default async function PlatformPage() {
           {attention.length === 0 ? (
             <EmptyState icon={Building2} message={o.nothing} />
           ) : (
-            <ul className="divide-y overflow-hidden rounded-xl border bg-card shadow-xs">
+            <ul className="divide-y overflow-hidden rounded-2xl border bg-card shadow-card">
               {attention.slice(0, ATTENTION_SHOWN).map((company) => {
                 const action = fix(company);
                 return (
@@ -173,7 +173,7 @@ export default async function PlatformPage() {
               <ChevronRight aria-hidden className="size-4" />
             </Link>
           </div>
-          <ul className="divide-y overflow-hidden rounded-xl border bg-card shadow-xs">
+          <ul className="divide-y overflow-hidden rounded-2xl border bg-card shadow-card">
             {newest.map((company) => (
               <li key={company.id}>
                 <Link
@@ -233,7 +233,7 @@ export default async function PlatformPage() {
         {activity.length === 0 ? (
           <EmptyState icon={Building2} message={text.activityPage.none} />
         ) : (
-          <ul className="divide-y overflow-hidden rounded-xl border bg-card text-sm shadow-xs">
+          <ul className="divide-y overflow-hidden rounded-2xl border bg-card text-sm shadow-card">
             {activity.slice(0, LATEST).map((row) => (
               <li
                 key={`${row.kind}-${row.id}`}

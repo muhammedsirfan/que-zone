@@ -42,7 +42,7 @@ export default async function VoicePage() {
     return (
       <>
         <PageTitle>{v.title}</PageTitle>
-        <Panel className="max-w-2xl">
+        <Panel>
           <h2 className="mb-2 text-lg font-semibold">{v.lockedTitle}</h2>
           <p className="mb-3 text-sm text-muted-foreground">{v.lockedBody}</p>
           <p className="text-sm font-medium">{v.lockedAction}</p>
@@ -67,8 +67,8 @@ export default async function VoicePage() {
   return (
     <>
       <PageTitle>{v.title}</PageTitle>
-      <div className="flex max-w-4xl flex-col gap-5">
-        <Panel>
+      <div className="grid items-start gap-5 xl:grid-cols-2">
+        <Panel className="xl:col-span-2">
           <p className="text-sm">{fmt(v.statusLine, { status: overview.open ? v.on : v.off })}</p>
           {ent.voiceBlocked ? (
             <p role="alert" className="mt-3 rounded-lg border border-warning bg-warning-surface p-3 text-sm">
@@ -83,7 +83,7 @@ export default async function VoicePage() {
         </Panel>
 
         {manage ? (
-          <Panel title={v.settings}>
+          <Panel title={v.settings} className="xl:row-span-2">
             <ActionForm action={saveVoiceSettingsAction} submit={STRINGS.common.save}>
               <CheckboxRow name="enabled" label={v.enabled} defaultChecked={config.enabled} />
               <fieldset className="flex flex-col gap-1">
@@ -214,7 +214,7 @@ export default async function VoicePage() {
           </Panel>
         ) : null}
 
-        <Panel title={v.calls}>
+        <Panel title={v.calls} className="xl:col-span-2">
           {calls.length === 0 ? (
             <p className="text-sm text-muted-foreground">{v.noCalls}</p>
           ) : (

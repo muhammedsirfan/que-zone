@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
-import { PageTitle, Panel } from '@/components/app/panel';
+import { PageHeader } from '@/components/app/page-header';
+import { Panel } from '@/components/app/panel';
 import { Badge } from '@/components/ui/badge';
 import { requireSession } from '@/server/auth/actor';
 import { orNotFound } from '@/server/lib/or-not-found';
@@ -23,15 +24,25 @@ export default async function UsersPage() {
   const billing = await getEntitlements(actor.businessId);
   return (
     <>
-      <PageTitle>{STRINGS.users.title}</PageTitle>
-      {billing.managed && billing.staffLimit !== null ? (
-        <p className="mb-4 text-sm text-muted-foreground">
-          {fmt(STRINGS.billing.limitLine, { count: billing.staffCount, limit: billing.staffLimit })}
-        </p>
-      ) : null}
-      <ul className="flex flex-col gap-2">
+      <PageHeader
+        title={STRINGS.users.title}
+        description={
+          billing.managed && billing.staffLimit !== null
+            ? fmt(STRINGS.billing.limitLine, { count: billing.staffCount, limit: billing.staffLimit })
+            : undefined
+        }
+      />
+      <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_26rem]">
+      <ul className="flex flex-col divide-y overflow-hidden rounded-2xl border bg-card shadow-card">
         {staff.map((member) => (
-          <li key={member.membershipId} className="rounded-xl border bg-card shadow-sm p-4">
+          <li key={member.membershipId} className="flex flex-wrap items-start gap-4 p-4 sm:p-5">
+            <span
+              aria-hidden
+              className="flex size-10 shrink-0 items-center justify-center rounded-full bg-primary/10 font-bold text-primary"
+            >
+              {member.displayName.slice(0, 1).toUpperCase()}
+            </span>
+            <div className="min-w-0 flex-1">
             <p className="flex flex-wrap items-center gap-2">
               <span className="font-semibold">{member.displayName}</span>
               <Badge variant="secondary">{member.roleName}</Badge>
@@ -48,12 +59,14 @@ export default async function UsersPage() {
                 roles={roles}
               />
             ) : null}
+            </div>
           </li>
         ))}
       </ul>
-      <Panel title={STRINGS.users.add} className="mt-6">
+      <Panel title={STRINGS.users.add} className="xl:sticky xl:top-20">
         <AddUserForm roles={roles} />
       </Panel>
+      </div>
     </>
   );
 }

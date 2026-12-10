@@ -16,13 +16,13 @@ export default async function BusinessTypesPage() {
   return (
     <>
       <PageTitle>{text.title}</PageTitle>
-      <p className="-mt-3 mb-5 max-w-2xl text-sm text-muted-foreground">{text.subtitle}</p>
+      <p className="-mt-3 mb-5 text-sm text-muted-foreground">{text.subtitle}</p>
       <ul className="mb-8 grid gap-4 sm:grid-cols-2">
         {types.map((type) => (
           <li key={type.id}>
             <Link
               href={`/platform/business-types/${type.id}`}
-              className="group flex h-full items-start gap-4 rounded-xl border bg-card p-5 shadow-sm transition-shadow hover:shadow-md"
+              className="group flex h-full items-start gap-4 rounded-2xl border bg-card p-5 shadow-sm transition-shadow hover:shadow-md"
             >
               <span className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
                 <Shapes aria-hidden className="size-5" />

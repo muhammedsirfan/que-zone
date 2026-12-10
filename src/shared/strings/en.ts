@@ -2,7 +2,7 @@ import { DEFAULT_VOCABULARY, fillDeep } from '@/shared/domain/vocabulary';
 
 /** Every user-facing string lives here (PLAN D19). Some texts hold word tokens such as `{item}` (see vocabulary.ts). */
 export const STRINGS = {
-  app: { name: 'QUE ZONE', description: 'Service ticketing for repair and service businesses' },
+  app: { name: 'Cue Zone', description: 'Service ticketing for repair and service businesses' },
   nav: {
     theme: 'Appearance',
     themes: { light: 'Light', dark: 'Dark', system: 'Same as device' },
@@ -317,7 +317,17 @@ export const STRINGS = {
   auth: {
     brandedTitle: 'Sign in · {business}',
     brandedHeading: 'Staff sign-in',
-    poweredBy: 'Powered by QUE ZONE',
+    poweredBy: 'Powered by Cue Zone',
+    panelTitle: 'Every repair, from drop-off to pick-up, in one place.',
+    companyPanelTitle: 'Sign in to see today’s work.',
+    panelPoints: [
+      'Take in a job in a minute, with photos and a printed tag.',
+      'See what is waiting, overdue or ready to collect at a glance.',
+      'Customers follow their repair from a link, so the phone rings less.',
+    ],
+    panelFoot: 'Cue Zone · service ticketing for repair shops',
+    welcomeBack: 'Welcome back',
+    signInIntro: 'Sign in with the email your company set up for you.',
     title: 'Sign in',
     email: 'Email',
     password: 'Password',
@@ -816,6 +826,10 @@ export const STRINGS = {
       privacy: 'Counts only. Customers, tickets and notes are never shown here.',
     },
     plans: {
+      previewTitle: 'What companies see',
+      previewHint: 'The plans on sale, as a company sees them on its billing page.',
+      editTitle: 'Edit plans',
+      offSale: 'Not on sale',
       title: 'Plans',
       hint: 'What companies pay. A price band covers a range of active staff. Changes apply from the next invoice.',
       name: 'Name',
@@ -946,6 +960,22 @@ export const STRINGS = {
     due: 'Due {date}',
     otherPlans: 'Plans',
     otherPlansHint: 'To change plan, ask the platform owner.',
+    intro: 'Your plan, what the AI has been used for this month, and your credits.',
+    teamSize: 'Team size',
+    perMonth: 'a month',
+    forStaff: 'For {min} to {max} staff',
+    notForSize: 'Not offered for this team size',
+    yourPlan: 'Your plan',
+    notIncludedPrefix: 'Not included: ',
+    baseFeatures: [
+      'Tickets, labels and QR tags',
+      'Customer tracking page and emails',
+      'Dashboard and reports on screen',
+    ],
+    staffSeats: 'Staff',
+    creditsLeft: 'AI credits left',
+    renews: 'Renews {date}',
+    showAll: 'Show all {count}',
     warnings: {
       trial_ending: 'Your free trial ends soon.',
       trial_ended: 'Your free trial has ended.',
@@ -1364,7 +1394,7 @@ export const STRINGS = {
     welcome: {
       subject: 'Set your password for {business}',
       hello: 'Hello {name},',
-      body: '{business} is ready on QUE ZONE. Choose your password with the button below to sign in.',
+      body: '{business} is ready on Cue Zone. Choose your password with the button below to sign in.',
       button: 'Set my password',
       username: 'After that, sign in with your email address: {email}',
       expires:

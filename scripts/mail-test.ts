@@ -61,10 +61,10 @@ run(async () => {
       return;
     }
     const info = await transport.sendMail({
-      from: { name: 'QUE ZONE test', address: env.SMTP_FROM },
+      from: { name: 'Cue Zone test', address: env.SMTP_FROM },
       to,
-      subject: 'QUE ZONE: test email',
-      text: 'This is a test email from QUE ZONE. If you can read it, outgoing email works.',
+      subject: 'Cue Zone: test email',
+      text: 'This is a test email from Cue Zone. If you can read it, outgoing email works.',
     });
     process.stdout.write(`Sent. Server answer: ${info.response}\n`);
     process.stdout.write(

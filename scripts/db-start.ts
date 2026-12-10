@@ -21,7 +21,7 @@ if (ready) {
     SUPABASE_AUTH_EMAIL_SMTP_USER: local.SMTP_USER,
     SUPABASE_AUTH_EMAIL_SMTP_PASS: local.SMTP_PASSWORD,
     SUPABASE_AUTH_EMAIL_SMTP_ADMIN_EMAIL: local.SMTP_FROM,
-    SUPABASE_AUTH_EMAIL_SMTP_SENDER_NAME: 'QUE ZONE',
+    SUPABASE_AUTH_EMAIL_SMTP_SENDER_NAME: 'Cue Zone',
   });
   process.stdout.write(`Auth emails go through ${host}.\n`);
 } else {

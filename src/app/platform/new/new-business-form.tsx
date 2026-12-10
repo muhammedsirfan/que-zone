@@ -78,7 +78,7 @@ export function NewBusinessForm({
   return (
     <form onSubmit={submit} noValidate className="flex flex-col gap-5">
       <Step n={1} title={STRINGS.platform.steps.company}>
-        <div className="flex flex-col gap-5">
+        <div className="grid items-start gap-5 md:grid-cols-2">
           <FormRow id="name" label={text.name} error={fieldError('name')}>
             <Input id="name" name="name" autoComplete="off" />
           </FormRow>
@@ -117,7 +117,7 @@ export function NewBusinessForm({
         </div>
       </Step>
       <Step n={3} title={STRINGS.platform.steps.admin}>
-        <div className="flex flex-col gap-5">
+        <div className="grid items-start gap-5 md:grid-cols-2">
           <FormRow id="adminName" label={text.adminName} error={fieldError('adminName')}>
             <Input id="adminName" name="adminName" autoComplete="off" />
           </FormRow>
@@ -126,9 +126,9 @@ export function NewBusinessForm({
           </FormRow>
         </div>
       </Step>
-      <details className="rounded-xl border bg-card p-4 shadow-sm">
+      <details className="rounded-2xl border bg-card p-5 shadow-card">
         <summary className="min-h-11 content-center text-sm font-medium text-primary">{text.more}</summary>
-        <div className="mt-3 grid gap-4 sm:grid-cols-2">
+        <div className="mt-3 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           <FormRow id="timezone" label={text.timezone}>
             <Input id="timezone" name="timezone" placeholder="Asia/Dubai" />
           </FormRow>
@@ -158,7 +158,7 @@ function Step({ n, title, children }: { n: number; title: string; children: Reac
   return (
     <section
       aria-label={fmt(STRINGS.platform.steps.step, { n, total: STEP_COUNT })}
-      className="rounded-xl border bg-card p-4 shadow-xs sm:p-6"
+      className="rounded-2xl border bg-card p-5 shadow-card sm:p-6"
     >
       <h2 className="mb-4 flex items-center gap-3 text-base font-medium">
         <span

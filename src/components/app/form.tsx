@@ -41,7 +41,7 @@ export function NativeSelect({ className, ...props }: React.ComponentProps<'sele
   return (
     <select
       className={cn(
-        'h-11 w-full rounded-lg border border-input bg-card px-3 shadow-xs text-base outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 aria-invalid:border-destructive md:text-sm',
+        'h-11 w-full rounded-lg border border-input bg-card px-3 shadow-card text-base outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 aria-invalid:border-destructive md:text-sm',
         className,
       )}
       {...props}

@@ -3,7 +3,8 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { EmptyState } from '@/components/app/empty-state';
-import { PageTitle, Panel } from '@/components/app/panel';
+import { PageHeader } from '@/components/app/page-header';
+import { Panel } from '@/components/app/panel';
 import { buttonVariants } from '@/components/ui/button';
 import { requireSession } from '@/server/auth/actor';
 import { getStrings } from '@/server/auth/words';
@@ -39,8 +40,7 @@ export default async function AuditPage({ searchParams }: PageProps<'/admin/audi
 
   return (
     <>
-      <PageTitle>{text.title}</PageTitle>
-      <p className="mb-4 max-w-3xl text-sm text-muted-foreground">{text.intro}</p>
+      <PageHeader title={text.title} description={text.intro} />
       <form method="get" className="mb-4 flex flex-wrap items-end gap-2">
         <label className="flex flex-col gap-1 text-sm font-medium">
           {text.filter}

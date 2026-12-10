@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import Image from 'next/image';
+import { CueMark } from '@/components/app/cue-mark';
 import { Panel } from '@/components/app/panel';
 import { isAssistantOpen } from '@/server/services/assistant';
 import { getView, type TrackingView } from '@/server/services/tracking';
@@ -28,15 +29,18 @@ export default async function TagPage({ params }: PageProps<'/t/[token]'>) {
     : { chat: false, call: false };
 
   return (
-    <main className="mx-auto flex w-full max-w-md flex-col gap-4 p-4">
+    <main className="flex w-full flex-1 flex-col">
       {status ? (
         <Status token={token} assistant={assistant} {...status} />
       ) : (
-        <Panel>
-          <h1 className="text-xl font-semibold">{defaultText.invalidTitle}</h1>
-          <p className="mt-2 text-muted-foreground">{defaultText.invalidBody}</p>
-        </Panel>
+        <div className="mx-auto w-full max-w-lg p-4 pt-16">
+          <Panel>
+            <h1 className="text-xl font-semibold">{defaultText.invalidTitle}</h1>
+            <p className="mt-2 text-muted-foreground">{defaultText.invalidBody}</p>
+          </Panel>
+        </div>
       )}
+      <PoweredBy />
     </main>
   );
 }
@@ -50,34 +54,63 @@ function Status({
 }: TrackingView & { token: string; assistant: { chat: boolean; call: boolean } }) {
   const text = fillDeep(STRINGS.publicStatus, vocabulary);
   const { phone, email, address, website } = business;
-  const link = 'inline-flex min-h-11 items-center underline';
+  const link = 'inline-flex min-h-11 items-center font-medium text-primary underline-offset-4 hover:underline';
   // Buttons and links take the company's colour, as on its sign-in page. The colour is a checked #rrggbb.
   const theme = `:root { --brand-primary: ${business.color}; }`;
   return (
     <>
       <style>{theme}</style>
-      <header className="flex items-center gap-3 border-b-4 pb-3" style={{ borderColor: business.color }}>
-        {business.logoUrl ? (
-          <Image src={business.logoUrl} alt="" width={48} height={48} unoptimized className="rounded-lg" />
-        ) : null}
-        <p className="text-xl font-semibold">{business.name}</p>
+      <header className="border-t-4 border-primary bg-card shadow-card">
+        <div className="mx-auto flex w-full max-w-6xl items-center gap-3 px-4 py-4 sm:px-6">
+          {business.logoUrl ? (
+            <Image
+              src={business.logoUrl}
+              alt=""
+              width={48}
+              height={48}
+              unoptimized
+              className="size-11 rounded-xl object-contain"
+            />
+          ) : (
+            <span
+              aria-hidden
+              className="flex size-11 items-center justify-center rounded-xl bg-primary text-lg font-bold text-primary-foreground"
+            >
+              {business.name.slice(0, 1).toUpperCase()}
+            </span>
+          )}
+          <p className="min-w-0 flex-1 truncate text-lg font-bold tracking-tight">{business.name}</p>
+          {phone ? (
+            <a
+              href={`tel:${phone.replaceAll(' ', '')}`}
+              className="hidden min-h-11 items-center rounded-lg border px-4 text-sm font-medium hover:bg-muted sm:inline-flex"
+            >
+              {phone}
+            </a>
+          ) : null}
+        </div>
       </header>
 
+      <div className="mx-auto grid w-full max-w-6xl items-start gap-5 px-4 py-6 sm:px-6 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)] lg:py-10">
+      <div className="flex min-w-0 flex-col gap-5">
       {ticket ? (
-        <Panel>
-          <h1 className="text-sm text-muted-foreground">
+        <section className="overflow-hidden rounded-2xl border bg-card shadow-card">
+          <div className="bg-primary px-5 py-6 text-primary-foreground sm:px-7 sm:py-8">
+          <h1 className="text-sm font-medium opacity-85">
             {fmt(text.ticket, { number: ticket.ticketNumber })}
           </h1>
-          <p className="mt-3 text-sm text-muted-foreground">{text.status}</p>
-          <p className="text-3xl font-semibold tracking-tight">{ticket.stagePublicLabel}</p>
+          <p className="mt-4 text-sm opacity-85">{text.status}</p>
+          <p className="text-3xl font-bold tracking-tight sm:text-4xl">{ticket.stagePublicLabel}</p>
+          </div>
+          <div className="p-5 sm:p-7">
           {ticket.onHold ? (
-            <p className="mt-3 rounded-xl bg-muted p-3">
+            <p className="mb-5 rounded-xl bg-warning-surface p-4">
               <span className="block font-semibold">{text.onHold}</span>
               {ticket.holdReasonPublic}
             </p>
           ) : null}
-          {ticket.resolutionPublic ? <p className="mt-3">{ticket.resolutionPublic}</p> : null}
-          <dl className="mt-4 flex flex-col gap-3">
+          {ticket.resolutionPublic ? <p className="mb-5">{ticket.resolutionPublic}</p> : null}
+          <dl className="grid gap-4 sm:grid-cols-2">
             {ticket.itemSummary ? (
               <div>
                 <dt className="text-sm text-muted-foreground">{text.item}</dt>
@@ -97,7 +130,8 @@ function Status({
               </div>
             ) : null}
           </dl>
-        </Panel>
+          </div>
+        </section>
       ) : (
         <Panel>
           <p>{text.unavailable}</p>
@@ -173,13 +207,24 @@ function Status({
         </Panel>
       ) : null}
 
+      </div>
+      <div className="flex min-w-0 flex-col gap-5">
       {ticket && ticket.timeline.length > 0 ? (
         <Panel title={text.timeline}>
-          <ol className="flex flex-col gap-2">
+          <ol className="flex flex-col">
             {ticket.timeline.map((step, index) => (
-              <li key={index} className="flex justify-between gap-3">
-                <span>{step.label}</span>
-                <span className="text-sm text-muted-foreground">{step.at}</span>
+              <li key={index} className="relative flex gap-3 pb-4 last:pb-0">
+                {index < ticket.timeline.length - 1 ? (
+                  <span aria-hidden className="absolute top-4 bottom-0 left-[5px] w-px bg-border" />
+                ) : null}
+                <span
+                  aria-hidden
+                  className={`relative mt-1.5 size-[11px] shrink-0 rounded-full border-2 ${index === ticket.timeline.length - 1 ? 'border-primary bg-primary' : 'border-primary/50 bg-card'}`}
+                />
+                <span className="flex min-w-0 flex-1 flex-wrap justify-between gap-x-3">
+                  <span className="font-medium">{step.label}</span>
+                  <span className="text-sm text-muted-foreground">{step.at}</span>
+                </span>
               </li>
             ))}
           </ol>
@@ -238,6 +283,18 @@ function Status({
           </ul>
         </Panel>
       ) : null}
+      </div>
+      </div>
     </>
+  );
+}
+
+/** The product's quiet signature at the foot of a customer page. */
+function PoweredBy() {
+  return (
+    <p className="mt-auto flex items-center justify-center gap-2 py-6 text-xs text-muted-foreground">
+      <CueMark className="size-5" />
+      {STRINGS.auth.poweredBy}
+    </p>
   );
 }

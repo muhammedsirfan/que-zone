@@ -17,7 +17,7 @@ export default async function BusinessTypePage({ params }: PageProps<'/platform/
   const { type, fields } = await orNotFound(getBusinessType(context, id));
   const text = STRINGS.platform.types;
   return (
-    <div className="mx-auto flex max-w-3xl flex-col gap-5">
+    <div className="mx-auto flex max-w-5xl flex-col gap-5">
       <Link
         href="/platform/business-types"
         className="inline-flex min-h-11 items-center gap-2 self-start text-sm text-primary"

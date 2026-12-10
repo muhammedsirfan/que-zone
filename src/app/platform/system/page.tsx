@@ -34,7 +34,7 @@ export default async function PlatformSystemPage() {
   return (
     <>
       <PageHeader title={text.title} description={text.hint} />
-      <ul className="max-w-3xl divide-y overflow-hidden rounded-xl border bg-card shadow-xs">
+      <ul className="divide-y overflow-hidden rounded-2xl border bg-card shadow-card">
         {rows.map((row) => (
           <li key={row.label} className="flex flex-wrap items-start gap-3 px-5 py-4">
             <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">

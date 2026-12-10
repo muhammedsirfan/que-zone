@@ -138,8 +138,8 @@ export function Scanner() {
   const live = camera === 'on' || camera === 'starting';
 
   return (
-    <div className="flex max-w-xl flex-col gap-4">
-      <p className="text-muted-foreground">{text.intro}</p>
+    <div className="grid items-start gap-5 lg:grid-cols-2">
+      <p className="text-muted-foreground lg:col-span-2">{text.intro}</p>
       <Panel>
         <form onSubmit={submit} className="flex flex-col gap-2">
           <Label htmlFor="scan-input">{text.input}</Label>
@@ -182,7 +182,7 @@ export function Scanner() {
             playsInline
             muted
             aria-hidden
-            className={live ? 'aspect-square w-full rounded-xl bg-black object-cover' : 'hidden'}
+            className={live ? 'aspect-square max-h-[60vh] w-full rounded-xl bg-black object-cover' : 'hidden'}
           />
           {live ? (
             <p role="status" className="text-sm text-muted-foreground">

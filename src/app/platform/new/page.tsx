@@ -15,7 +15,7 @@ export default async function NewBusinessPage() {
     .filter((type) => type.isActive)
     .map(({ id, name, description }) => ({ id, name, description }));
   return (
-    <div className="mx-auto max-w-2xl">
+    <div className="mx-auto max-w-5xl">
       <PageHeader
         crumbs={[{ href: '/platform/companies', label: STRINGS.platform.nav.list }]}
         title={STRINGS.platform.newBusiness}

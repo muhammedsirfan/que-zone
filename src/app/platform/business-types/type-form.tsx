@@ -106,7 +106,7 @@ export function BusinessTypeForm({ type }: { type?: BusinessType }) {
           />
         </FormRow>
       </div>
-      <details className="rounded-xl border bg-card px-4">
+      <details className="rounded-2xl border bg-card px-4">
         <summary className="min-h-11 cursor-pointer content-center font-medium">{text.words}</summary>
         <div className="flex flex-col gap-3 pb-4">
           <p className="text-sm text-muted-foreground">{text.wordsHint}</p>

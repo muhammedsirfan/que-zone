@@ -31,7 +31,7 @@ export default async function CallbacksPage() {
   return (
     <>
       <PageTitle>{c.title}</PageTitle>
-      <Panel className="max-w-3xl">
+      <Panel>
         {rows.length === 0 ? (
           <EmptyState icon={PhoneCall} message={c.empty} />
         ) : (

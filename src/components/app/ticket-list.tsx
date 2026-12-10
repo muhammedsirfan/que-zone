@@ -63,7 +63,7 @@ export async function TicketList({
       low: STRINGS.priority.low,
     })[key];
   return (
-    <div className="@container overflow-hidden rounded-xl border bg-card shadow-xs">
+    <div className="@container overflow-hidden rounded-2xl border bg-card shadow-card">
       <div
         aria-hidden
         className={`hidden border-b bg-muted/60 px-4 py-2.5 text-xs font-medium text-muted-foreground @2xl:grid ${COLUMNS}`}

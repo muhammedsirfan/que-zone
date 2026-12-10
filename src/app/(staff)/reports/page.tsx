@@ -42,7 +42,7 @@ export default async function ReportsPage({ searchParams }: PageProps<'/reports'
   return (
     <>
       <PageTitle>{t.title}</PageTitle>
-      <div className="flex max-w-5xl flex-col gap-5">
+      <div className="flex flex-col gap-5">
         <Panel>
           <form method="get" className="flex flex-wrap items-end gap-3">
             <FormRow id="report-from" label={t.from}>

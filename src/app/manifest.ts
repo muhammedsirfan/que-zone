@@ -14,8 +14,8 @@ export default function manifest(): MetadataRoute.Manifest {
     description: STRINGS.app.description,
     start_url: '/dashboard',
     display: 'standalone',
-    background_color: '#f4f5f9',
-    theme_color: '#1d4ed8',
+    background_color: '#f4f6f5',
+    theme_color: '#0a7d5a',
     icons: [icon('icon-192', 192), icon('icon-512', 512), icon('icon-maskable-512', 512, 'maskable')],
   };
 }

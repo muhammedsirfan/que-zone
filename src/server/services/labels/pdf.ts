@@ -118,7 +118,7 @@ function drawQr(page: PDFPage, q: QrDraw) {
 export async function buildLabelPdf(sheet: PdfLabelSheet): Promise<Uint8Array> {
   const doc = await PDFDocument.create();
   doc.setTitle(sheet.title);
-  doc.setProducer('QUE ZONE');
+  doc.setProducer('Cue Zone');
   const regular = await doc.embedFont(StandardFonts.Helvetica);
   const bold = await doc.embedFont(StandardFonts.HelveticaBold);
   let logo: PDFImage | null = null;

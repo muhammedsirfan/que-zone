@@ -14,7 +14,7 @@
   --color-info-surface: var(--info-surface);
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --font-sans: var(--font-manrope), ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
   --font-mono: ui-monospace, 'Cascadia Mono', Menlo, monospace;
   --font-heading: var(--font-sans);
   --color-sidebar-ring: var(--sidebar-ring);
@@ -53,97 +53,110 @@
   --radius-2xl: calc(var(--radius) * 1.8);
   --radius-3xl: calc(var(--radius) * 2.2);
   --radius-4xl: calc(var(--radius) * 2.6);
+  --shadow-card: var(--elev-card);
+  --shadow-raised: var(--elev-raised);
+  --color-cue: var(--cue);
+  --color-cue-deep: var(--cue-deep);
+  --color-cue-bright: var(--cue-bright);
 }
 
 :root {
   /* Report charts (M22): dataviz reference slots 1 and 2, validated on the light card. */
   --series-1: #257de0;
   --series-2: #f47230;
+  /* Cue Zone green, from the logo (M35). Used for the product's own pages and as the default company colour. */
+  --cue: #0a7d5a;
+  --cue-deep: #064a36;
+  --cue-bright: #19c99a;
   /* PLAN §10.3: each business may set its own colour here. */
-  --brand-primary: #1d4ed8;
-  --success: #166534;
-  --warning: #92400e;
-  --warning-surface: #fef3c7;
-  --success-surface: #dcfce7;
-  --danger-surface: #fee2e2;
-  --info: #1d4ed8;
-  --info-surface: #dbeafe;
-  --background: #f6f6f7;
-  --foreground: #18181b;
+  --brand-primary: var(--cue);
+  --success: #15693f;
+  --warning: #8a4b06;
+  --warning-surface: #fdf1d8;
+  --success-surface: #ddf4e6;
+  --danger-surface: #fde4e2;
+  --info: #1d5fc4;
+  --info-surface: #e2ecfb;
+  --background: #f4f6f5;
+  --foreground: #121a17;
   --card: #ffffff;
-  --card-foreground: #18181b;
+  --card-foreground: #121a17;
   --popover: #ffffff;
-  --popover-foreground: #18181b;
+  --popover-foreground: #121a17;
   --primary: var(--brand-primary);
   --primary-foreground: #ffffff;
-  --secondary: #ececef;
-  --secondary-foreground: #18181b;
-  --muted: #f4f4f5;
-  --muted-foreground: #55565e;
-  --accent: #ececef;
-  --accent-foreground: #18181b;
+  --secondary: #eaeeec;
+  --secondary-foreground: #121a17;
+  --muted: #eff2f1;
+  --muted-foreground: #56615d;
+  --accent: #e9eeec;
+  --accent-foreground: #121a17;
   --destructive: #b4231c;
-  --border: #e4e4e7;
-  --input: #c8c8ce;
+  --border: #e0e6e3;
+  --input: #c9d1cd;
   --ring: var(--brand-primary);
   --chart-1: oklch(0.87 0 0);
   --chart-2: oklch(0.556 0 0);
   --chart-3: oklch(0.439 0 0);
   --chart-4: oklch(0.371 0 0);
   --chart-5: oklch(0.269 0 0);
-  --radius: 0.625rem;
-  --sidebar: #ececef;
-  --sidebar-foreground: oklch(0.145 0 0);
-  --sidebar-primary: oklch(0.205 0 0);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.97 0 0);
-  --sidebar-accent-foreground: oklch(0.205 0 0);
-  --sidebar-border: oklch(0.922 0 0);
-  --sidebar-ring: oklch(0.708 0 0);
+  --radius: 0.75rem;
+  --elev-card: 0 1px 2px rgb(16 32 26 / 0.04), 0 1px 1px rgb(16 32 26 / 0.03);
+  --elev-raised: 0 10px 30px -12px rgb(16 32 26 / 0.18), 0 2px 6px -2px rgb(16 32 26 / 0.06);
+  --sidebar: #eaefed;
+  --sidebar-foreground: #121a17;
+  --sidebar-primary: var(--cue);
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: #ffffff;
+  --sidebar-accent-foreground: #121a17;
+  --sidebar-border: #dde4e1;
+  --sidebar-ring: var(--cue);
 }
 
 .dark {
   --series-1: #338ced;
   --series-2: #e76624;
-  --background: oklch(0.145 0 0);
-  --foreground: oklch(0.985 0 0);
-  --card: oklch(0.205 0 0);
-  --card-foreground: oklch(0.985 0 0);
-  --popover: oklch(0.205 0 0);
-  --popover-foreground: oklch(0.985 0 0);
+  --background: #0d1311;
+  --foreground: #eef3f1;
+  --card: #141c19;
+  --card-foreground: #eef3f1;
+  --popover: #18211e;
+  --popover-foreground: #eef3f1;
   /* The brand colour stays: buttons keep white text on it. Brand-coloured text is lightened below. */
   --primary: var(--brand-primary);
   --primary-foreground: #ffffff;
-  --success: #4ade80;
-  --warning: #fbbf24;
-  --warning-surface: oklch(0.32 0.06 75);
-  --success-surface: oklch(0.3 0.06 150);
-  --danger-surface: oklch(0.3 0.08 25);
-  --info: #60a5fa;
-  --info-surface: oklch(0.3 0.06 255);
-  --secondary: oklch(0.269 0 0);
-  --secondary-foreground: oklch(0.985 0 0);
-  --muted: oklch(0.269 0 0);
-  --muted-foreground: oklch(0.708 0 0);
-  --accent: oklch(0.269 0 0);
-  --accent-foreground: oklch(0.985 0 0);
+  --success: #4fd68a;
+  --warning: #f3b843;
+  --warning-surface: #3a2c10;
+  --success-surface: #12301f;
+  --danger-surface: #3a1714;
+  --info: #6ea8f5;
+  --info-surface: #14263f;
+  --secondary: #1f2a26;
+  --secondary-foreground: #eef3f1;
+  --muted: #1a2420;
+  --muted-foreground: #9aa8a2;
+  --accent: #1f2a26;
+  --accent-foreground: #eef3f1;
   --destructive: oklch(0.704 0.191 22.216);
-  --border: oklch(1 0 0 / 10%);
-  --input: oklch(1 0 0 / 15%);
+  --border: rgb(255 255 255 / 0.08);
+  --input: rgb(255 255 255 / 0.14);
   --ring: color-mix(in oklab, var(--brand-primary) 60%, white);
   --chart-1: oklch(0.87 0 0);
   --chart-2: oklch(0.556 0 0);
   --chart-3: oklch(0.439 0 0);
   --chart-4: oklch(0.371 0 0);
   --chart-5: oklch(0.269 0 0);
-  --sidebar: oklch(0.205 0 0);
-  --sidebar-foreground: oklch(0.985 0 0);
-  --sidebar-primary: oklch(0.488 0.243 264.376);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.269 0 0);
-  --sidebar-accent-foreground: oklch(0.985 0 0);
-  --sidebar-border: oklch(1 0 0 / 10%);
-  --sidebar-ring: oklch(0.556 0 0);
+  --elev-card: 0 1px 2px rgb(0 0 0 / 0.3);
+  --elev-raised: 0 12px 32px -12px rgb(0 0 0 / 0.6);
+  --sidebar: #0a0f0d;
+  --sidebar-foreground: #eef3f1;
+  --sidebar-primary: var(--cue-bright);
+  --sidebar-primary-foreground: #06251b;
+  --sidebar-accent: #17211d;
+  --sidebar-accent-foreground: #eef3f1;
+  --sidebar-border: rgb(255 255 255 / 0.07);
+  --sidebar-ring: #3a4a44;
 }
 
 @layer base {
@@ -152,6 +165,12 @@
   }
   body {
     @apply bg-background text-foreground antialiased;
+    font-feature-settings: 'cv11', 'ss01';
+  }
+  h1,
+  h2,
+  h3 {
+    letter-spacing: -0.015em;
   }
   html {
     @apply font-sans;

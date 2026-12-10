@@ -37,7 +37,7 @@ export default async function WelcomePage() {
   const next = ONBOARDING_STEPS.find((step) => !onboarding.done[step]);
 
   return (
-    <div className="max-w-3xl">
+    <div>
       <PageTitle>{text.title}</PageTitle>
       <p className="mb-4 text-muted-foreground">{finished ? text.allDone : text.intro}</p>
       <div className="mb-6 flex items-center gap-3">
@@ -59,14 +59,14 @@ export default async function WelcomePage() {
         </span>
       </div>
 
-      <ol className="flex flex-col gap-3">
+      <ol className="grid gap-3 lg:grid-cols-2">
         {ONBOARDING_STEPS.map((step, index) => {
           const done = onboarding.done[step];
           const copy = text.steps[step];
           return (
             <li
               key={step}
-              className={`flex flex-wrap items-start gap-4 rounded-xl border bg-card p-4 sm:flex-nowrap ${
+              className={`flex flex-wrap items-start gap-4 rounded-2xl border bg-card p-4 sm:flex-nowrap ${
                 step === next ? 'border-primary' : ''
               }`}
             >

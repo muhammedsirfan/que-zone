@@ -23,7 +23,7 @@ export function SaveBar({
   pendingLabel: string;
 }) {
   return (
-    <div className="sticky bottom-[calc(3.75rem+env(safe-area-inset-bottom))] z-20 -mx-1 flex flex-wrap items-center gap-3 rounded-xl border bg-card/95 px-4 py-3 shadow-md backdrop-blur lg:bottom-4">
+    <div className="sticky bottom-[calc(3.75rem+env(safe-area-inset-bottom))] z-20 -mx-1 flex flex-wrap items-center gap-3 rounded-2xl border bg-card/95 px-4 py-3 shadow-md backdrop-blur lg:bottom-4">
       <Button type="submit" className="h-11 px-6" disabled={pending}>
         {pending ? pendingLabel : label}
       </Button>

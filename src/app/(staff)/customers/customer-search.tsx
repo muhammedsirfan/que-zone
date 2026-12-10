@@ -31,7 +31,7 @@ export function CustomerSearch({ initial }: { initial: Customer[] }) {
 
   return (
     <div className="flex flex-col gap-4">
-      <form onSubmit={submit} className="max-w-xl">
+      <form onSubmit={submit} className="max-w-2xl">
         <FormRow id="q" label={STRINGS.customers.searchLabel}>
           <div className="flex gap-2">
             <Input
@@ -52,10 +52,10 @@ export function CustomerSearch({ initial }: { initial: Customer[] }) {
       {customers.length === 0 ? (
         <EmptyState icon={Users} message={STRINGS.customers.empty} />
       ) : (
-        <div className="overflow-hidden rounded-xl border bg-card shadow-xs">
-          <ul className="-mb-px grid md:grid-cols-2">
+        <div className="overflow-hidden rounded-2xl border bg-card shadow-card">
+          <ul className="-mb-px grid md:grid-cols-2 2xl:grid-cols-3">
             {customers.map((customer) => (
-              <li key={customer.id} className="border-b md:odd:border-r">
+              <li key={customer.id} className="border-b md:border-r">
                 <Link
                   href={`/customers/${customer.id}`}
                   className="flex min-h-14 items-center gap-3 px-4 py-2.5 transition-colors hover:bg-muted/60"

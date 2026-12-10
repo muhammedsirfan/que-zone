@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
-import { PageTitle, Panel } from '@/components/app/panel';
+import { PageHeader } from '@/components/app/page-header';
+import { Panel } from '@/components/app/panel';
 import { requireSession } from '@/server/auth/actor';
 import { getStrings } from '@/server/auth/words';
 import { orNotFound } from '@/server/lib/or-not-found';
@@ -26,9 +27,8 @@ export default async function ServiceTypesPage() {
   }));
   return (
     <>
-      <PageTitle>{STRINGS.serviceTypes.title}</PageTitle>
-      <p className="-mt-3 mb-5 max-w-xl text-sm text-muted-foreground">{STRINGS.serviceTypes.advancedHint}</p>
-      <div className="flex max-w-xl flex-col gap-4">
+      <PageHeader title={STRINGS.serviceTypes.title} description={STRINGS.serviceTypes.advancedHint} />
+      <div className="grid items-start gap-5 xl:grid-cols-2">
         {types.map((type) => (
           <Panel key={type.id} title={type.name}>
             {type.isActive ? null : (

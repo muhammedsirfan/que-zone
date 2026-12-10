@@ -92,7 +92,7 @@ export async function Health({
   if (items.length === 0) return null;
 
   return (
-    <section aria-label={text.title} className="rounded-xl border bg-card shadow-xs">
+    <section aria-label={text.title} className="rounded-2xl border bg-card shadow-card">
       <ul className="grid divide-y sm:grid-cols-2 sm:divide-y-0 lg:flex lg:divide-x">
         {items.map((item) => (
           <li key={item.key} className="min-w-0 lg:flex-1">

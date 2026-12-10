@@ -90,7 +90,7 @@ export default async function DashboardPage() {
       <div className="flex flex-col gap-6">
         {views.health ? <Health actor={actor} timezone={timezone} today={today} /> : null}
         {views.frontDesk && reads ? (
-          <SearchButton variant="full" label={text.frontDesk.find} className="h-12 text-base shadow-xs" />
+          <SearchButton variant="full" label={text.frontDesk.find} className="h-12 text-base shadow-card" />
         ) : null}
         {props ? (
           views.shopFloor ? (

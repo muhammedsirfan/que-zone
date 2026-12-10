@@ -36,7 +36,7 @@ export default async function PlatformActivityPage(props: PageProps<'/platform/a
       <PageHeader title={text.title} description={text.hint} />
       <form
         action="/platform/activity"
-        className="mb-4 grid gap-3 rounded-xl border bg-card p-4 shadow-xs sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] sm:items-end"
+        className="mb-4 grid gap-3 rounded-2xl border bg-card p-4 shadow-card sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] sm:items-end"
       >
         <FormRow id="activity-company" label={text.company}>
           <NativeSelect id="activity-company" name="company" defaultValue={companyId ?? ''}>

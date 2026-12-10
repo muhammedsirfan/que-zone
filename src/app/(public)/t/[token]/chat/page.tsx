@@ -25,7 +25,7 @@ export default async function ChatPage({ params }: PageProps<'/t/[token]/chat'>)
   if (!view?.ticket) {
     const invalid = fillDeep(STRINGS.publicStatus, DEFAULT_VOCABULARY);
     return (
-      <main className="mx-auto flex w-full max-w-md flex-col gap-4 p-4">
+      <main className="mx-auto flex w-full max-w-3xl flex-col gap-4 p-4 sm:p-6 lg:py-10">
         <NoticePanel title={invalid.invalidTitle} body={invalid.invalidBody} />
       </main>
     );

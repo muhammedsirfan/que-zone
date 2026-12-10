@@ -117,7 +117,7 @@ export async function ShopFloor({ actor, counts, stages, today }: ViewProps) {
 
         <div className="flex flex-col gap-6">
           {workload.length > 0 ? (
-            <section className="rounded-xl border bg-card p-5 shadow-xs">
+            <section className="rounded-2xl border bg-card p-5 shadow-card">
               <h2 className="mb-3 text-base font-medium">{text.workload}</h2>
               <Bars rows={workload} />
             </section>

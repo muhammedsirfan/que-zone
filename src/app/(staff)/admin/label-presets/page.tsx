@@ -1,7 +1,8 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { Badge } from '@/components/ui/badge';
-import { PageTitle, Panel } from '@/components/app/panel';
+import { PageHeader } from '@/components/app/page-header';
+import { Panel } from '@/components/app/panel';
 import { requireSession } from '@/server/auth/actor';
 import { getStrings } from '@/server/auth/words';
 import { getDesignerSample, listPresets } from '@/server/services/labels';
@@ -29,9 +30,8 @@ export default async function LabelPresetsPage() {
   ]);
   return (
     <>
-      <PageTitle>{text.title}</PageTitle>
-      <p className="mb-4 max-w-3xl text-muted-foreground">{text.intro}</p>
-      <div className="flex max-w-5xl flex-col gap-4">
+      <PageHeader title={text.title} description={text.intro} />
+      <div className="flex flex-col gap-5">
         {presets.map((preset) => {
           const usedBy = types.filter((type) => type.labelPresetId === preset.id).map((type) => type.name);
           return (

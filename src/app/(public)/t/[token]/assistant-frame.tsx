@@ -13,7 +13,7 @@ export function AssistantFrame({
 }) {
   const theme = `:root { --brand-primary: ${business.color}; }`;
   return (
-    <main className="mx-auto flex w-full max-w-md flex-col gap-4 p-4">
+    <main className="mx-auto flex w-full max-w-3xl flex-col gap-4 p-4 sm:p-6 lg:py-10">
       <style>{theme}</style>
       <header className="flex items-center gap-3 border-b-4 pb-3" style={{ borderColor: business.color }}>
         {business.logoUrl ? (

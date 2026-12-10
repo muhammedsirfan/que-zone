@@ -3,7 +3,7 @@
 import { SaveBar } from '@/components/app/save-bar';
 import { useState, useTransition } from 'react';
 import { CheckboxRow, describedBy, FormRow, NativeSelect } from '@/components/app/form';
-import { Panel } from '@/components/app/panel';
+import { FormSection } from '@/components/app/panel';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import type { SettingsForm as Settings } from '@/server/services/tenancy';
@@ -112,43 +112,36 @@ export function SettingsForm({
   );
 
   return (
-    <form onSubmit={submit} className="flex max-w-xl flex-col gap-4">
-      <Panel title={text.business}>
-        <div className="flex flex-col gap-4">
-          <p className="text-sm text-muted-foreground">{text.businessHint}</p>
+    <form onSubmit={submit} className="flex flex-col gap-8">
+      <FormSection title={text.business} description={text.businessHint}>
+        <div className="grid gap-4 md:grid-cols-2">
           {field('name')}
           {field('displayName')}
           {field('phone', 'tel')}
           {field('email', 'email')}
-          <FormRow id="address" label={text.address}>
-            <Textarea id="address" name="address" maxLength={300} defaultValue={settings.address} />
-          </FormRow>
-          {field('website', 'url')}
         </div>
-      </Panel>
+        <FormRow id="address" label={text.address}>
+          <Textarea id="address" name="address" maxLength={300} defaultValue={settings.address} />
+        </FormRow>
+        {field('website', 'url')}
+      </FormSection>
 
-      <Panel title={text.look}>
-        <div className="flex flex-col gap-4">
-          <LogoUpload
-            logoUrl={logoUrl}
-            uploaded={logoUrl !== null && logoUrl !== (settings.logoUrl || null)}
+      <FormSection title={text.look} description={text.colorHint}>
+        <LogoUpload logoUrl={logoUrl} uploaded={logoUrl !== null && logoUrl !== (settings.logoUrl || null)} />
+        {field('logoUrl', 'url')}
+        <FormRow id="color" label={text.color} error={problem('color')}>
+          <input
+            {...describedBy('color', problem('color'))}
+            name="color"
+            type="color"
+            defaultValue={settings.color}
+            className="h-11 w-24 cursor-pointer rounded-lg border p-1"
           />
-          {field('logoUrl', 'url')}
-          <FormRow id="color" label={text.color} error={problem('color')}>
-            <input
-              {...describedBy('color', problem('color'))}
-              name="color"
-              type="color"
-              defaultValue={settings.color}
-              className="h-11 w-24 rounded-lg border"
-            />
-          </FormRow>
-          <p className="text-sm text-muted-foreground">{text.colorHint}</p>
-        </div>
-      </Panel>
+        </FormRow>
+      </FormSection>
 
-      <Panel title={text.region}>
-        <div className="flex flex-col gap-4">
+      <FormSection title={text.region}>
+        <div className="grid gap-4 md:grid-cols-2">
           {select(
             'timezone',
             options.timezones.map((zone) => ({ code: zone, name: zone })),
@@ -168,45 +161,47 @@ export function SettingsForm({
               defaultValue={settings.ticketPrefix}
               className="h-11 w-28 uppercase read-only:bg-muted"
             />
-          </FormRow>
-          {settings.prefixLocked ? (
-            <p className="text-sm text-muted-foreground">{text.prefixLocked}</p>
-          ) : null}
-        </div>
-      </Panel>
-
-      <Panel title={text.customerPage}>
-        {check('customerStatusPage')}
-        {check('showItemSummary')}
-        {check('showExpectedDate')}
-      </Panel>
-
-      <Panel title={text.emails}>
-        <p className="mb-2 text-sm text-muted-foreground">{text.emailsHint}</p>
-        {check('notifyTicketCreated')}
-        {check('notifyStageChanged')}
-        {check('notifyEstimateReady')}
-        {check('notifyReadyForPickup')}
-      </Panel>
-
-      <Panel title={text.photos}>
-        <div className="flex flex-col gap-4">
-          {check('photoUpload')}
-          <FormRow id="maxPerTicket" label={text.maxPerTicket}>
-            <Input
-              id="maxPerTicket"
-              name="maxPerTicket"
-              type="number"
-              min={1}
-              max={100}
-              required
-              defaultValue={settings.maxPerTicket}
-              className="h-11 w-28"
-            />
+            {settings.prefixLocked ? (
+              <p className="text-sm text-muted-foreground">{text.prefixLocked}</p>
+            ) : null}
           </FormRow>
         </div>
-      </Panel>
-      <Panel title={text.prices}>
+      </FormSection>
+
+      <FormSection title={text.customerPage}>
+        <div>
+          {check('customerStatusPage')}
+          {check('showItemSummary')}
+          {check('showExpectedDate')}
+        </div>
+      </FormSection>
+
+      <FormSection title={text.emails} description={text.emailsHint}>
+        <div>
+          {check('notifyTicketCreated')}
+          {check('notifyStageChanged')}
+          {check('notifyEstimateReady')}
+          {check('notifyReadyForPickup')}
+        </div>
+      </FormSection>
+
+      <FormSection title={text.photos}>
+        {check('photoUpload')}
+        <FormRow id="maxPerTicket" label={text.maxPerTicket}>
+          <Input
+            id="maxPerTicket"
+            name="maxPerTicket"
+            type="number"
+            min={1}
+            max={100}
+            required
+            defaultValue={settings.maxPerTicket}
+            className="h-11 w-28"
+          />
+        </FormRow>
+      </FormSection>
+
+      <FormSection title={text.prices} description={text.taxHint}>
         <FormRow id="taxPercent" label={text.taxPercent}>
           <Input
             id="taxPercent"
@@ -219,17 +214,13 @@ export function SettingsForm({
             defaultValue={settings.taxPercent}
             className="h-11 w-28"
           />
-          <p className="text-sm text-muted-foreground">{text.taxHint}</p>
         </FormRow>
-      </Panel>
+      </FormSection>
 
-      <details className="rounded-lg border bg-card px-4 sm:px-6">
-        <summary className="min-h-11 cursor-pointer content-center py-2 text-base font-medium">
-          {text.words}
-        </summary>
-        <div className="flex flex-col gap-4 pb-4 sm:pb-6">
-          <p className="text-sm text-muted-foreground">{text.wordsHint}</p>
-          <div className="grid gap-3 sm:grid-cols-2">
+      <FormSection title={text.words} description={text.wordsHint}>
+        <details>
+          <summary className="min-h-11 cursor-pointer content-center text-sm font-medium">{text.words}</summary>
+          <div className="mt-3 grid gap-3 sm:grid-cols-2">
             {WORD_KEYS.map((key) => (
               <FormRow key={key} id={`word-${key}-one`} label={text.wordNames[key]}>
                 <Input
@@ -243,19 +234,21 @@ export function SettingsForm({
               </FormRow>
             ))}
           </div>
-        </div>
-      </details>
+        </details>
+      </FormSection>
 
-      <Panel title={text.ownBrand}>
+      <FormSection title={text.ownBrand}>
         <ul className="divide-y text-sm">
           {[text.customDomain, text.appIcon, text.brandedSignIn].map((feature) => (
             <li key={feature} className="flex min-h-11 items-center justify-between gap-3">
               <span>{feature}</span>
-              <span className="shrink-0 text-muted-foreground">{text.notYet}</span>
+              <span className="shrink-0 rounded-full bg-muted px-2.5 py-0.5 text-xs text-muted-foreground">
+                {text.notYet}
+              </span>
             </li>
           ))}
         </ul>
-      </Panel>
+      </FormSection>
 
       <SaveBar
         pending={pending}

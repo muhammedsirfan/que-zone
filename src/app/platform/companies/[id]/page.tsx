@@ -64,7 +64,7 @@ export default async function CompanyPage({ params, searchParams }: PageProps<'/
   const most = Math.max(1, ...company.ticketsByMonth.map((m) => m.count));
 
   return (
-    <div className="mx-auto flex max-w-5xl flex-col gap-5">
+    <div className="flex flex-col gap-5">
       <PageHeader
         crumbs={[{ href: '/platform/companies', label: STRINGS.platform.nav.list }]}
         title={

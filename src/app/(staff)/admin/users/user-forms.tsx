@@ -40,7 +40,7 @@ export function AddUserForm({ roles }: { roles: Role[] }) {
   }
 
   return (
-    <form onSubmit={submit} className="flex max-w-xl flex-col gap-4">
+    <form onSubmit={submit} className="flex flex-col gap-4">
       <FormRow id="displayName" label={STRINGS.users.name}>
         <Input id="displayName" name="displayName" autoComplete="off" required className="h-11" />
       </FormRow>

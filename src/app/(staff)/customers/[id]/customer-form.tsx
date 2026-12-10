@@ -46,7 +46,7 @@ export function CustomerForm({
   }
 
   return (
-    <form onSubmit={submit} className="flex max-w-xl flex-col gap-4">
+    <form onSubmit={submit} className="flex flex-col gap-4">
       <fieldset disabled={!editable} className="flex flex-col gap-4">
         <legend className="sr-only">{STRINGS.customers.edit}</legend>
         <FormRow id="fullName" label={STRINGS.customers.fullName}>

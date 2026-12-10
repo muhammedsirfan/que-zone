@@ -26,7 +26,7 @@ export default async function ScanTagPage({ params }: PageProps<'/s/[token]'>) {
 
   const STRINGS = await getStrings();
   return (
-    <main className="mx-auto flex w-full max-w-md flex-1 flex-col justify-center gap-4 p-4">
+    <main className="mx-auto flex w-full max-w-lg flex-1 flex-col justify-center gap-4 p-4">
       <Panel>
         <h1 className="text-xl font-semibold">{STRINGS.scan.notHereTitle}</h1>
         <p className="mt-2 text-muted-foreground">{STRINGS.scan.notHereBody}</p>

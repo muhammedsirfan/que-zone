@@ -53,7 +53,7 @@ export async function ByStep({ stages }: { stages: DashboardCounts['stages'] }) 
   const STRINGS = await getStrings();
   const most = Math.max(1, ...stages.map((stage) => stage.count));
   return (
-    <section className="rounded-xl border bg-card p-5 shadow-xs">
+    <section className="rounded-2xl border bg-card p-5 shadow-card">
       <h2 className="mb-3 text-base font-medium">{STRINGS.dashboard.openByStep}</h2>
       <ul className="flex flex-col gap-1">
         {stages.map((stage) => (

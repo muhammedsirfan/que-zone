@@ -1,11 +1,12 @@
 'use client';
 
-import { ChevronDown, KeyRound, LogOut, PanelLeftClose, PanelLeftOpen, ShieldCheck } from 'lucide-react';
+import { ChevronDown, KeyRound, LogOut, PanelLeftClose, PanelLeftOpen } from 'lucide-react';
 import Image from 'next/image';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useState } from 'react';
 import { cn } from 'cn';
+import { CueMark } from '@/components/app/cue-mark';
 import { ThemeToggle } from '@/components/app/theme-toggle';
 import { useStrings } from '@/components/app/vocabulary';
 import { fmt } from '@/shared/strings/en';
@@ -16,8 +17,8 @@ import { SearchButton } from './search-button';
 export interface ShellBrand {
   name: string;
   logoUrl: string | null;
-  /** The platform shows a shield instead of a company initial. */
-  mark?: 'shield';
+  /** The platform shows the Cue Zone logo instead of a company initial. */
+  mark?: 'cue';
 }
 
 export interface ShellUser {
@@ -29,6 +30,7 @@ export interface ShellUser {
 
 export function BrandMark({ brand, size = 'md' }: { brand: ShellBrand; size?: 'md' | 'sm' }) {
   const box = size === 'md' ? 'size-9' : 'size-8';
+  if (brand.mark === 'cue') return <CueMark className={box} />;
   if (brand.logoUrl) {
     return (
       <Image
@@ -46,10 +48,10 @@ export function BrandMark({ brand, size = 'md' }: { brand: ShellBrand; size?: 'm
       aria-hidden
       className={cn(
         box,
-        'flex shrink-0 items-center justify-center rounded-lg bg-primary font-semibold text-primary-foreground',
+        'flex shrink-0 items-center justify-center rounded-[28%] bg-primary font-bold text-primary-foreground shadow-sm',
       )}
     >
-      {brand.mark === 'shield' ? <ShieldCheck className="size-5" /> : brand.name.slice(0, 1).toUpperCase()}
+      {brand.name.slice(0, 1).toUpperCase()}
     </span>
   );
 }
@@ -73,20 +75,17 @@ function ItemLink({
       aria-current={current ? 'page' : undefined}
       title={folded ? item.label : undefined}
       className={cn(
-        'relative flex min-h-11 items-center gap-3 rounded-lg px-3 text-sm font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground',
-        'aria-[current=page]:bg-primary/10 aria-[current=page]:text-foreground',
+        'relative flex min-h-10 items-center gap-3 rounded-lg px-3 text-[13.5px] font-medium text-muted-foreground transition-colors hover:bg-sidebar-accent/70 hover:text-foreground',
+        'aria-[current=page]:bg-sidebar-accent aria-[current=page]:font-semibold aria-[current=page]:text-foreground aria-[current=page]:shadow-card',
         folded && 'justify-center px-0',
       )}
     >
-      {current ? (
-        <span aria-hidden className="absolute inset-y-2 left-0 w-1 rounded-full bg-primary" />
-      ) : null}
       <Icon aria-hidden className={cn('size-[18px] shrink-0', current && 'text-primary')} />
       <span className={folded ? 'sr-only' : 'min-w-0 flex-1 truncate'}>{item.label}</span>
       {item.badge ? (
         <span
           className={cn(
-            'rounded-full bg-muted px-2 py-0.5 text-xs font-semibold tabular-nums text-foreground',
+            'rounded-full bg-primary/10 px-2 py-0.5 text-xs font-semibold tabular-nums text-primary',
             folded && 'absolute top-1 right-1 px-1.5 py-0 text-[10px]',
           )}
         >
@@ -122,7 +121,7 @@ function Group({
               href={group.foldable.href}
               onClick={onNavigate}
               aria-current={active === group.foldable.href ? 'page' : undefined}
-              className="flex min-h-9 flex-1 items-center rounded-md px-3 text-xs font-semibold tracking-wide text-muted-foreground uppercase hover:text-foreground aria-[current=page]:text-foreground"
+              className="flex min-h-9 flex-1 items-center rounded-md px-3 text-xs font-semibold text-muted-foreground/80 hover:text-foreground aria-[current=page]:text-foreground"
             >
               {group.label}
             </Link>
@@ -140,7 +139,7 @@ function Group({
             </button>
           </div>
         ) : (
-          <p className="mt-3 px-3 py-2 text-xs font-semibold tracking-wide text-muted-foreground uppercase">
+          <p className="mt-4 px-3 py-1.5 text-xs font-semibold text-muted-foreground/80">
             {group.label}
           </p>
         )
@@ -188,9 +187,11 @@ export function SidebarBody({
 
   return (
     <div className="flex h-full min-h-0 flex-col gap-3">
-      <div className={cn('flex items-center gap-3 px-1', folded && 'flex-col px-0')}>
+      <div className={cn('flex items-center gap-3 px-1 py-1', folded && 'flex-col px-0')}>
         <BrandMark brand={brand} />
-        {folded ? null : <span className="min-w-0 flex-1 truncate font-semibold">{brand.name}</span>}
+        {folded ? null : (
+          <span className="min-w-0 flex-1 truncate text-[15px] font-bold tracking-tight">{brand.name}</span>
+        )}
       </div>
 
       {model.primary && PrimaryIcon ? (
@@ -199,7 +200,7 @@ export function SidebarBody({
           onClick={onNavigate}
           title={folded ? model.primary.label : undefined}
           className={cn(
-            'flex min-h-11 items-center justify-center gap-2 rounded-lg bg-primary px-3 text-sm font-semibold text-primary-foreground shadow-sm transition-opacity hover:opacity-90',
+            'flex min-h-11 items-center justify-center gap-2 rounded-lg bg-primary px-3 text-sm font-semibold text-primary-foreground shadow-[0_6px_16px_-6px_var(--brand-primary)] transition-[opacity,transform] hover:opacity-95 active:scale-[0.98]',
             folded && 'px-0',
           )}
         >
@@ -222,7 +223,7 @@ export function SidebarBody({
         <div className={cn('flex min-w-0 items-center gap-3 px-1', folded && 'px-0')} title={text.account}>
           <span
             aria-hidden
-            className="flex size-9 shrink-0 items-center justify-center rounded-full bg-muted text-sm font-semibold"
+            className="flex size-9 shrink-0 items-center justify-center rounded-full bg-primary/12 text-sm font-bold text-primary"
           >
             {user.name.slice(0, 1).toUpperCase()}
           </span>
@@ -301,8 +302,8 @@ export function DesktopFrame(props: {
           signOut={props.signOut}
         />
       </aside>
-      <div className="flex min-w-0 flex-1 flex-col lg:my-2 lg:mr-2 lg:rounded-xl lg:border lg:bg-background lg:shadow-sm print:m-0 print:border-0 print:shadow-none">
-        <div className="sticky top-0 z-20 hidden h-14 items-center gap-2 rounded-t-xl border-b bg-background/85 px-4 backdrop-blur lg:flex print:hidden">
+      <div className="flex min-w-0 flex-1 flex-col lg:my-2 lg:mr-2 lg:rounded-2xl lg:border lg:border-sidebar-border lg:bg-background lg:shadow-card print:m-0 print:border-0 print:shadow-none">
+        <div className="sticky top-0 z-20 hidden h-14 items-center gap-2 rounded-t-2xl border-b bg-background/80 px-4 backdrop-blur-md lg:flex print:hidden">
           <button
             type="button"
             onClick={toggle}

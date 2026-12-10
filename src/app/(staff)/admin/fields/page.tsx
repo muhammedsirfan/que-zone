@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
-import { PageTitle, Panel } from '@/components/app/panel';
+import { PageHeader } from '@/components/app/page-header';
+import { Panel } from '@/components/app/panel';
 import { requireSession } from '@/server/auth/actor';
 import { getStrings } from '@/server/auth/words';
 import { orNotFound } from '@/server/lib/or-not-found';
@@ -24,9 +25,8 @@ export default async function FieldsPage() {
   ];
   return (
     <>
-      <PageTitle>{text.title}</PageTitle>
-      <p className="mb-4 max-w-xl text-muted-foreground">{text.intro}</p>
-      <div className="flex max-w-xl flex-col gap-4">
+      <PageHeader title={text.title} description={text.intro} />
+      <div className="grid items-start gap-5 xl:grid-cols-2">
         {groups.map((group) => {
           const mine = fields.filter((field) => field.serviceTypeId === group.id);
           const on = mine.filter((field) => field.isActive);

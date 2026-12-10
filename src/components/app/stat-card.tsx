@@ -65,7 +65,7 @@ export function StatCard({
     </>
   );
   const box =
-    'flex h-full min-h-28 flex-col justify-between gap-2 rounded-xl border bg-card p-5 shadow-xs motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-bottom-1 motion-safe:duration-300';
+    'flex h-full min-h-28 flex-col justify-between gap-2 rounded-2xl border bg-card p-5 shadow-card motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-bottom-1 motion-safe:duration-300';
   return href ? (
     <Link
       href={href}

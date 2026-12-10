@@ -1,7 +1,9 @@
 import type { Metadata } from 'next';
 import { ActionForm } from '@/components/app/action-form';
 import { CheckboxRow, FormRow } from '@/components/app/form';
-import { PageTitle, Panel } from '@/components/app/panel';
+import { PageHeader } from '@/components/app/page-header';
+import { Panel } from '@/components/app/panel';
+import { PricingCards } from '@/components/app/pricing-cards';
 import { Input } from '@/components/ui/input';
 import { requirePlatformAdmin } from '@/server/auth/platform';
 import { listPlans, type PlanBand } from '@/server/services/billing';
@@ -16,11 +18,31 @@ export default async function PlansPage() {
   const text = STRINGS.platform.plans;
   return (
     <>
-      <PageTitle>{text.title}</PageTitle>
-      <p className="-mt-3 mb-5 max-w-2xl text-sm text-muted-foreground">{text.hint}</p>
-      <div className="flex flex-col gap-5">
+      <PageHeader title={text.title} description={text.hint} />
+      <section className="mb-10">
+        <h2 className="mb-1 text-xl font-bold tracking-tight">{text.previewTitle}</h2>
+        <p className="mb-5 text-sm text-muted-foreground">{text.previewHint}</p>
+        <PricingCards
+          plans={plans
+            .filter((plan) => plan.isActive)
+            .map((plan) => ({ ...plan, bands: plan.bands.filter((band) => band.isActive) }))}
+        />
+      </section>
+      <h2 className="mb-4 text-xl font-bold tracking-tight">{text.editTitle}</h2>
+      <div className="flex flex-col gap-6">
         {plans.map((plan) => (
-          <Panel key={plan.id} title={plan.name}>
+          <Panel
+            key={plan.id}
+            title={plan.name}
+            actions={
+              <span
+                className={`rounded-full px-2.5 py-0.5 text-xs font-medium ${plan.isActive ? 'bg-success-surface text-success' : 'bg-muted text-muted-foreground'}`}
+              >
+                {plan.isActive ? text.onSale : text.offSale}
+              </span>
+            }
+          >
+            <div className="grid gap-8 xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
             <ActionForm
               action={savePlanAction.bind(null, plan.id)}
               submit={STRINGS.common.save}
@@ -76,12 +98,15 @@ export default async function PlansPage() {
                 <CheckboxRow name="isActive" label={text.onSale} defaultChecked={plan.isActive} />
               </div>
             </ActionForm>
-            <h3 className="mt-6 mb-3 text-sm font-medium">{text.bands}</h3>
+            <div className="xl:border-l xl:pl-8">
+            <h3 className="mb-3 text-sm font-semibold">{text.bands}</h3>
             <div className="flex flex-col gap-3">
               {plan.bands.map((band) => (
                 <BandForm key={`${band.id}-${band.monthlyPriceMinor}`} planId={plan.id} band={band} />
               ))}
               <BandForm planId={plan.id} />
+            </div>
+            </div>
             </div>
           </Panel>
         ))}
@@ -98,7 +123,7 @@ function BandForm({ planId, band }: { planId: string; band?: PlanBand }) {
       action={saveBandAction.bind(null, planId, band?.id ?? null)}
       submit={band ? text.saveBand : text.addBand}
       variant={band ? 'outline' : 'default'}
-      className="flex flex-wrap items-end gap-3 rounded-lg border p-3"
+      className="flex flex-wrap items-end gap-3 rounded-xl border bg-muted/30 p-3"
     >
       <FormRow id={`${id}-min`} label={text.minStaff}>
         <Input

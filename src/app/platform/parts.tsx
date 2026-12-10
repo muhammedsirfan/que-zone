@@ -42,7 +42,7 @@ export function Table({
   children: React.ReactNode;
 }) {
   return (
-    <div className="overflow-hidden rounded-xl border bg-card shadow-xs">
+    <div className="overflow-hidden rounded-2xl border bg-card shadow-card">
       <div className="overflow-x-auto">
         <table className="w-full min-w-[40rem] text-sm">
           <caption className="sr-only">{label}</caption>

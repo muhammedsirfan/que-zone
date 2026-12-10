@@ -28,7 +28,7 @@ export default async function AdminPage() {
             <li key={page.href}>
               <Link
                 href={page.href}
-                className="group flex h-full min-h-28 items-start gap-4 rounded-xl border bg-card p-5 shadow-sm transition-shadow hover:shadow-md"
+                className="group flex h-full min-h-28 items-start gap-4 rounded-2xl border bg-card p-5 shadow-sm transition-shadow hover:shadow-md"
               >
                 <span className="flex size-11 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
                   <Icon aria-hidden className="size-5" />

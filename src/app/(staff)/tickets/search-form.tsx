@@ -39,7 +39,7 @@ export async function SearchForm({
         </Button>
       </div>
 
-      <details open={filtering && openFilters} className="rounded-xl border bg-card shadow-sm px-4">
+      <details open={filtering && openFilters} className="rounded-2xl border bg-card shadow-sm px-4">
         <summary className="min-h-11 content-center font-medium">{STRINGS.search.filters}</summary>
         <div className="grid gap-3 pb-4 sm:grid-cols-2">
           <FormRow id="stage" label={STRINGS.search.stage}>

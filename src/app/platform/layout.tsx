@@ -16,7 +16,7 @@ export default async function PlatformLayout({ children }: LayoutProps<'/platfor
       <style>{THEME}</style>
       <AppShell
         model={platformNav(STRINGS, counts)}
-        brand={{ name: STRINGS.platform.title, logoUrl: null, mark: 'shield' }}
+        brand={{ name: STRINGS.platform.title, logoUrl: null, mark: 'cue' }}
         user={{ name: email, detail: STRINGS.platform.owner }}
         signOut={signOut}
       >
