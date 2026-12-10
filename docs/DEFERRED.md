@@ -1,0 +1,45 @@
+# Deferred work
+
+What was left out on purpose, and what is already in the code to make each one easier. The reasons are in the
+commercial platform design (`docs/superpowers/specs/2026-12-09-commercial-platform-design.md` §14) and in
+`docs/PLAN.md` §16.
+
+## Left out on purpose, with the hook built
+
+| Deferred | Already built |
+|---|---|
+| A real AI voice provider (Vapi, ElevenLabs, Retell, LiveKit) | `VoiceProvider` interface with a simulator; agent API under `/api/v1/agent/*` with hashed API keys; verified lookup (phone must match); notes and callbacks from the agent; `call_sessions` with per-minute metering into the voice wallet; voice settings and languages; the customer's web-call page `/t/{token}/call` is a placeholder |
+| Provider webhooks for call events | Calls are started and ended through the agent API; `recordProviderCall` takes a finished call (Q115) |
+| WhatsApp and SMS | `NotificationChannel` interface with SMS and WhatsApp stubs; per-channel `notification_log`; event subscribers; customer language and consent fields |
+| Label printer hardware (Zebra ZPL, ESC/POS) | `PrinterAdapter` interface; layouts in millimetres; exact-size PDF from the server |
+| A payment gateway (Stripe, Telr, Network International) | `PaymentProvider` interface (simulated); ledger, invoices, top-ups |
+| Offline work with sync | Idempotency keys, a `version` on every ticket, append-only records (PLAN §14 outbox design) |
+| Custom subdomains per company | `slug`, the branded sign-in `/w/{slug}`, a host-to-business hook point in `src/proxy.ts` |
+| Production email provider | Plain SMTP through env settings; Brevo is the chosen provider (see `.env.example` and `docs/DEPLOYMENT.md`); the login details are still to come from the owner |
+
+## Not built yet (known gaps)
+
+| Gap | Note |
+|---|---|
+| Edit custom field values after intake | Q57 |
+| Edit item details after the Repair step, remove a photo | Item edits stop at Repair by design (Q61); photo removal was never built |
+| Reactivate a switched-off user from a screen | SRS AD-03 |
+| A `handover.check` permission | Ticking handover items uses `handover.record` |
+| Arabic right-to-left layout | SRS PWA-06 |
+| Staff push notifications | SRS NO-02 |
+| Prompt to update the installed app | SRS PWA-07 |
+
+## Not verified by hand yet
+
+- Printing on a real label printer, and the QR logo on printed labels.
+- The camera scan path with a real camera (headless browser only); drag on the board with a real mouse.
+- Clicking a password-reset email through to a new password.
+- Lighthouse score (Q50); installing in Chrome by hand.
+- `docs/DEPLOYMENT.md` against a cloud project, the BYPASSRLS check there, and a CI run (nothing is pushed).
+
+## Before going live
+
+- Q43: phone numbers in search addresses and hosting logs.
+- Q44: the host must set `x-forwarded-for`.
+- `APP_BASE_URL` must be final before labels are printed.
+- Real prices on the Plans screen (seeded prices are placeholders).

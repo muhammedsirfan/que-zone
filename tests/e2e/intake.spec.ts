@@ -71,7 +71,7 @@ test('reception takes in an item with a photo, adds and corrects a note', async 
 
   await page.goto('/customers');
   await page.getByLabel(STRINGS.customers.searchLabel).fill('0507654321');
-  await page.getByRole('button', { name: STRINGS.common.search }).click();
+  await page.getByRole('button', { name: STRINGS.common.search, exact: true }).click();
   await expect(page.getByRole('link', { name: /Meera Pillai/ })).toBeVisible();
   await expect(page).toHaveURL(/\/customers$/);
 

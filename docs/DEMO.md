@@ -15,8 +15,8 @@ followed by `<slug>.test`.
 |---|---|---|---|---|---|
 | Gulf Laptop Care | `laptops` | laptops and devices | 50 × 50 mm | 48 | the main walkthrough; every step and edge case |
 | Falcon Auto Service | `autocare` | car service (vehicles words: mechanic, service) | 100 × 75 mm | 38 | a different trade, large labels, odometer and fuel fields |
-| PhoneDoc Mobile Repair | `mobile` | phones and tablets | 40 × 30 mm | 38 | small labels; voice low-balance warning (from M19) |
-| Coolfix Appliances | `coolfix` | home appliances | 60 × 40 mm | 13 | a quiet trial company (no activity for weeks) |
+| PhoneDoc Mobile Repair | `mobile` | phones and tablets | 40 × 30 mm | 38 | small labels; Voice plan with a low wallet balance (a 6-minute call blocks voice) |
+| Coolfix Appliances | `coolfix` | home appliances | 60 × 40 mm | 13 | Starter plan, payment overdue; no activity for weeks |
 
 Tickets are spread over the last six months (finished ones) and the last two weeks (open ones), with
 tickets at every step, on hold (parts or customer), overdue, failed tests that went back to repair,
@@ -33,3 +33,5 @@ declined estimates, cancellations, returning customers, internal notes and notes
 
 ## Test-only companies
 `demo`, `vehicles` and `other` are used by the automated browser tests. Do not demo them.
+
+A 5-minute walkthrough using these companies is in [DEMO-SCRIPT.md](DEMO-SCRIPT.md).

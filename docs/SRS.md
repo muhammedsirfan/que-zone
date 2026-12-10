@@ -2,11 +2,11 @@
 
 | | |
 |---|---|
-| Version | 1.0 (replaces v0.2, which centred on the voice agent) |
-| Date | 2026-12-09 |
+| Version | 1.1 (adds the commercial platform, M14 to M24) |
+| Date | 2026-12-10 |
 | Status | Draft for review by the project lead |
 | Product | QUE ZONE, a configurable multi-tenant service-ticketing platform |
-| Source of truth | `docs/PLAN.md` (design) and the code on branch `m13-platform-admin` |
+| Source of truth | `docs/PLAN.md` (design) and the code on branch `m14-commercial`; the commercial platform design `docs/superpowers/specs/2026-12-09-commercial-platform-design.md` |
 
 **How to read this document.** Section 1 to 3 say what the product is and who uses it. Section 4 follows one repair from the front desk to handover, so the whole system can be seen in order. Sections 5 to 12 list the requirements by area. Every requirement has an ID, a priority, a status and a way to verify it.
 
@@ -22,14 +22,14 @@
 This document says what QUE ZONE shall do, for whom, and how we will know it does it. It is written for the project lead and the three-person team.
 
 ### 1.2 Product in one paragraph
-QUE ZONE lets a service business (laptop and electronics repair, car service, appliance repair, and similar) take an item in, track it through a fixed series of steps, and hand it back. Every item gets a QR tag. Staff scan the tag to open the ticket. The customer scans the same tag and sees a read-only status page. Many businesses use one installation, and each sees only its own data. Each business can carry its own name, logo, colour, words, service types, intake fields and step names. A platform owner creates businesses. A voice AI agent that answers customers is planned for a second phase.
+QUE ZONE lets a service business (laptop and electronics repair, car service, appliance repair, and similar) take an item in, track it through a fixed series of steps, and hand it back. Every item gets a QR tag. Staff scan the tag to open the ticket. The customer scans the same tag and sees a read-only status page. Many businesses use one installation, and each sees only its own data. Each business can carry its own name, logo, colour, words, service types, intake fields and step names. A platform owner creates businesses. Businesses pay by plan and staff band; the platform owner runs plans, trials, suspensions and voice wallets. Customers follow their repair on a tracking link and can approve an estimate. Everything an AI voice agent needs is built (agent API, keys, metering, simulator); the voice provider itself is the next phase.
 
 ### 1.3 Scope
-**In scope, built:** staff sign-in and roles; customers; tickets and intake with photos; the workflow engine; inspection, estimate, approval, repair, testing and handover records; notes; hold; search and dashboard; audit and history; QR tags, labels and the customer status page; business settings, branding and customisation; platform owner portal; installable web app shell.
+**In scope, built:** staff sign-in and roles; customers; tickets and intake with photos; the workflow engine; inspection, estimate, approval, repair, testing and handover records; notes; hold; search and dashboard; audit and history; QR tags, labels and the customer status page; business settings, branding and customisation; platform owner portal; installable web app shell; several items per ticket; label designer and scanning; board, estimate lines with VAT, handover checklist, receipts; customer tracking page and emails; plans, billing and wallets; voice readiness; reports; command bar, welcome checklist and activity log.
 
-**In scope, planned (phase 2):** customer web call with an AI voice agent (English, Hindi, Arabic); automatic customer notifications; offline work with sync.
+**In scope, planned (phase 2):** customer web call with a real AI voice agent (English, Hindi, Arabic); SMS and WhatsApp; offline work with sync.
 
-**Out of scope:** billing and invoices; customer login accounts; native mobile apps.
+**Out of scope:** a real payment gateway (payments are simulated); customer login accounts; native mobile apps.
 
 ### 1.4 Definitions
 | Term | Meaning |
@@ -102,7 +102,7 @@ Dashed lines are planned, not built.
 | PL-02 | Show a temporary password once at creation; the admin must change it at first sign-in | Must | Built | Test |
 | PL-03 | List businesses with their admin and staff counts | Should | Built | Demo |
 | PL-04 | Keep the platform owner's login free of any business membership, so it cannot read tickets | Must | Built | Test |
-| PL-05 | Let the platform owner suspend a business, reset a password or delete a business | Could | Planned | Demo |
+| PL-05 | Let the platform owner suspend a business, reset a password or delete a business | Could | Partial: suspend and reactivate built; password reset and delete not built | Demo |
 | PL-06 | Send the first admin an email invite instead of a shown password | Should | Planned | Test |
 
 ### 3.2 Business types (templates)
@@ -124,10 +124,22 @@ Dashed lines are planned, not built.
 | WL-07 | Let an admin define custom intake fields per service type (text, number, date, yes/no, choice), mark which show publicly, and switch them off | Should | Built | Test |
 | WL-08 | Let an admin rename steps, the customer-facing step text and the move buttons; keys, order and rules never change | Should | Built | Test |
 | WL-09 | Let an admin add and edit label sizes and choose one per service type | Must | Built | Test |
-| WL-10 | Let a business use its own web address, own app icon and branded sign-in page | Could | Planned | Demo |
+| WL-10 | Let a business use its own web address, own app icon and branded sign-in page | Could | Partial: branded sign-in `/w/{slug}`, logo and favicon built; own web address not built | Demo |
 | WL-11 | Let an admin add, remove and reorder steps and build a form per step | Could | Planned | Demo |
-| WL-12 | Let staff edit custom field values and item details after intake | Should | Planned | Test |
+| WL-12 | Let staff edit custom field values and item details after intake | Should | Partial: item details until Repair (Q61); custom field values not editable (Q57) | Test |
 
+
+### 3.4 Plans, billing and the platform owner (M19, M20, M22)
+| ID | The system shall | Priority | Status | Verify |
+|---|---|---|---|---|
+| BL-01 | Offer plans (Starter, Voice) with price bands by number of active staff, editable by the platform owner; bands may not overlap | Must | Built | Test |
+| BL-02 | Give each business a subscription: trial, active, payment due, suspended; the owner can change plan, extend a trial, suspend and reactivate, each written to the company's audit log | Must | Built | Test |
+| BL-03 | Refuse a new active staff member above the plan's band, with a message that says what to do | Must | Built | Test |
+| BL-04 | Lock plan features (voice, report export) on plans that do not include them | Must | Built | Test |
+| BL-05 | Keep a prepaid voice wallet with an append-only ledger, top-ups, per-minute charges, a low-balance warning and an automatic block at zero | Must | Built | Test |
+| BL-06 | Produce invoices and mark them paid; payments go through a simulated provider | Should | Built (simulated) | Test |
+| BL-07 | Show the platform owner revenue (MRR), growth, trials, payments due and companies needing attention, with counts only and no ticket or customer data | Must | Built | Test |
+| BL-08 | Let the platform owner manage business types and the fields each type gives a new company | Should | Built | Test |
 ---
 
 ## 4. The end-to-end flow
@@ -302,16 +314,18 @@ All records are append-only. A correction is a new row pointing at the old one; 
 | SD-04 | Show dashboard counts of open tickets per step, assigned to me, on hold and overdue, each linking to the matching list | Should | Built | Demo |
 | SD-05 | Show a Home list of what needs doing now: overdue, then on hold, then assigned to me, five of each | Should | Built | Demo |
 | SD-06 | Limit counts and lists to the person's scope (technicians see their own) | Must | Built | Test |
-| SD-07 | Provide reports from history | Could | Planned | Demo |
+| SD-07 | Provide reports from history, with CSV and PDF export | Could | Built (`/reports`) | Test |
 
 ### 6.8 QR tags, labels and customer status page
 | ID | The system shall | Priority | Status | Verify |
 |---|---|---|---|---|
-| QR-01 | Give every ticket a signed QR token (39 characters) in the address `/t/<token>`; the secret lives outside the database and can rotate | Must | Built | Test |
+| QR-01 | Give every ticket a signed QR token (39 characters); the sticker carries the staff address `/s/<token>`; the customer gets a separate tracking link `/t/<token>` that the sticker cannot open; secrets live outside the database and can rotate | Must | Built | Test |
 | QR-02 | Let staff regenerate a tag (old codes stay dead) or switch it off | Must | Built | Test |
 | QR-03 | When a signed-in staff member of the same business with access opens the tag, send them to the ticket | Must | Built | Test |
 | QR-04 | For anyone else show a read-only status page: ticket number, item summary (no serial or plate), customer-facing step, on-hold with generic reason, expected date, closed state, business name, logo and contact. Never prices, notes, photos or customer data | Must | Built | Test |
-| QR-05 | Print labels from the ticket in the size set for its service type (default small 50 x 25 mm with 20 mm QR; large 100 x 60 mm with 40 mm QR); changing the size changes the printout | Must | Built | Test |
+| QR-05 | Print one label per item ("Item n of N") as an exact-size PDF; choose design, size and copies at print time; design labels with a live preview; changing the size changes the printout | Must | Built | Test |
+| QR-08 | Scan a sticker with the camera or a USB scanner from any staff page and open the ticket | Must | Built | Test |
+| QR-09 | Customer tracking page: timeline, public notes, current estimate, approve or decline, ask for a call back | Must | Built | Test |
 | QR-06 | Show the same response for unknown, switched-off and malformed tags, limit to 30 per minute per address, mark the page noindex and no-referrer | Must | Built | Test |
 | QR-07 | Support label printers (ZPL, ESC/POS) | Could | Planned | Demo |
 
@@ -321,7 +335,7 @@ All records are append-only. A correction is a new row pointing at the old one; 
 | AU-01 | Keep an append-only audit log of who changed what and when, without raw phone or email | Must | Built | Test |
 | AU-02 | Show a ticket timeline merging history, notes, records and photos | Must | Built | Demo |
 | AU-03 | Record domain events in the same transaction as the change, so none are lost, and deliver them to subscribers after commit | Must | Built | Test |
-| AU-04 | Add a screen for the audit log | Should | Planned | Demo |
+| AU-04 | Add a screen for the audit log | Should | Built (`/admin/audit`) | Demo |
 
 ### 6.10 Admin
 | ID | The system shall | Priority | Status | Verify |
@@ -331,12 +345,12 @@ All records are append-only. A correction is a new row pointing at the old one; 
 | ST-01 | Settings: business name, time zone, currency, default country, ticket prefix, contact, photo limits, status page options | Must | Built | Test |
 | AD-03 | Reactivate a deactivated user from a screen | Should | Planned | Test |
 
-### 6.11 Notifications (planned)
+### 6.11 Notifications
 | ID | The system shall | Priority | Status | Verify |
 |---|---|---|---|---|
-| NO-01 | Send the customer a message when a ticket is created or its step changes, by email, SMS or WhatsApp, with consent per channel | Should | Planned | Test |
+| NO-01 | Send the customer a message when a ticket is created or its step changes, by email, SMS or WhatsApp, with consent per channel | Should | Partial: email built (created, step changed, estimate ready, ready for pickup, tracking link; each can be switched off); SMS and WhatsApp are stubs | Test |
 | NO-02 | Send staff push notifications for new assignments and step changes | Could | Planned | Test |
-| NO-03 | Log every message sent, without raw contact details | Must | Partial: log and stub provider exist; nothing sends | Test |
+| NO-03 | Log every message sent, without raw contact details | Must | Built | Test |
 
 ### 6.12 Installable app and offline
 | ID | The system shall | Priority | Status | Verify |
@@ -353,7 +367,9 @@ All records are append-only. A correction is a new row pointing at the old one; 
 
 ## 7. Voice AI agent (phase 2, planned)
 
-Not built and not yet designed to the level the other sections are. The first slice is a **web call** from a link; phone calls come after (Q-03). Requirements below are carried over from v0.2, rewritten against the real system, and need the lead's review.
+**Built in M21 (voice readiness):** voice settings per business (languages, greeting, hours), hashed API keys shown once, an agent API (`/api/v1/agent/*`) for config, lookup (the caller's phone must match the ticket's customer), notes and call-back requests, call start and end with per-started-minute metering into the voice wallet, a simulator, a call log and a call-back queue. The customer's web-call page is a placeholder. The real speech provider is not connected. VA-04 (phone match part), VA-08, VA-14 and VA-16 are covered by this; the rest stay planned.
+
+The conversation itself is not built and not yet designed to the level the other sections are. The first slice is a **web call** from a link; phone calls come after (Q-03). Requirements below are carried over from v0.2, rewritten against the real system, and need the lead's review.
 
 **Flow:** at ticket creation the customer gets an email link tied to that ticket, picks a language, hears that they are speaking to an AI, is verified, and asks about the item. The agent answers only from stored data, saves notes and a transcript, and hands over or logs a callback when unsure.
 
@@ -449,12 +465,12 @@ Append-only tables (updates and deletes blocked): notes, ticket history, audit l
 | AC-10 (phase 2) | A caller who fails verification hears no ticket details; no call contains an invented price or date; at least 8 in 10 pilot calls are handled correctly | VA-04, VA-05 |
 | AC-11 (phase 2) | A ticket created offline syncs with no loss and no duplicate | PWA-04 |
 
-Automated tests exist for AC-01 to AC-09. Current record: 104 unit and architecture tests, 253 integration tests, 82 browser tests passing (2 skipped by design) as of milestone 11. Milestones 12-ui and 13 re-ran only type checks, lint, unit tests and a manual sign-in pass of each role.
+Automated tests exist for AC-01 to AC-09. Current record (M24, 2026-12-10): 161 unit and architecture tests, 354 integration and acceptance tests, 86 browser tests passing on desktop and phone (2 skipped by design).
 
 ---
 
 ## 12. Out of scope
-Billing and invoices; customer login accounts; native apps; a form builder; adding or removing steps in the UI; deleting data from the UI (soft delete only; retention policy later).
+A real payment gateway (billing, invoices and wallets are built with simulated payments); customer login accounts; native apps; a form builder; adding or removing steps in the UI; deleting data from the UI (soft delete only; retention policy later).
 
 ## 13. Risks
 | ID | Risk | Response |
@@ -497,8 +513,9 @@ Decisions already made are recorded in `docs/PLAN.md` section 16 (Q1 to Q60). St
 | M7 to M8 | Dashboard, search, QR tags, labels, status page | Done |
 | M9 | Installable app shell, hardening, deployment guide | Done |
 | M10 to M11 | Staff app redesign and branding; generic, customisable businesses | Done |
-| M12-ui to M13 | UI polish; platform owner portal and demo business | Done on branch `m13-platform-admin`, not merged, nothing deployed |
-| Next | Customer web call with AI voice agent (needs design approval and an email provider) | Not started |
-| Later | Notifications, offline sync, customer login, label printers, reports, billing | Designed in PLAN section 14 |
+| M12-ui to M13 | UI polish; platform owner portal and demo business | Done |
+| M14 to M24 | Commercial platform: branding and demo companies, multi-item intake, labels and scanning, board, estimates and handover, tracking and email, business types, plans and billing, voice readiness, reports, UX polish, hand-over | Done on branch `m14-commercial`, not merged, nothing deployed |
+| Next | A real AI voice provider behind the built agent API (needs design approval) | Not started |
+| Later | SMS and WhatsApp, offline sync, customer login, label printer drivers, a payment gateway | See `docs/DEFERRED.md` |
 
-Not yet verified: Lighthouse score, installing in Chrome by hand, printing on a real label printer, the deployment guide against a cloud project, and a CI run.
+Not yet verified: Lighthouse score, installing in Chrome by hand, printing on a real label printer, the camera scan with a real camera, the deployment guide against a cloud project, and a CI run.

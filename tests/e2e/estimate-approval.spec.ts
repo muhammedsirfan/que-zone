@@ -32,14 +32,16 @@ test('technician inspects and estimates, reception records the approval', async 
   await page.getByRole('button', { name: STRINGS.records.saveFindings }).click();
   await page.getByRole('button', { name: 'Inspection done' }).click();
 
+  // Since M17 an estimate is made of lines; an empty line is refused.
   await page.getByRole('button', { name: STRINGS.records.saveEstimate }).click();
-  await expect(page.getByText(STRINGS.validation.required)).toBeVisible();
-  await page.getByLabel(STRINGS.records.amount).fill('150');
+  await expect(page.locator('#line-0-description-error')).toHaveText(STRINGS.validation.required);
+  await page.locator('#line-0-description').fill('Charging port');
+  await page.locator('#line-0-unitPrice').fill('150');
   await page.getByRole('button', { name: STRINGS.records.saveEstimate }).click();
 
   // The price can be changed before it is sent; the first one is kept.
   await page.getByRole('button', { name: `Change: ${STRINGS.records.estimate}` }).click();
-  await page.getByLabel(STRINGS.records.amount).fill('175.50');
+  await page.locator('#line-0-unitPrice').fill('175.50');
   await page.getByRole('button', { name: STRINGS.records.saveEstimate }).click();
   await expect(page.getByText(STRINGS.records.earlier)).toBeVisible();
   await page.getByRole('button', { name: 'Send for approval' }).click();

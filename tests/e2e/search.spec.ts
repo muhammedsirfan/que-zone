@@ -36,14 +36,14 @@ test('a dashboard card opens the matching list, and search narrows it', async ({
   await page.getByRole('link', { name: STRINGS.search.clear }).click();
   await expect(link(waiting)).toBeVisible();
   await page.getByLabel(STRINGS.search.label).fill('T-2');
-  await page.getByRole('button', { name: STRINGS.common.search }).click();
+  await page.getByRole('button', { name: STRINGS.common.search, exact: true }).click();
   await expect(link(waiting)).toBeVisible();
   await expect(link(inspected)).toHaveCount(0);
 
   await page.getByLabel(STRINGS.search.label).fill('');
   await page.getByText(STRINGS.search.filters).click();
   await page.getByLabel(STRINGS.search.onHold).check();
-  await page.getByRole('button', { name: STRINGS.common.search }).click();
+  await page.getByRole('button', { name: STRINGS.common.search, exact: true }).click();
   await expect(page.getByText(STRINGS.search.noMatch)).toBeVisible();
   await noSidewaysScroll(page);
 

@@ -39,6 +39,12 @@ test('a rejected estimate returns the item without repair', async ({ page }) => 
   await page.getByLabel(STRINGS.records.rejected, { exact: true }).check();
   await page.getByRole('button', { name: STRINGS.records.saveDecision }).click();
   await expect(page.getByText(STRINGS.records.returnUnrepaired)).toBeVisible();
+  // Since M17 every item is ticked before the ticket can close, even when it goes back unrepaired.
+  // The box is ticked once the server has saved it, so click and wait rather than check().
+  const tick = page.getByRole('checkbox', { name: /^Tick / });
+  await tick.click();
+  await expect(tick).toBeChecked();
+  await expect(page.getByText(STRINGS.records.allTicked)).toBeVisible();
   await page.getByRole('button', { name: STRINGS.records.saveHandover }).click();
   await expect(page.getByText(STRINGS.nextStep.closed)).toBeVisible();
   await expect(page.getByText(STRINGS.resolution.returned_unrepaired, { exact: true })).toBeVisible();

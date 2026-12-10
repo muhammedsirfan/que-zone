@@ -51,7 +51,8 @@ test('one ticket goes from intake to collection', async ({ page }) => {
   await page.getByLabel(STRINGS.records.findings).fill('Charging port is broken');
   await click(page, STRINGS.records.saveFindings);
   await click(page, 'Inspection done');
-  await page.getByLabel(STRINGS.records.amount).fill('220');
+  await page.locator('#line-0-description').fill('Charging port');
+  await page.locator('#line-0-unitPrice').fill('220');
   await click(page, STRINGS.records.saveEstimate);
   await click(page, 'Send for approval');
   await expect(page.getByText('Moved to Approval')).toBeVisible();
@@ -82,6 +83,12 @@ test('one ticket goes from intake to collection', async ({ page }) => {
   await signIn(page, reception);
   await page.goto(url);
   await expect(page.getByLabel(STRINGS.records.collectedBy)).toHaveValue('Omar Haddad');
+  // Since M17 every item is ticked (by scan or by hand) before the ticket can close.
+  // The box is ticked once the server has saved it, so click and wait rather than check().
+  const tick = page.getByRole('checkbox', { name: /^Tick / });
+  await tick.click();
+  await expect(tick).toBeChecked();
+  await expect(page.getByText(STRINGS.records.allTicked)).toBeVisible();
   await click(page, STRINGS.records.saveHandover);
   await expect(page.getByText(STRINGS.nextStep.closed)).toBeVisible();
 
