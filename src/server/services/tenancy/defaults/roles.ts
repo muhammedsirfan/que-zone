@@ -48,6 +48,8 @@ const manager = all(
   'label.print',
   'voice.read',
   'callback.manage',
+  'report.read',
+  'report.export',
 );
 
 const reception = all(

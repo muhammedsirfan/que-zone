@@ -178,6 +178,8 @@ qr.manage                A A A -
 label.print              A A A -
 billing.read             A - - -
 billing.topup            A - - -
+report.read              A A - -
+report.export            A A - -
 voice.manage             A - - -
 voice.read               A A - -
 callback.manage          A A A -

@@ -1,5 +1,6 @@
 import {
   ChevronRight,
+  BarChart3,
   CreditCard,
   Headset,
   PhoneCall,
@@ -28,6 +29,7 @@ const ICONS: Record<string, LucideIcon> = {
   '/admin/settings': Settings,
   '/admin/users': Users,
   '/admin/billing': CreditCard,
+  '/reports': BarChart3,
   '/admin/voice': Headset,
   '/callbacks': PhoneCall,
   '/admin/label-presets': Printer,

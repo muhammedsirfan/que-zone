@@ -52,6 +52,9 @@
 }
 
 :root {
+  /* Report charts (M22): dataviz reference slots 1 and 2, validated on the light card. */
+  --series-1: #257de0;
+  --series-2: #f47230;
   /* PLAN §10.3: each business may set its own colour here. */
   --brand-primary: #1d4ed8;
   --success: #166534;
@@ -92,6 +95,8 @@
 }
 
 .dark {
+  --series-1: #338ced;
+  --series-2: #e76624;
   --background: oklch(0.145 0 0);
   --foreground: oklch(0.985 0 0);
   --card: oklch(0.205 0 0);

@@ -37,6 +37,8 @@ export const PERMISSIONS = [
   { key: 'label.print', description: 'Print labels', scopes: BOTH },
   { key: 'billing.read', description: 'See the plan, usage, invoices and voice wallet', scopes: ALL },
   { key: 'billing.topup', description: 'Top up the voice wallet', scopes: ALL },
+  { key: 'report.read', description: 'See the reports', scopes: ALL },
+  { key: 'report.export', description: 'Download reports as CSV or PDF', scopes: ALL },
   { key: 'voice.manage', description: 'Voice settings, API keys and the call simulator', scopes: ALL },
   { key: 'voice.read', description: 'See the call log', scopes: ALL },
   { key: 'callback.manage', description: 'See and close callback requests', scopes: ALL },

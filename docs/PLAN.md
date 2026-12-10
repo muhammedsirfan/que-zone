@@ -1035,6 +1035,12 @@ Design (binding, and it overrides the §2 decisions and §16 answers it lists in
 | Q115 | Provider webhook (M21) | Not built: a real provider's webhook needs its own signature check. `VoiceProvider` and `SimulatorVoiceProvider` exist; `recordProviderCall` is the path a webhook will use. |
 | Q116 | Web call (M21) | `/t/{token}/call` is a placeholder, linked from the tracking page only while voice is on and not blocked. |
 | Q117 | Where are the voice screens (M21)? | `/admin/voice` (settings, keys, simulator for `voice.manage`; call log for `voice.read`) and `/callbacks` (`callback.manage`), both on the Admin page, plus a "waiting for a callback" link on the dashboard. This replaces the `/voice` page in spec §8. Hours are seven open/close rows. |
+| Q118 | Who sees reports, and which plan (M22)? | `report.read` and `report.export` for admin and manager. Every plan sees reports; CSV and PDF need the plan feature `reportsExport` (`QZ_PLAN_FEATURE`). Reports are reached from the Admin page, not the main menu (keeps the phone menu short). |
+| Q119 | Report range (M22) | Two dates in the business time zone, both included; default the last 30 days; at most 366 days. Trend by day up to 31 days, by week (Monday) up to 120, else by month. |
+| Q120 | Report definitions (M22) | Received = created in the range; finished = closed in the range; turnaround = days from created to closed for tickets closed as repaired (median, average); revenue = current estimate total (tax included) with a current approval "approved", of tickets closed as repaired in the range; overdue = open and past the expected date (Q17); returning customers = share of customers with a ticket in the range who had one before; workload per technician = open now, received and finished in the range; voice = calls started in the range, billed minutes, cost, balance now. |
+| Q121 | How do reports read data (M22)? | Through RLS as the signed-in user (`withActor`). |
+| Q122 | Export format (M22) | CSV of `section,label,value` rows plus a per-period table (UTF-8 with BOM, formulas defused); PDF is an A4 summary of the same tables, no charts. |
+| Q123 | Platform MRR history (M22) | Replayed from `subscription_events` at each month end: paying from `created` or `reactivated` at the latest price; a trial, suspension or cancellation stops it. This month shows the live MRR (Q103). Growth = companies created per month. The seed backdates the demo companies and their first paid event. |
 
 ---
 

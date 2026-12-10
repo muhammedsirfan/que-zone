@@ -1,21 +1,26 @@
 import { AlertTriangle, Building2, ChevronRight, Plus } from 'lucide-react';
 import type { Metadata } from 'next';
 import Link from 'next/link';
+import { ColumnChart } from '@/components/app/charts';
 import { PageTitle, Panel } from '@/components/app/panel';
 import { buttonVariants } from '@/components/ui/button';
 import { requirePlatformAdmin } from '@/server/auth/platform';
-import { getOverview } from '@/server/services/platform';
+import { getGrowth, getOverview } from '@/server/services/platform';
 import { formatDate } from '@/shared/domain/dates';
 import { formatMoney } from '@/shared/domain/money';
 import { fmt, STRINGS } from '@/shared/strings/en';
 
 export const metadata: Metadata = { title: STRINGS.platform.title };
 
+const monthLabel = new Intl.DateTimeFormat('en-GB', { month: 'short', year: '2-digit', timeZone: 'UTC' });
 const day = (date: Date | null) => (date ? formatDate(date.toISOString().slice(0, 10)) : null);
 
 export default async function PlatformPage() {
   const { context } = await requirePlatformAdmin();
   const overview = await getOverview(context);
+  const growth = await getGrowth(context, overview);
+  const g = STRINGS.growth;
+  const month = (key: string) => monthLabel.format(new Date(`${key}-01T00:00:00Z`));
   const text = STRINGS.platform;
   const o = text.overview;
   const statuses = STRINGS.billing.statuses;
@@ -45,6 +50,34 @@ export default async function PlatformPage() {
           </div>
         ))}
       </dl>
+
+      <div className="mb-6 grid gap-5 lg:grid-cols-2">
+        <Panel title={g.mrr}>
+          <p className="mb-3 text-sm text-muted-foreground">{g.mrrHint}</p>
+          <ColumnChart
+            label={g.mrr}
+            periods={growth.mrr.map((m) => month(m.month))}
+            series={[{ label: g.mrr, color: 'var(--series-1)', values: growth.mrr.map((m) => m.mrrMinor) }]}
+            format={(minor) => formatMoney(minor, growth.currency)}
+            tableLabels={{ period: g.month, show: STRINGS.reports.showTable }}
+          />
+        </Panel>
+        <Panel title={g.companies}>
+          <p className="mb-3 text-sm text-muted-foreground">{g.companiesHint}</p>
+          <ColumnChart
+            label={g.companies}
+            periods={growth.companies.map((m) => month(m.month))}
+            series={[
+              {
+                label: g.newCompanies,
+                color: 'var(--series-1)',
+                values: growth.companies.map((m) => m.added),
+              },
+            ]}
+            tableLabels={{ period: g.month, show: STRINGS.reports.showTable }}
+          />
+        </Panel>
+      </div>
 
       <Panel title={o.attention} className="mb-6">
         {attention.length === 0 ? (

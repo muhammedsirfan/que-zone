@@ -15,6 +15,7 @@ import { COOLFIX_JOBS } from './seed-data/coolfix';
 import { LAPTOP_JOBS } from './seed-data/laptops';
 import { MOBILE_JOBS } from './seed-data/mobile';
 import { seedBilling } from './seed-billing';
+import { seedHistory } from './seed-history';
 import { seedVoice } from './seed-voice';
 import { createStaff } from './staff';
 
@@ -219,5 +220,6 @@ run(async () => {
   );
   if (owner) await seedBilling(owner.id);
   await seedVoice();
+  await seedHistory();
   process.stdout.write('Password: see SEED_DEFAULT_PASSWORD in .env.local\n');
 });

@@ -19,6 +19,7 @@ import {
   type WarningKey,
 } from '@/server/services/billing';
 import type { PlatformContext } from '@/server/services/tenancy';
+import { companyGrowth, lastMonths, mrrHistory } from './growth';
 
 /**
  * What the platform owner sees about companies: counts, sums and dates only (spec §8 Super Admin, privacy
@@ -188,5 +189,49 @@ export async function getCompany(_platform: PlatformContext, businessId: string)
     unbilledUsageMinor: state.unbilledUsageMinor,
     ticketsByMonth: extra.months,
     events: extra.events,
+  };
+}
+
+export interface PlatformGrowth {
+  currency: string;
+  mrr: { month: string; mrrMinor: number }[];
+  companies: { month: string; added: number; total: number }[];
+}
+
+/** The last 12 months of MRR and companies for the platform overview (M22, Q123). Sums only. */
+/** Pass the overview when the page has it already, to read the companies once. */
+export async function getGrowth(
+  platform: PlatformContext,
+  known?: PlatformOverview,
+): Promise<PlatformGrowth> {
+  const keys = lastMonths(new Date(), 12);
+  const [events, created, overview] = await Promise.all([
+    withSystem((tx) =>
+      tx
+        .select({
+          businessId: subscriptionEvents.businessId,
+          type: subscriptionEvents.type,
+          monthlyPriceMinor: subscriptionEvents.monthlyPriceMinor,
+          occurredAt: subscriptionEvents.occurredAt,
+        })
+        .from(subscriptionEvents)
+        .innerJoin(businesses, eq(businesses.id, subscriptionEvents.businessId))
+        .where(isNull(businesses.deletedAt)),
+    ),
+    withSystem((tx) =>
+      tx.select({ createdAt: businesses.createdAt }).from(businesses).where(isNull(businesses.deletedAt)),
+    ),
+    known ?? getOverview(platform),
+  ]);
+  const mrr = mrrHistory(events, keys);
+  // This month is today's figure, which also knows trials that turned into paying plans (Q103).
+  mrr[mrr.length - 1] = { month: keys.at(-1)!, mrrMinor: overview.mrrMinor };
+  return {
+    currency: overview.currency,
+    mrr,
+    companies: companyGrowth(
+      created.map((c) => c.createdAt),
+      keys,
+    ),
   };
 }

@@ -19,6 +19,12 @@ export function adminPages(subject: PermissionSubject) {
       show: can(subject, 'billing.read'),
     },
     {
+      href: '/reports',
+      title: admin.reports,
+      hint: admin.reportsHint,
+      show: can(subject, 'report.read'),
+    },
+    {
       href: '/admin/voice',
       title: admin.voice,
       hint: admin.voiceHint,
