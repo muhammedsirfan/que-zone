@@ -8,7 +8,7 @@ import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import type { SettingsForm as Settings } from '@/server/services/tenancy';
 import { useStrings } from '@/components/app/vocabulary';
-import { WORD_KEYS } from '@/shared/domain/vocabulary';
+import { WORD_KEYS, pluralOf } from '@/shared/domain/vocabulary';
 import { saveSettingsAction } from './actions';
 import { LogoUpload } from './logo-upload';
 
@@ -56,7 +56,7 @@ export function SettingsForm({
           key,
           {
             one: String(data.get(`word.${key}.one`) ?? ''),
-            many: String(data.get(`word.${key}.many`) ?? ''),
+            many: pluralOf(String(data.get(`word.${key}.one`) ?? '')),
           },
         ]),
       ),
@@ -223,32 +223,28 @@ export function SettingsForm({
         </FormRow>
       </Panel>
 
-      <Panel title={text.words}>
-        <div className="flex flex-col gap-4">
+      <details className="rounded-lg border bg-card px-4 sm:px-6">
+        <summary className="min-h-11 cursor-pointer content-center py-2 text-base font-medium">
+          {text.words}
+        </summary>
+        <div className="flex flex-col gap-4 pb-4 sm:pb-6">
           <p className="text-sm text-muted-foreground">{text.wordsHint}</p>
-          {WORD_KEYS.map((key) => (
-            <fieldset key={key} className="grid gap-3 sm:grid-cols-2">
-              <legend className="mb-2 text-sm font-medium">{text.wordNames[key]}</legend>
-              {(['one', 'many'] as const).map((form) => (
-                <FormRow
-                  key={form}
-                  id={`word-${key}-${form}`}
-                  label={form === 'one' ? text.wordOne : text.wordMany}
-                >
-                  <Input
-                    id={`word-${key}-${form}`}
-                    name={`word.${key}.${form}`}
-                    required
-                    maxLength={30}
-                    defaultValue={settings.vocabulary[key][form]}
-                    className="h-11"
-                  />
-                </FormRow>
-              ))}
-            </fieldset>
-          ))}
+          <div className="grid gap-3 sm:grid-cols-2">
+            {WORD_KEYS.map((key) => (
+              <FormRow key={key} id={`word-${key}-one`} label={text.wordNames[key]}>
+                <Input
+                  id={`word-${key}-one`}
+                  name={`word.${key}.one`}
+                  required
+                  maxLength={30}
+                  defaultValue={settings.vocabulary[key].one}
+                  className="h-11"
+                />
+              </FormRow>
+            ))}
+          </div>
         </div>
-      </Panel>
+      </details>
 
       <Panel title={text.ownBrand}>
         <ul className="divide-y text-sm">

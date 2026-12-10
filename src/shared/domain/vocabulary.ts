@@ -12,6 +12,18 @@ export const DEFAULT_VOCABULARY: Vocabulary = {
   ticket: { one: 'ticket', many: 'tickets' },
 };
 
+/**
+ * The plural of an English word, so a form needs only the one word people use.
+ * Only the last word changes: "job card" → "job cards", "battery" → "batteries", "box" → "boxes".
+ */
+export function pluralOf(value: string): string {
+  const text = value.trim();
+  if (!text) return text;
+  if (/[^aeiou]y$/i.test(text)) return `${text.slice(0, -1)}ies`;
+  if (/(s|x|z|ch|sh)$/i.test(text)) return `${text}es`;
+  return `${text}s`;
+}
+
 /** A word is shown as plain text, so refuse anything that looks like a token or markup. */
 const word = (fallback: string) =>
   z

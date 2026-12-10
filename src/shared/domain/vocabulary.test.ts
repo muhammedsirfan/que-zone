@@ -1,5 +1,27 @@
 import { describe, expect, it } from 'vitest';
-import { DEFAULT_VOCABULARY, fill, fillDeep, VocabularySchema, type Vocabulary } from './vocabulary';
+import {
+  DEFAULT_VOCABULARY,
+  fill,
+  fillDeep,
+  pluralOf,
+  VocabularySchema,
+  type Vocabulary,
+} from './vocabulary';
+
+describe('pluralOf', () => {
+  it.each([
+    ['mechanic', 'mechanics'],
+    ['job card', 'job cards'],
+    ['battery', 'batteries'],
+    ['day', 'days'],
+    ['box', 'boxes'],
+    ['watch', 'watches'],
+    ['bus', 'buses'],
+    [' vehicle ', 'vehicles'],
+  ])('%s → %s', (one, many) => {
+    expect(pluralOf(one)).toBe(many);
+  });
+});
 
 const vehicles: Vocabulary = {
   ...DEFAULT_VOCABULARY,

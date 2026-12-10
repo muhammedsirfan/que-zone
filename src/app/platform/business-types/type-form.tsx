@@ -5,7 +5,7 @@ import { useState, useTransition } from 'react';
 import { ErrorText, FormRow } from '@/components/app/form';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { DEFAULT_VOCABULARY, WORD_KEYS, type Vocabulary } from '@/shared/domain/vocabulary';
+import { DEFAULT_VOCABULARY, WORD_KEYS, pluralOf, type Vocabulary } from '@/shared/domain/vocabulary';
 import type { BusinessType } from '@/shared/schemas/business-types';
 import { STRINGS } from '@/shared/strings/en';
 import { saveBusinessTypeAction } from './actions';
@@ -27,7 +27,7 @@ export function BusinessTypeForm({ type }: { type?: BusinessType }) {
     const data = new FormData(form);
     const value = (name: string) => String(data.get(name) ?? '');
     const vocabulary = Object.fromEntries(
-      WORD_KEYS.map((key) => [key, { one: value(`${key}.one`), many: value(`${key}.many`) }]),
+      WORD_KEYS.map((key) => [key, { one: value(`${key}.one`), many: pluralOf(value(`${key}.one`)) }]),
     );
     setDone(undefined);
     start(async () => {
@@ -106,21 +106,19 @@ export function BusinessTypeForm({ type }: { type?: BusinessType }) {
           />
         </FormRow>
       </div>
-      <fieldset className="flex flex-col gap-3">
-        <legend className="font-medium">{text.words}</legend>
-        <p className="text-sm text-muted-foreground">{text.wordsHint}</p>
-        {WORD_KEYS.map((key) => (
-          <div key={key} className="grid grid-cols-[6rem_1fr_1fr] items-end gap-3">
-            <span className="pb-3 text-sm font-medium">{text.wordNames[key]}</span>
-            <FormRow id={id(`${key}-one`)} label={text.one}>
-              <Input id={id(`${key}-one`)} name={`${key}.one`} defaultValue={words[key].one} />
-            </FormRow>
-            <FormRow id={id(`${key}-many`)} label={text.many}>
-              <Input id={id(`${key}-many`)} name={`${key}.many`} defaultValue={words[key].many} />
-            </FormRow>
+      <details className="rounded-xl border bg-card px-4">
+        <summary className="min-h-11 cursor-pointer content-center font-medium">{text.words}</summary>
+        <div className="flex flex-col gap-3 pb-4">
+          <p className="text-sm text-muted-foreground">{text.wordsHint}</p>
+          <div className="grid gap-3 sm:grid-cols-2">
+            {WORD_KEYS.map((key) => (
+              <FormRow key={key} id={id(`${key}-one`)} label={text.wordNames[key]}>
+                <Input id={id(`${key}-one`)} name={`${key}.one`} defaultValue={words[key].one} />
+              </FormRow>
+            ))}
           </div>
-        ))}
-      </fieldset>
+        </div>
+      </details>
       <ErrorText message={error} />
       <div className="flex items-center gap-3">
         <Button type="submit" className="h-11 px-5" disabled={pending}>

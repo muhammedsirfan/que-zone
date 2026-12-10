@@ -17,11 +17,10 @@ test('a business that renames its words sees them everywhere, and no raw token',
 
   await signIn(page, admin);
   await page.goto('/admin/settings');
-  const word = (key: string, form: 'one' | 'many') => page.locator(`[name="word.${key}.${form}"]`);
-  await word('technician', 'one').fill('mechanic');
-  await word('technician', 'many').fill('mechanics');
-  await word('ticket', 'one').fill('job card');
-  await word('ticket', 'many').fill('job cards');
+  await page.getByText(STRINGS.settings.words).click();
+  const word = (key: string) => page.locator(`[name="word.${key}.one"]`);
+  await word('technician').fill('mechanic');
+  await word('ticket').fill('job card');
   await page.getByRole('button', { name: STRINGS.common.save }).click();
   await expect(page.getByRole('status')).toHaveText(STRINGS.presets.saved);
 
@@ -55,6 +54,7 @@ test('words that look like a token or markup are refused', async ({ page }) => {
   const admin = await makeUser(await makeBusiness(), 'admin');
   await signIn(page, admin);
   await page.goto('/admin/settings');
+  await page.getByText(STRINGS.settings.words).click();
   await page.locator('[name="word.item.one"]').fill('{item}');
   await page.getByRole('button', { name: STRINGS.common.save }).click();
   await expect(page.getByRole('alert').first()).toBeVisible();
