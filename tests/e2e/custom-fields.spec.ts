@@ -51,12 +51,12 @@ test('reception fills in a business’s own fields; the ticket shows them; the c
 
   await page.getByLabel('Odometer').fill('120000');
   await page.getByRole('button', { name: STRINGS.intake.submit }).click();
-  await expect(page).toHaveURL(/\/tickets\/[0-9a-f-]{36}$/);
+  await expect(page).toHaveURL(/\/tickets\/[0-9a-f-]{36}\?new=1$/);
   await expect(page.getByText('Odometer')).toBeVisible();
   await expect(page.getByText('120000')).toBeVisible();
   await expect(page.getByText('Half')).toBeVisible();
 
-  const id = page.url().split('/').pop()!;
+  const id = new URL(page.url()).pathname.split('/').pop()!;
   const path = new URL((await getTrackingUrl(admin.actor, id))!).pathname;
   await page.context().clearCookies();
   await page.goto(path);
