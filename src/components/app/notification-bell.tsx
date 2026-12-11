@@ -49,7 +49,7 @@ function ago(date: Date, now: number): string {
 }
 
 /**
- * The staff bell (Q160): what customers did lately (an estimate approved or declined, a call-back request, a
+ * The staff bell (Q161): what customers did lately (an estimate approved or declined, a call-back request, a
  * message). The badge counts what arrived since the bell was last opened; opening it marks all as seen.
  */
 export function NotificationBell({

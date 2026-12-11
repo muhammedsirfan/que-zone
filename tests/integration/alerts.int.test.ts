@@ -8,7 +8,7 @@ import { makeBusiness, makeUser, rawSql, sql, type TestUser } from '../fixtures'
 import { makeTicket } from '../fixtures/data';
 import { move } from '../fixtures/records';
 
-/** Q160: the staff bell. */
+/** Q161: the staff bell. */
 let businessId: string;
 let admin: TestUser;
 let reception: TestUser;

@@ -6,7 +6,7 @@ import { createdAt, id } from './columns';
 import { tickets } from './tickets';
 
 /**
- * Something a customer did that staff should see in the bell (Q160): an estimate approved or declined on the
+ * Something a customer did that staff should see in the bell (Q161): an estimate approved or declined on the
  * status page, a call-back request, a message. One row per event; staff see a row only for a ticket they can
  * read. Written by the event handler only; holds no personal data (names are read from the ticket).
  */
@@ -35,7 +35,7 @@ export const staffAlerts = pgTable(
   ],
 );
 
-/** When each staff member last opened the bell: alerts after it count as new (Q160). */
+/** When each staff member last opened the bell: alerts after it count as new (Q161). */
 export const staffAlertSeen = pgTable(
   'staff_alert_seen',
   {

@@ -4,7 +4,7 @@ import { getActorContext } from '@/server/auth/actor';
 import { toActionResult } from '@/server/lib/action-result';
 import { getBell, markSeen, unreadCount } from '@/server/services/alerts';
 
-/** The bell opened (Q160): the newest alerts, then everything counts as seen. */
+/** The bell opened (Q161): the newest alerts, then everything counts as seen. */
 export async function openBellAction() {
   const actor = await getActorContext();
   return toActionResult(async () => {

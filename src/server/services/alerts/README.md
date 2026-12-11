@@ -1,6 +1,6 @@
 # alerts
 
-**Purpose:** the staff bell (PLAN Q160). Customer actions that staff should notice: an estimate approved or
+**Purpose:** the staff bell (PLAN Q161). Customer actions that staff should notice: an estimate approved or
 declined on the status page, a call-back request, a customer message.
 
 **Public functions** (`index.ts`)

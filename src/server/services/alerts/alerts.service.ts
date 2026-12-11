@@ -54,7 +54,7 @@ export function alertKindFor(event: Pick<AlertEvent, 'type' | 'actorType'>): Ale
 }
 
 /**
- * Called by the event dispatcher (Q160). One alert per event, so a retried event adds nothing. Errors are
+ * Called by the event dispatcher (Q161). One alert per event, so a retried event adds nothing. Errors are
  * logged and swallowed: a missed alert must not hold up the customer's email.
  */
 export async function recordFromEvent(event: AlertEvent): Promise<void> {
