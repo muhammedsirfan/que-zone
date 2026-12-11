@@ -248,7 +248,7 @@ export const STRINGS = {
     clearSignature: 'Clear signature',
     signatureArea: 'Signature area',
     findHint: 'Type the phone number and press Find to check for an existing customer.',
-    moreCustomer: 'Email and language',
+    moreCustomer: 'Language',
     photos: 'Photos',
     submit: 'Create {ticket}',
     submitting: 'Creating…',
