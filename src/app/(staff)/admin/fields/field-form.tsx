@@ -76,7 +76,7 @@ export function FieldForm({
           {text.fromType}
         </p>
       ) : null}
-      <FormRow id={`${key}-label`} label={text.label}>
+      <FormRow id={`${key}-label`} label={text.label} required>
         <Input
           id={`${key}-label`}
           name="label"
@@ -101,7 +101,7 @@ export function FieldForm({
         </NativeSelect>
       </FormRow>
       {type === 'select' ? (
-        <FormRow id={`${key}-options`} label={text.options}>
+        <FormRow id={`${key}-options`} label={text.options} required>
           <Textarea id={`${key}-options`} name="options" required defaultValue={field?.options.join('\n')} />
         </FormRow>
       ) : null}

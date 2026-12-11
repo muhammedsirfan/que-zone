@@ -26,6 +26,7 @@ import { VoiceSettingsFormSchema, type VoiceConfig } from '@/shared/schemas/voic
 import {
   AddServiceTypeSchema,
   BrandingSchema,
+  BusinessDetailsSchema,
   BusinessSettingsSchema,
   FeatureFlagsSchema,
   ProvisionBusinessSchema,
@@ -532,6 +533,48 @@ export async function updateSettings(actor: ActorContext, raw: unknown): Promise
       actor.businessId,
       { ...toForm(row) },
       { ...toForm(next) },
+    );
+    await events.emit(tx, actor, 'business.updated', 'business', actor.businessId, {});
+  });
+}
+
+/**
+ * The first setup step (Q158): the name and contact details only. Every other setting is left as it is, so a
+ * stored value the full settings form would now refuse cannot block this step.
+ */
+export async function updateBusinessDetails(actor: ActorContext, raw: unknown): Promise<void> {
+  const input = BusinessDetailsSchema.parse(raw);
+  assertCan(actor, 'business.settings.manage');
+  await withActor(actor, async (tx) => {
+    const where = eq(businesses.id, actor.businessId);
+    const [row] = await tx
+      .select({ name: businesses.name, branding: businesses.branding })
+      .from(businesses)
+      .where(where)
+      .for('update');
+    if (!row) throw new NotFoundError();
+    const branding = BrandingSchema.parse(row.branding);
+    const details = (name: string, b: typeof branding) => ({
+      name,
+      displayName: b.displayName ?? '',
+      phone: b.contact.phone ?? '',
+      email: b.contact.email ?? '',
+      address: b.contact.address ?? '',
+    });
+    const next = BrandingSchema.parse({
+      ...branding,
+      displayName: input.displayName,
+      contact: { ...branding.contact, phone: input.phone, email: input.email, address: input.address },
+    });
+    await tx.update(businesses).set({ name: input.name, branding: next }).where(where);
+    await audit.record(
+      tx,
+      actor,
+      'business.settings',
+      'business',
+      actor.businessId,
+      details(row.name, branding),
+      details(input.name, next),
     );
     await events.emit(tx, actor, 'business.updated', 'business', actor.businessId, {});
   });

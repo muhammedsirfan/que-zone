@@ -6,7 +6,8 @@ import * as audit from '@/server/services/audit';
 import { assertCan, type ActorContext } from '@/server/services/permissions';
 import { BrandingSchema, BusinessSettingsSchema } from '@/shared/schemas/tenancy';
 
-export const ONBOARDING_STEPS = ['details', 'logo', 'colour', 'label', 'staff', 'ticket'] as const;
+/** In order (Q158): the setup page walks through them one at a time. The logo is part of `details`. */
+export const ONBOARDING_STEPS = ['details', 'staff', 'label', 'ticket'] as const;
 export type OnboardingStep = (typeof ONBOARDING_STEPS)[number];
 
 export interface Onboarding {
@@ -17,9 +18,6 @@ export interface Onboarding {
   /** True when the dashboard should still show the "Get set up" card. */
   showCard: boolean;
 }
-
-/** The product's colour before a business picks its own (BrandingSchema). */
-const DEFAULT_COLOUR = BrandingSchema.parse({}).colors.primary;
 
 /**
  * The welcome checklist (Q126). Each step ticks itself from the data, so there is nothing to keep in step.
@@ -46,10 +44,8 @@ export async function getOnboarding(actor: ActorContext): Promise<Onboarding> {
     const settings = BusinessSettingsSchema.parse(row.settings);
     const done: Record<OnboardingStep, boolean> = {
       details: !!(branding.contact.phone || branding.contact.email),
-      logo: !!(branding.logoPath || branding.logoUrl),
-      colour: branding.colors.primary.toLowerCase() !== DEFAULT_COLOUR,
-      label: row.labels > 0,
       staff: row.staff > 1,
+      label: row.labels > 0,
       ticket: row.tickets > 0,
     };
     const doneCount = Object.values(done).filter(Boolean).length;

@@ -168,7 +168,7 @@ export function MessageForm({ token, text }: { token: string; text: Text }) {
       }}
     >
       <p className="text-sm text-muted-foreground">{text.messageHint}</p>
-      <FormRow id="customer-message" label={text.messageLabel}>
+      <FormRow id="customer-message" label={text.messageLabel} required>
         <Textarea
           id="customer-message"
           value={message}

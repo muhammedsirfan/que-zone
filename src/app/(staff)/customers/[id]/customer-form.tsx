@@ -49,10 +49,10 @@ export function CustomerForm({
     <form onSubmit={submit} className="flex flex-col gap-4">
       <fieldset disabled={!editable} className="flex flex-col gap-4">
         <legend className="sr-only">{STRINGS.customers.edit}</legend>
-        <FormRow id="fullName" label={STRINGS.customers.fullName}>
+        <FormRow id="fullName" label={STRINGS.customers.fullName} required>
           <Input id="fullName" name="fullName" defaultValue={customer.fullName} required className="h-11" />
         </FormRow>
-        <FormRow id="phone" label={STRINGS.customers.phone}>
+        <FormRow id="phone" label={STRINGS.customers.phone} required>
           <PhoneInput
             id="phone"
             name="phone"
@@ -62,7 +62,7 @@ export function CustomerForm({
             inputProps={{ required: true }}
           />
         </FormRow>
-        <FormRow id="email" label={STRINGS.customers.email}>
+        <FormRow id="email" label={STRINGS.customers.email} required>
           <Input
             id="email"
             name="email"

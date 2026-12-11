@@ -1,7 +1,7 @@
 'use client';
 
 import { SaveBar } from '@/components/app/save-bar';
-import { useState, useTransition } from 'react';
+import { useRef, useState, useTransition } from 'react';
 import { CheckboxRow, describedBy, FormRow, NativeSelect } from '@/components/app/form';
 import { FormSection } from '@/components/app/panel';
 import { Input } from '@/components/ui/input';
@@ -40,7 +40,9 @@ export function SettingsForm({
 }) {
   const STRINGS = useStrings();
   const text = STRINGS.settings;
-  const [errors, setErrors] = useState<Record<string, string[]>>({});
+  /** By full field path, such as `email` or `vocabulary.item.one`. */
+  const [errors, setErrors] = useState<Record<string, string>>({});
+  const formRef = useRef<HTMLFormElement>(null);
   const [error, setError] = useState<string>();
   const [saved, setSaved] = useState(false);
   const [pending, start] = useTransition();
@@ -64,16 +66,26 @@ export function SettingsForm({
     setSaved(false);
     start(async () => {
       const result = await saveSettingsAction(input);
-      setErrors(result.ok ? {} : (result.error.fieldErrors ?? {}));
+      const issues = result.ok ? [] : (result.error.issues ?? []);
+      // The first message per field; each field below shows its own reason.
+      setErrors(Object.fromEntries(issues.toReversed().map((issue) => [issue.path, issue.message])));
       setError(result.ok ? undefined : result.error.message);
       setSaved(result.ok);
+      if (issues.length) {
+        // After React has drawn the messages: take the person to the first field to fix.
+        requestAnimationFrame(() =>
+          formRef.current?.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus(),
+        );
+      }
     });
   }
 
-  const problem = (name: string) => {
-    if (!errors[name]) return undefined;
-    return errors[name].includes('colour_too_pale') ? text.colourTooPale : STRINGS.errors.QZ_VALIDATION;
-  };
+  const problem = (name: string): string | undefined => errors[name];
+  /** A changed word is checked as one word and its plural; either problem is shown on the one box. */
+  const wordProblem = (key: string) =>
+    errors[`vocabulary.${key}.one`] || errors[`vocabulary.${key}.many`] || errors.vocabulary
+      ? STRINGS.validation.word
+      : undefined;
 
   const select = (
     name: 'timezone' | 'currency' | 'defaultCountry',
@@ -94,12 +106,14 @@ export function SettingsForm({
     name: 'name' | 'displayName' | 'phone' | 'email' | 'website' | 'logoUrl',
     type: 'text' | 'tel' | 'email' | 'url' = 'text',
   ) => {
+    const required = name === 'name';
     return (
-      <FormRow id={name} label={text[name]} error={problem(name)}>
+      <FormRow id={name} label={text[name]} error={problem(name)} required={required}>
         <Input
           {...describedBy(name, problem(name))}
           name={name}
           type={type}
+          required={required}
           defaultValue={settings[name]}
           className="h-11"
         />
@@ -112,7 +126,7 @@ export function SettingsForm({
   );
 
   return (
-    <form onSubmit={submit} className="flex flex-col gap-8">
+    <form ref={formRef} onSubmit={submit} className="flex flex-col gap-8">
       <FormSection title={text.business} description={text.businessHint}>
         <div className="grid gap-4 md:grid-cols-2">
           {field('name')}
@@ -120,8 +134,13 @@ export function SettingsForm({
           {field('phone', 'tel')}
           {field('email', 'email')}
         </div>
-        <FormRow id="address" label={text.address}>
-          <Textarea id="address" name="address" maxLength={300} defaultValue={settings.address} />
+        <FormRow id="address" label={text.address} error={problem('address')}>
+          <Textarea
+            {...describedBy('address', problem('address'))}
+            name="address"
+            maxLength={300}
+            defaultValue={settings.address}
+          />
         </FormRow>
         {field('website', 'url')}
       </FormSection>
@@ -187,9 +206,9 @@ export function SettingsForm({
 
       <FormSection title={text.photos}>
         {check('photoUpload')}
-        <FormRow id="maxPerTicket" label={text.maxPerTicket}>
+        <FormRow id="maxPerTicket" label={text.maxPerTicket} error={problem('maxPerTicket')} required>
           <Input
-            id="maxPerTicket"
+            {...describedBy('maxPerTicket', problem('maxPerTicket'))}
             name="maxPerTicket"
             type="number"
             min={1}
@@ -202,9 +221,9 @@ export function SettingsForm({
       </FormSection>
 
       <FormSection title={text.prices} description={text.taxHint}>
-        <FormRow id="taxPercent" label={text.taxPercent}>
+        <FormRow id="taxPercent" label={text.taxPercent} error={problem('taxPercent')} required>
           <Input
-            id="taxPercent"
+            {...describedBy('taxPercent', problem('taxPercent'))}
             name="taxPercent"
             type="number"
             min={0}
@@ -220,9 +239,15 @@ export function SettingsForm({
       <FormSection title={text.words} description={text.wordsHint}>
         <div className="grid gap-4 sm:grid-cols-2">
           {WORD_KEYS.map((key) => (
-            <FormRow key={key} id={`word-${key}-one`} label={text.wordNames[key]}>
+            <FormRow
+              key={key}
+              id={`word-${key}-one`}
+              label={text.wordNames[key]}
+              error={wordProblem(key)}
+              required
+            >
               <Input
-                id={`word-${key}-one`}
+                {...describedBy(`word-${key}-one`, wordProblem(key))}
                 name={`word.${key}.one`}
                 required
                 maxLength={30}

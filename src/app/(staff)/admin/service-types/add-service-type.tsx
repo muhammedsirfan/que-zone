@@ -76,7 +76,7 @@ export function AddServiceType({
           ))}
         </NativeSelect>
       </FormRow>
-      <FormRow id="new-name" label={text.name}>
+      <FormRow id="new-name" label={text.name} required>
         <Input
           id="new-name"
           required
@@ -86,7 +86,7 @@ export function AddServiceType({
           className="h-11"
         />
       </FormRow>
-      <FormRow id="new-identifier" label={text.identifierLabel}>
+      <FormRow id="new-identifier" label={text.identifierLabel} required>
         <Input
           id="new-identifier"
           required

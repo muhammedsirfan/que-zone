@@ -7,7 +7,10 @@ import { createStaffUser, deactivate, setRole } from '@/server/services/users';
 
 async function run<T>(work: () => Promise<T>) {
   const result = await toActionResult(work);
-  if (result.ok) revalidatePath('/admin/users');
+  if (result.ok) {
+    revalidatePath('/admin/users');
+    revalidatePath('/welcome');
+  }
   return result;
 }
 

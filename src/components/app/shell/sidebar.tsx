@@ -29,13 +29,13 @@ export interface ShellUser {
   passwordHref?: string;
 }
 
-/** The name beside the mark. For Cue Zone the first word is green, as in the logo. */
+/** The name beside the mark. For Cue Zone the first word is green, as in the logo (the deep green on light: 4.5:1). */
 export function BrandName({ brand }: { brand: ShellBrand }) {
   if (brand.mark !== 'cue') return <>{brand.name}</>;
   const [first, ...rest] = brand.name.split(' ');
   return (
     <>
-      <span className="text-cue dark:text-cue-bright">{first}</span> {rest.join(' ')}
+      <span className="text-cue-deep dark:text-cue-bright">{first}</span> {rest.join(' ')}
     </>
   );
 }

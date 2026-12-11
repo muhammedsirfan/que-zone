@@ -105,7 +105,7 @@ export function PresetForm({ preset, sample }: { preset?: PresetValues; sample: 
   }
 
   const sizeInput = (key: keyof typeof size, label: string) => (
-    <FormRow id={`${prefix}-${key}`} label={label}>
+    <FormRow id={`${prefix}-${key}`} label={label} required>
       <Input
         id={`${prefix}-${key}`}
         name={key}
@@ -162,7 +162,7 @@ export function PresetForm({ preset, sample }: { preset?: PresetValues; sample: 
   return (
     <div className="grid grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-[minmax(0,1fr)_auto]">
       <form onSubmit={submit} aria-label={preset?.name ?? text.add} className="flex flex-col gap-4">
-        <FormRow id={`${prefix}-name`} label={text.name}>
+        <FormRow id={`${prefix}-name`} label={text.name} required>
           <Input
             id={`${prefix}-name`}
             name="name"

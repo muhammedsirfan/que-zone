@@ -34,8 +34,13 @@ export function ItemFields({
   return (
     <div className="flex flex-col gap-4">
       <div className="grid gap-4 md:grid-cols-3">
-        <FormRow id={id('itemType')} label={STRINGS.tickets.itemType} error={errors.itemType}>
-          <Input className="h-11" {...describedBy(id('itemType'), errors.itemType)} {...field('itemType')} />
+        <FormRow id={id('itemType')} label={STRINGS.tickets.itemType} error={errors.itemType} required>
+          <Input
+            className="h-11"
+            aria-required
+            {...describedBy(id('itemType'), errors.itemType)}
+            {...field('itemType')}
+          />
         </FormRow>
         <FormRow id={id('brand')} label={STRINGS.tickets.brand}>
           <Input id={id('brand')} className="h-11" {...field('brand')} />
@@ -58,9 +63,11 @@ export function ItemFields({
           id={id('problem')}
           label={problemRequired ? STRINGS.tickets.problem : STRINGS.intake.problemOptional}
           error={errors.problem}
+          required={problemRequired}
         >
           <Textarea
             className="min-h-24"
+            aria-required={problemRequired}
             {...describedBy(id('problem'), errors.problem)}
             {...field('problem')}
           />

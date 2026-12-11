@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { DEFAULT_BRAND_COLOUR, isReadableOnWhite } from '@/shared/domain/colour';
 import { VocabularySchema } from '@/shared/domain/vocabulary';
 import { emptyAsUndefined, optionalText } from './common';
+import { STRINGS } from '@/shared/strings/en';
 import { VoiceConfigSchema } from './voice';
 
 /** `z.url()` alone would also accept `javascript:` addresses. */
@@ -104,30 +105,61 @@ function isTimeZone(value: string): boolean {
 const ticketPrefix = z.string().regex(/^[A-Z]{1,5}$/);
 
 /** The settings screen, as one flat form. */
+/** The business name: at least two letters. */
+const businessName = z
+  .string()
+  .trim()
+  .min(2, STRINGS.validation.nameTooShort)
+  .max(120, STRINGS.validation.tooLong);
+
+/** Name and contact details: the first setup step and the top of the settings screen (Q158). */
+export const BusinessDetailsSchema = z.object({
+  name: businessName,
+  displayName: optionalText(120),
+  phone: optionalText(40),
+  email: emptyAsUndefined(z.email(STRINGS.validation.email).max(254)),
+  address: optionalText(300),
+});
+
+/** The settings screen, as one flat form. Every rule says in words what is wrong. */
 export const SettingsFormSchema = z.object({
-  name: z.string().trim().min(2).max(120),
-  timezone: z.string().refine(isTimeZone, 'timezone'),
+  name: businessName,
+  timezone: z.string().refine(isTimeZone, STRINGS.validation.choose),
   currency: z
     .string()
     .trim()
     .toUpperCase()
-    .refine((c) => CURRENCIES.has(c), 'currency'),
-  defaultCountry: z.string().trim().toUpperCase().refine(isSupportedCountry, 'country'),
-  ticketPrefix: z.string().trim().toUpperCase().pipe(ticketPrefix),
+    .refine((c) => CURRENCIES.has(c), STRINGS.validation.currency),
+  defaultCountry: z.string().trim().toUpperCase().refine(isSupportedCountry, STRINGS.validation.choose),
+  ticketPrefix: z
+    .string()
+    .trim()
+    .toUpperCase()
+    .pipe(z.string().regex(/^[A-Z]{1,5}$/, STRINGS.validation.ticketPrefix)),
   displayName: optionalText(120),
-  logoUrl: emptyAsUndefined(logoUrl),
-  color: colour.refine(isReadableOnWhite, 'colour_too_pale'),
+  logoUrl: emptyAsUndefined(z.url({ protocol: /^https$/, error: STRINGS.validation.httpsLink })),
+  color: z
+    .string()
+    .regex(/^#[0-9a-f]{6}$/i, STRINGS.validation.choose)
+    .refine(isReadableOnWhite, STRINGS.settings.colourTooPale),
   phone: optionalText(40),
-  email: emptyAsUndefined(z.email()),
+  email: emptyAsUndefined(z.email(STRINGS.validation.email)),
   address: optionalText(300),
-  website: emptyAsUndefined(webUrl),
+  website: emptyAsUndefined(z.url({ protocol: /^https?$/, error: STRINGS.validation.webLink })),
   customerStatusPage: z.boolean(),
   showItemSummary: z.boolean(),
   showExpectedDate: z.boolean(),
   photoUpload: z.boolean(),
-  maxPerTicket: z.coerce.number().int().min(1).max(100),
+  maxPerTicket: z.coerce
+    .number({ error: STRINGS.validation.wholeNumber })
+    .int(STRINGS.validation.wholeNumber)
+    .min(1, STRINGS.validation.wholeNumber)
+    .max(100, STRINGS.validation.wholeNumber),
   /** A percentage as typed, for example 5 or 7.5. Stored as basis points. */
-  taxPercent: z.coerce.number().min(0).max(100),
+  taxPercent: z.coerce
+    .number({ error: STRINGS.validation.percent })
+    .min(0, STRINGS.validation.percent)
+    .max(100, STRINGS.validation.percent),
   notifyTicketCreated: z.boolean().default(true),
   notifyStageChanged: z.boolean().default(true),
   notifyEstimateReady: z.boolean().default(true),

@@ -28,9 +28,19 @@ export function CustomFieldInputs({
           return <CheckboxRow key={definition.id} label={definition.label} {...field(definition.key)} />;
         }
         return (
-          <FormRow key={definition.id} id={id} label={definition.label} error={error}>
+          <FormRow
+            key={definition.id}
+            id={id}
+            label={definition.label}
+            error={error}
+            required={definition.isRequired}
+          >
             {definition.type === 'select' ? (
-              <NativeSelect {...describedBy(id, error)} {...field(definition.key)}>
+              <NativeSelect
+                aria-required={definition.isRequired}
+                {...describedBy(id, error)}
+                {...field(definition.key)}
+              >
                 <option value="" />
                 {definition.options.map((option) => (
                   <option key={option} value={option}>
@@ -39,13 +49,18 @@ export function CustomFieldInputs({
                 ))}
               </NativeSelect>
             ) : definition.type === 'text' ? (
-              <Textarea {...describedBy(id, error)} {...field(definition.key)} />
+              <Textarea
+                aria-required={definition.isRequired}
+                {...describedBy(id, error)}
+                {...field(definition.key)}
+              />
             ) : (
               <Input
                 type={definition.type === 'number' ? 'number' : 'date'}
                 inputMode={definition.type === 'number' ? 'decimal' : undefined}
                 step={definition.type === 'number' ? 'any' : undefined}
                 className="h-11"
+                aria-required={definition.isRequired}
                 {...describedBy(id, error)}
                 {...field(definition.key)}
               />

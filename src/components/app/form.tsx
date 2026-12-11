@@ -2,24 +2,33 @@
 
 import { cn } from 'cn';
 import { Label } from '@/components/ui/label';
-import { useFill } from './vocabulary';
+import { useFill, useStrings } from './vocabulary';
 
-/** A labelled control with its error message. The control must use `id` and `aria-describedby`. */
+/**
+ * A labelled control with its error message. The control must use `id` and `aria-describedby`.
+ * `required` puts a red star after the label; the control itself should carry `required` or `aria-required`.
+ */
 export function FormRow({
   id,
   label,
   error,
+  required,
   children,
 }: {
   id: string;
   label: string;
   error?: string;
+  required?: boolean;
   children: React.ReactNode;
 }) {
   const fill = useFill();
   return (
     <div className="flex flex-col gap-1.5">
-      <Label htmlFor={id}>{label}</Label>
+      {/* The star sits outside the label, so the field's name stays the label alone. */}
+      <div className="flex items-center gap-1">
+        <Label htmlFor={id}>{label}</Label>
+        {required ? <RequiredMark /> : null}
+      </div>
       {children}
       {error ? (
         <p id={`${id}-error`} role="alert" className="text-sm text-destructive">
@@ -27,6 +36,26 @@ export function FormRow({
         </p>
       ) : null}
     </div>
+  );
+}
+
+/** The red star after the label of a field that must be filled in. Screen readers hear "required" from the control. */
+export function RequiredMark() {
+  const STRINGS = useStrings();
+  return (
+    <span aria-hidden className="text-sm leading-none font-bold text-destructive">
+      {STRINGS.common.requiredMark}
+    </span>
+  );
+}
+
+/** One line above a form: what the red star means. */
+export function RequiredHint() {
+  const STRINGS = useStrings();
+  return (
+    <p className="mb-4 text-sm text-muted-foreground">
+      {STRINGS.common.requiredHintBefore} <RequiredMark /> {STRINGS.common.requiredHintAfter}
+    </p>
   );
 }
 

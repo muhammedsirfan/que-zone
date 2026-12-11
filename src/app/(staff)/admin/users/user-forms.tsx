@@ -41,13 +41,13 @@ export function AddUserForm({ roles }: { roles: Role[] }) {
 
   return (
     <form onSubmit={submit} className="flex flex-col gap-4">
-      <FormRow id="displayName" label={STRINGS.users.name}>
+      <FormRow id="displayName" label={STRINGS.users.name} required>
         <Input id="displayName" name="displayName" autoComplete="off" required className="h-11" />
       </FormRow>
-      <FormRow id="email" label={STRINGS.users.email}>
+      <FormRow id="email" label={STRINGS.users.email} required>
         <Input id="email" name="email" type="email" autoComplete="off" required className="h-11" />
       </FormRow>
-      <FormRow id="roleKey" label={STRINGS.users.role}>
+      <FormRow id="roleKey" label={STRINGS.users.role} required>
         {/* No role is picked for you: the first one in the list is usually Admin. */}
         <NativeSelect id="roleKey" name="roleKey" required defaultValue="">
           <option value="" disabled>

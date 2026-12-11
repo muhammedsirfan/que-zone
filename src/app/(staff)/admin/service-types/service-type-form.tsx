@@ -39,7 +39,7 @@ export function ServiceTypeForm({
 
   return (
     <form onSubmit={submit} aria-label={type.name} className="flex flex-col gap-4">
-      <FormRow id={`${type.id}-name`} label={text.name}>
+      <FormRow id={`${type.id}-name`} label={text.name} required>
         <Input
           id={`${type.id}-name`}
           name="name"
@@ -49,7 +49,7 @@ export function ServiceTypeForm({
           className="h-11"
         />
       </FormRow>
-      <FormRow id={`${type.id}-identifier`} label={text.identifierLabel}>
+      <FormRow id={`${type.id}-identifier`} label={text.identifierLabel} required>
         <Input
           id={`${type.id}-identifier`}
           name="itemIdentifierLabel"

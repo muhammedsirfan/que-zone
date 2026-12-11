@@ -15,6 +15,7 @@ export {
   provisionBusiness,
   provisionInTx,
   updateServiceType,
+  updateBusinessDetails,
   updateSettings,
   type Branding,
   type Business,

@@ -53,7 +53,7 @@ export function StepsForm({
       <h3 className="font-semibold">{text.stepsTitle}</h3>
       {labels.stages.map((stage) => (
         <div key={stage.id} className="grid gap-3 sm:grid-cols-2">
-          <FormRow id={`name-${stage.id}`} label={`${text.stepName}: ${stage.name}`}>
+          <FormRow id={`name-${stage.id}`} label={`${text.stepName}: ${stage.name}`} required>
             <Input
               id={`name-${stage.id}`}
               name={`name-${stage.id}`}
@@ -63,7 +63,7 @@ export function StepsForm({
               className="h-11"
             />
           </FormRow>
-          <FormRow id={`public-${stage.id}`} label={text.publicLabel}>
+          <FormRow id={`public-${stage.id}`} label={text.publicLabel} required>
             <Input
               id={`public-${stage.id}`}
               name={`public-${stage.id}`}
@@ -84,6 +84,7 @@ export function StepsForm({
             from: stageName.get(edge.fromKey) ?? edge.fromKey,
             to: stageName.get(edge.toKey) ?? edge.toKey,
           })}
+          required
         >
           <Input
             id={`button-${edge.id}`}

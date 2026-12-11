@@ -274,7 +274,7 @@ function ReasonForm({
       <DialogHeader>
         <DialogTitle>{title}</DialogTitle>
       </DialogHeader>
-      <FormRow id="reason" label={STRINGS.nextStep.reason}>
+      <FormRow id="reason" label={STRINGS.nextStep.reason} required>
         <Textarea id="reason" value={reason} onChange={(e) => setReason(e.target.value)} required />
       </FormRow>
       <DialogButtons pending={pending} />

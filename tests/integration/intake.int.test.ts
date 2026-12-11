@@ -155,6 +155,8 @@ describe('tickets', () => {
     );
     expect(result.ok).toBe(false);
     if (!result.ok) expect(result.error.fieldErrors?.expectedDate?.[0]).toBeTruthy();
+    // With the full path, so the form can mark the date field itself.
+    if (!result.ok) expect(result.error.issues?.map((i) => i.path)).toContain('expectedDate');
     const soon = new Date(Date.now() + 2 * 86_400_000).toISOString().slice(0, 10);
     const ok = await createTicket(reception.actor, intake({ expectedDate: soon }));
     expect((await getTicket(reception.actor, ok.id)).expectedDate).toBe(soon);

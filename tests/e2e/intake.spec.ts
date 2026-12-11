@@ -27,6 +27,25 @@ async function signIn(page: Page, user: TestUser) {
   await expect(page).toHaveURL(/\/dashboard$/);
 }
 
+test('a date in the past is refused on the date field itself, with the reason', async ({ page }) => {
+  await signIn(page, reception);
+  await page.goto('/tickets/new');
+  // Required fields carry a red star; the line above the form says what it means.
+  await expect(page.getByText(STRINGS.common.requiredHintAfter)).toBeVisible();
+  await page.getByLabel(STRINGS.intake.phoneLookup).fill('050 765 1111');
+  await page.getByLabel(STRINGS.customers.fullName).fill('Past Date');
+  await page.getByLabel(STRINGS.customers.email).fill('past.date@example.com');
+  await page.getByLabel('Laptop & electronics repair').check();
+  await page.getByLabel(STRINGS.tickets.itemType).fill('Laptop');
+  await page.getByLabel(STRINGS.tickets.problem).fill('No power');
+  await page.getByLabel(STRINGS.tickets.expected).fill('2020-01-01');
+  await page.getByRole('button', { name: STRINGS.intake.submit }).click();
+  await expect(page.getByRole('alert').filter({ hasText: STRINGS.validation.dateInPast })).toBeVisible();
+  await expect(page.getByLabel(STRINGS.tickets.expected)).toHaveAttribute('aria-invalid', 'true');
+  await expect(page.getByText(STRINGS.errors.QZ_VALIDATION)).toHaveCount(0);
+  await expect(page).toHaveURL(/\/tickets\/new$/);
+});
+
 test('reception takes in an item with a photo, adds and corrects a note', async ({ page }) => {
   await signIn(page, reception);
   const photo = await page.screenshot();

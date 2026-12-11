@@ -15,6 +15,9 @@ export async function savePresetAction(input: unknown) {
 export async function setDefaultPresetAction(id: string) {
   const actor = await getActorContext();
   const result = await toActionResult(() => setDefaultPreset(actor, id));
-  if (result.ok) revalidatePath('/admin/label-presets');
+  if (result.ok) {
+    revalidatePath('/admin/label-presets');
+    revalidatePath('/welcome');
+  }
   return result;
 }

@@ -6,7 +6,14 @@ import { useRouter } from 'next/navigation';
 import { Plus, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import { Controller, useFieldArray, useForm, useWatch } from 'react-hook-form';
-import { CheckboxRow, describedBy, ErrorText, FormRow, NativeSelect } from '@/components/app/form';
+import {
+  CheckboxRow,
+  describedBy,
+  ErrorText,
+  FormRow,
+  NativeSelect,
+  RequiredMark,
+} from '@/components/app/form';
 import { CustomFieldInputs } from '@/components/app/custom-fields';
 import { ItemFields } from '@/components/app/item-fields';
 import { SignaturePad } from '@/components/app/signature-pad';
@@ -53,7 +60,10 @@ export function IntakeForm({
   technicians,
   photo,
   phone,
+  today,
 }: {
+  /** Today in the business's time zone (YYYY-MM-DD): the earliest expected date. */
+  today: string;
   phone: { countries: PhoneCountry[]; defaultCountry: string };
   serviceTypes: { id: string; name: string; itemIdentifierLabel: string }[];
   /** The custom fields to ask for, per service type id. */
@@ -100,6 +110,33 @@ export function IntakeForm({
           );
   const problems = formState.submitCount > 0 ? countErrors(errors) + Object.keys(fieldErrors).length : 0;
 
+  /**
+   * Checks only the server can make (a date in the past, a phone number for the wrong country) come back
+   * with the path of each field. Each is shown on its field; one without a field on screen is said in words.
+   */
+  function showServerErrors(failure: { message: string; issues?: { path: string; message: string }[] }) {
+    const issues = failure.issues ?? [];
+    if (issues.length === 0) return setError(failure.message);
+    const onScreen = (path: string) =>
+      /^(phone|fullName|email|expectedDate)$|^items\.\d+\.(itemType|problem)$/.test(path) ||
+      (path === 'serviceTypeId' && serviceTypes.length > 1);
+    const custom: Record<string, string> = {};
+    const elsewhere: string[] = [];
+    let first = true;
+    for (const issue of issues) {
+      if (issue.path.startsWith('customFields.')) {
+        custom[issue.path.slice('customFields.'.length)] = issue.message;
+      } else if (onScreen(issue.path)) {
+        form.setError(issue.path as never, { message: issue.message }, { shouldFocus: first });
+        first = false;
+      } else {
+        elsewhere.push(issue.message);
+      }
+    }
+    setFieldErrors(custom);
+    setError(elsewhere.length ? [...new Set(elsewhere)].join(' ') : undefined);
+  }
+
   async function find() {
     const phone = String(getValues('phone') ?? '').trim();
     if (!phone) return;
@@ -130,7 +167,7 @@ export function IntakeForm({
     }
     setFieldErrors({});
     const result = await createTicketAction({ ...data, customFields: checked.data });
-    if (!result.ok) return setError(result.error.message);
+    if (!result.ok) return showServerErrors(result.error);
     let failed: string | undefined;
     if (photo && (files.length > 0 || signature)) {
       setStatus('uploading');
@@ -175,7 +212,7 @@ export function IntakeForm({
         ) : (
           <>
             <p className="text-sm text-muted-foreground">{STRINGS.intake.findHint}</p>
-            <FormRow id="phone" label={STRINGS.intake.phoneLookup} error={errors.phone?.message}>
+            <FormRow id="phone" label={STRINGS.intake.phoneLookup} error={errors.phone?.message} required>
               <div className="flex gap-2">
                 <Controller
                   control={form.control}
@@ -188,6 +225,7 @@ export function IntakeForm({
                       onValueChange={field.onChange}
                       inputProps={{
                         autoComplete: 'off',
+                        'aria-required': true,
                         onBlur: field.onBlur,
                         ...describedBy('phone', errors.phone?.message),
                         onKeyDown: (event) => {
@@ -204,15 +242,21 @@ export function IntakeForm({
                 </Button>
               </div>
             </FormRow>
-            <FormRow id="fullName" label={STRINGS.customers.fullName} error={errors.fullName?.message}>
+            <FormRow
+              id="fullName"
+              label={STRINGS.customers.fullName}
+              error={errors.fullName?.message}
+              required
+            >
               <Input
                 autoComplete="off"
+                aria-required
                 className="h-11"
                 {...describedBy('fullName', errors.fullName?.message)}
                 {...register('fullName')}
               />
             </FormRow>
-            <FormRow id="email" label={STRINGS.customers.email} error={errors.email?.message}>
+            <FormRow id="email" label={STRINGS.customers.email} error={errors.email?.message} required>
               <Input
                 type="email"
                 autoComplete="off"
@@ -246,7 +290,9 @@ export function IntakeForm({
       <Step n={2} title={STRINGS.intake.itemStep} className="lg:col-start-2 lg:row-span-2 lg:row-start-1">
         {serviceTypes.length > 1 ? (
           <fieldset aria-describedby={errors.serviceTypeId ? 'serviceTypeId-error' : undefined}>
-            <legend className="mb-2 text-sm font-medium">{STRINGS.tickets.serviceType}</legend>
+            <legend className="mb-2 text-sm font-medium">
+              {STRINGS.tickets.serviceType} <RequiredMark />
+            </legend>
             <div className="grid grid-cols-2 gap-2">
               {serviceTypes.map((type) => (
                 <label
@@ -340,6 +386,7 @@ export function IntakeForm({
           <FormRow id="expectedDate" label={STRINGS.tickets.expected} error={errors.expectedDate?.message}>
             <Input
               type="date"
+              min={today}
               className="h-11"
               {...describedBy('expectedDate', errors.expectedDate?.message)}
               {...register('expectedDate')}
