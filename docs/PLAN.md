@@ -1074,7 +1074,7 @@ Design (binding, and it overrides the §2 decisions and §16 answers it lists in
 | Q152 | Where does the platform owner change a company's plan (M36)? | Company page, Billing tab, "Change or upgrade plan": the plan picker with the current plan marked, the new price and the difference. Takes effect at once (existing `changePlan`). |
 | Q153 | What does Premium's phone calling show before it exists (M36)? | Listed on the plan cards as "Real AI phone calls (coming soon)". |
 | Q154 | Who is alerted to a call-back request or a customer message (M38)? | Every staff member who can update tickets sees it in "Customer requests" (count in the menu) and on the ticket; one email goes to the company's contact email from branding, if set. |
-| Q155 | How do customer messages work (M38)? | Plain text up to 1000 characters from the tracking page, stored as a customer note (append-only), 5 per ticket per hour. Staff reply with a shared note. |
+| Q155 | How do customer messages work (M38)? | Plain text up to 1000 characters from the tracking page, or passed on by the assistant (`leave_message`), 5 per ticket per hour. Stored as a `callback_requests` row with `kind = 'message'` (not a note), so it shares the queue, the Done button and the security rules. The customer sees their messages and whether each is answered. Staff reply with a shared note or a call. |
 | Q156 | Can a staff member mark a customer message as dealt with (M38)? | Yes, like a call-back ("Done"); it leaves the list but stays on the ticket. |
 
 ---

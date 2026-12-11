@@ -1,0 +1,2 @@
+ALTER TABLE "callback_requests" ADD COLUMN "kind" text DEFAULT 'callback' NOT NULL;--> statement-breakpoint
+ALTER TABLE "callback_requests" ADD CONSTRAINT "callback_requests_kind" CHECK ("callback_requests"."kind" in ('callback', 'message'));

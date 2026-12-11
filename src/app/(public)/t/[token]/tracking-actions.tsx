@@ -8,7 +8,7 @@ import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import type { fillDeep } from '@/shared/domain/vocabulary';
 import { fmt, type STRINGS } from '@/shared/strings/en';
-import { callbackAction, decideAction } from './actions';
+import { callbackAction, decideAction, messageAction } from './actions';
 
 /** The page's texts after the business's own words are filled in. */
 type Text = ReturnType<typeof fillDeep<typeof STRINGS.publicStatus>>;
@@ -140,6 +140,54 @@ export function CallbackForm({ token, text }: { token: string; text: Text }) {
       ) : null}
       <Button type="submit" className="min-h-11" disabled={pending}>
         {text.callbackSend}
+      </Button>
+    </form>
+  );
+}
+
+/** A message to the shop (M38): staff see it in Customer requests and the company is emailed. */
+export function MessageForm({ token, text }: { token: string; text: Text }) {
+  const [message, setMessage] = useState('');
+  const [sent, setSent] = useState(false);
+  const [error, setError] = useState<string>();
+  const [pending, start] = useTransition();
+
+  return (
+    <form
+      className="flex flex-col gap-3"
+      onSubmit={(event) => {
+        event.preventDefault();
+        setError(undefined);
+        start(async () => {
+          const result = await messageAction(token, { message });
+          if (result.ok) {
+            setMessage('');
+            setSent(true);
+          } else setError(result.error);
+        });
+      }}
+    >
+      <p className="text-sm text-muted-foreground">{text.messageHint}</p>
+      <FormRow id="customer-message" label={text.messageLabel}>
+        <Textarea
+          id="customer-message"
+          value={message}
+          required
+          maxLength={1000}
+          onChange={(e) => {
+            setMessage(e.target.value);
+            setSent(false);
+          }}
+        />
+      </FormRow>
+      {sent ? <p role="status">{text.messageSent}</p> : null}
+      {error ? (
+        <p role="alert" className="text-sm text-destructive">
+          {error}
+        </p>
+      ) : null}
+      <Button type="submit" className="min-h-11" disabled={pending || !message.trim()}>
+        {text.messageSend}
       </Button>
     </form>
   );

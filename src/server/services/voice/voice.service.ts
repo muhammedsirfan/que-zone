@@ -215,7 +215,13 @@ async function openCallback(
   const [open] = await tx
     .select({ id: callbackRequests.id })
     .from(callbackRequests)
-    .where(and(eq(callbackRequests.ticketId, ticket.id), eq(callbackRequests.status, 'open')));
+    .where(
+      and(
+        eq(callbackRequests.ticketId, ticket.id),
+        eq(callbackRequests.kind, 'callback'),
+        eq(callbackRequests.status, 'open'),
+      ),
+    );
   if (open) return false;
   await tx.insert(callbackRequests).values({
     businessId: actor.businessId,

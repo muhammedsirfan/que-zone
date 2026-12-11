@@ -43,6 +43,7 @@ const view = {
       { kind: 'test', text: 'Road test fine', at: 'day 3', outcome: 'passed' },
     ],
     callbackRequested: false,
+    customerMessages: [{ body: 'Please check the headlight too.', at: 'today', answered: false }],
     voiceCall: true,
     // Anything the view grows later must not reach the model unless buildFacts picks it.
     internalSecret: 'SECRET-INTERNAL',

@@ -1,6 +1,7 @@
 import { and, desc, eq, ne, sql } from 'drizzle-orm';
 import {
   businesses,
+  callbackRequests,
   customers,
   estimates,
   notificationLog,
@@ -23,6 +24,7 @@ import { STRINGS } from '@/shared/strings/en';
 import type { NotificationChannel } from './channel';
 import { EmailChannel } from './email-channel';
 import { LogChannel } from './log-channel';
+import { renderShopAlert } from './shop-alert';
 import { renderEmail, type TemplateKey } from './templates';
 import { getEnv } from '@/server/env';
 
@@ -216,6 +218,42 @@ async function estimateTotal(ctx: Context): Promise<string | undefined> {
 }
 
 /**
+ * Emails the company's contact address (branding) about a new call-back request or customer message (M38,
+ * Q154). Nothing when the company has no contact email. Staff also see it in Customer requests.
+ */
+async function alertShop(ctx: Context, kind: 'callback' | 'message'): Promise<void> {
+  const to = ctx.business.email;
+  if (!to) return;
+  const [request] = await withSystem((tx) =>
+    tx
+      .select({ note: callbackRequests.note, preferredTime: callbackRequests.preferredTime })
+      .from(callbackRequests)
+      .where(
+        and(
+          eq(callbackRequests.ticketId, ctx.ticketId),
+          eq(callbackRequests.businessId, ctx.businessId),
+          eq(callbackRequests.kind, kind),
+        ),
+      )
+      .orderBy(desc(callbackRequests.createdAt))
+      .limit(1),
+  );
+  if (!request) return;
+  const email = renderShopAlert({
+    kind,
+    vocabulary: ctx.settings.vocabulary,
+    businessName: ctx.business.name,
+    ticketNumber: ctx.ticketNumber,
+    customerName: ctx.customerName,
+    text: request.note,
+    preferredTime: request.preferredTime,
+    ticketUrl: `${getEnv().APP_BASE_URL}/tickets/${ctx.ticketId}`,
+  });
+  const result = await emailChannel().send({ to, fromName: STRINGS.app.name, ...email });
+  if (result.status === 'failed') logger.warn('shop alert failed', { ticketId: ctx.ticketId, kind });
+}
+
+/**
  * Turns one domain event into at most one customer email. Called by the event dispatcher. A problem with
  * one customer's email must not hold up the others, so errors are logged and swallowed (Q90).
  */
@@ -224,6 +262,10 @@ export async function handleEvent(event: EventLike): Promise<void> {
     const ctx = await loadContext(event.aggregateId);
     if (!ctx) return;
 
+    if (event.type === 'callback.requested' || event.type === 'customer.message') {
+      await alertShop(ctx, event.type === 'callback.requested' ? 'callback' : 'message');
+      return;
+    }
     if (event.type === 'ticket.created') {
       await deliver(ctx, 'ticket_created', { eventId: event.id });
       return;

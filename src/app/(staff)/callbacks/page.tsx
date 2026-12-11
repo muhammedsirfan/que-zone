@@ -31,6 +31,7 @@ export default async function CallbacksPage() {
   return (
     <>
       <PageTitle>{c.title}</PageTitle>
+      <p className="-mt-2 mb-4 text-sm text-muted-foreground">{c.hint}</p>
       <Panel>
         {rows.length === 0 ? (
           <EmptyState icon={PhoneCall} message={c.empty} />
@@ -44,6 +45,11 @@ export default async function CallbacksPage() {
                       <TicketTag number={row.ticketNumber} />
                     </Link>
                     <span className="font-medium">{row.customerName}</span>
+                    <span
+                      className={`rounded px-2 py-0.5 text-xs font-semibold ${row.kind === 'message' ? 'bg-primary/10 text-primary' : 'bg-warning-surface text-warning'}`}
+                    >
+                      {c.kind[row.kind as keyof typeof c.kind] ?? row.kind}
+                    </span>
                     <span className="rounded bg-muted px-2 py-0.5 text-xs">
                       {c.source[row.source as keyof typeof c.source] ?? row.source}
                     </span>
@@ -56,9 +62,9 @@ export default async function CallbacksPage() {
                 </div>
                 <ActionForm
                   action={callbackDoneAction.bind(null, row.id)}
-                  submit={c.done}
+                  submit={row.kind === 'message' ? c.doneMessage : c.done}
                   variant="outline"
-                  label={`${c.done}: ${row.ticketNumber}`}
+                  label={`${row.kind === 'message' ? c.doneMessage : c.done}: ${row.ticketNumber}`}
                 />
               </li>
             ))}

@@ -1,10 +1,10 @@
-import { getView, requestCallback } from '@/server/services/tracking';
+import { getView, requestCallback, sendMessage } from '@/server/services/tracking';
 import { AssistantCallbackSchema } from '@/shared/schemas/assistant';
 import { buildFacts } from './context';
 import type { FunctionDeclaration } from './gemini';
 
 /**
- * The assistant's only tools. Neither takes a ticket number: the server binds both to the customer's tracking
+ * The assistant's only tools. None takes a ticket number: the server binds both to the customer's tracking
  * token, so the model can reach no other ticket and nothing that is not on the customer's own page.
  */
 export const TOOL_DECLARATIONS: FunctionDeclaration[] = [
@@ -25,6 +25,17 @@ export const TOOL_DECLARATIONS: FunctionDeclaration[] = [
           description: 'When the customer would like the call, in their words.',
         },
         note: { type: 'STRING', description: 'What the customer wants to talk about, in one sentence.' },
+      },
+    },
+  },
+  {
+    name: 'leave_message',
+    description:
+      'Passes a written message from the customer to the shop staff (M38). Use it when the customer wants to tell the staff something or ask them a question that can wait for a written reply. Read the message back to the customer first.',
+    parameters: {
+      type: 'OBJECT',
+      properties: {
+        message: { type: 'STRING', description: "The customer's message, in their own words." },
       },
     },
   },
@@ -49,6 +60,16 @@ export async function runTool(token: string, name: string, args: unknown): Promi
         return { booked: true };
       } catch {
         return { error: 'The callback could not be booked right now.' };
+      }
+    }
+    case 'leave_message': {
+      const text = (args as { message?: unknown } | null)?.message;
+      if (typeof text !== 'string' || !text.trim()) return { error: 'The message was empty.' };
+      try {
+        await sendMessage(token, { message: `Through the assistant: ${text.trim()}`.slice(0, 1000) });
+        return { sent: true };
+      } catch {
+        return { error: 'The message could not be sent right now.' };
       }
     }
     default:

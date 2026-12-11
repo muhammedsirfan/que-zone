@@ -30,7 +30,11 @@ import { isWebCallOpen } from '@/server/services/voice';
 import { getAvailableTransitions } from '@/server/services/workflow';
 import { formatDateTime, toZonedInput } from '@/shared/domain/dates';
 import { formatMoney } from '@/shared/domain/money';
-import { CallbackRequestSchema, TrackingDecisionSchema } from '@/shared/schemas/tracking';
+import {
+  CallbackRequestSchema,
+  CustomerMessageSchema,
+  TrackingDecisionSchema,
+} from '@/shared/schemas/tracking';
 import { STRINGS } from '@/shared/strings/en';
 
 /** The step a ticket must be at for the customer to decide. Records already pin approvals to it. */
@@ -63,6 +67,8 @@ export interface TrackingView extends Omit<PublicTicketStatus, 'ticket'> {
          */
         workReports: WorkReport[];
         callbackRequested: boolean;
+        /** What the customer wrote to the shop from this page or through the assistant (M38). */
+        customerMessages: { body: string; at: string; answered: boolean }[];
         /** The voice agent is on: the page offers a call in the browser (Q116). */
         voiceCall: boolean;
       })
@@ -150,8 +156,23 @@ export async function getView(token: string): Promise<TrackingView | null> {
     const open = await tx
       .select({ id: callbackRequests.id })
       .from(callbackRequests)
-      .where(and(eq(callbackRequests.ticketId, ticketId), eq(callbackRequests.status, 'open')))
+      .where(
+        and(
+          eq(callbackRequests.ticketId, ticketId),
+          eq(callbackRequests.kind, 'callback'),
+          eq(callbackRequests.status, 'open'),
+        ),
+      )
       .limit(1);
+    const messages = await tx
+      .select({
+        body: callbackRequests.note,
+        status: callbackRequests.status,
+        at: callbackRequests.createdAt,
+      })
+      .from(callbackRequests)
+      .where(and(eq(callbackRequests.ticketId, ticketId), eq(callbackRequests.kind, 'message')))
+      .orderBy(asc(callbackRequests.createdAt));
     const [inspectionRows, repairRows, testRows, handoverRows] = await Promise.all([
       tx
         .select({
@@ -204,7 +225,17 @@ export async function getView(token: string): Promise<TrackingView | null> {
         .filter((r) => r.text)
         .map((r) => ({ kind: 'handover' as const, text: r.text!, at: r.at })),
     ].sort((a, b) => a.at.getTime() - b.at.getTime());
-    return { head, history, publicNotes, estimate, lines, decision: current(decisions), open, reports };
+    return {
+      head,
+      history,
+      publicNotes,
+      estimate,
+      lines,
+      decision: current(decisions),
+      open,
+      reports,
+      messages,
+    };
   });
   if (!data.head) return null;
   const { head, estimate } = data;
@@ -251,6 +282,11 @@ export async function getView(token: string): Promise<TrackingView | null> {
         ...('outcome' in r ? { outcome: r.outcome } : {}),
       })),
       callbackRequested: data.open.length > 0,
+      customerMessages: data.messages.slice(-20).map((m) => ({
+        body: m.body ?? '',
+        at: formatDateTime(m.at, head.timezone),
+        answered: m.status === 'done',
+      })),
       voiceCall: await isWebCallOpen(found.businessId),
     },
   };
@@ -305,7 +341,13 @@ export async function requestCallback(token: string, raw: unknown): Promise<void
     const [open] = await tx
       .select({ id: callbackRequests.id })
       .from(callbackRequests)
-      .where(and(eq(callbackRequests.ticketId, found.ticketId), eq(callbackRequests.status, 'open')));
+      .where(
+        and(
+          eq(callbackRequests.ticketId, found.ticketId),
+          eq(callbackRequests.kind, 'callback'),
+          eq(callbackRequests.status, 'open'),
+        ),
+      );
     if (open) return;
     // No RETURNING: the id is not needed, and the actor has no read policy to satisfy.
     await tx.insert(callbackRequests).values({
@@ -321,10 +363,44 @@ export async function requestCallback(token: string, raw: unknown): Promise<void
       ticketId: found.ticketId,
     });
   });
+  // After commit, so the shop's alert email goes out now (M38).
+  await events.dispatchPending();
+}
+
+/**
+ * The customer writes to the shop (M38, Q155): from the tracking page, or passed on by the assistant. Staff see it
+ * in Customer requests and on the ticket, and the company is emailed. 5 an hour per ticket.
+ */
+export async function sendMessage(token: string, raw: unknown): Promise<void> {
+  const input = CustomerMessageSchema.parse(raw);
+  const found = await resolveToken(token);
+  if (!found) throw new NotFoundError();
+  await hit(`message:${found.ticketId}`, { max: 5, windowSec: 3600 });
+
+  const actor = customerActor(found.businessId, randomUUID());
+  await withCustomerScope(found.businessId, async (tx) => {
+    const [ticket] = await tx
+      .select({ customerId: tickets.customerId })
+      .from(tickets)
+      .where(eq(tickets.id, found.ticketId));
+    if (!ticket) throw new NotFoundError();
+    await tx.insert(callbackRequests).values({
+      businessId: found.businessId,
+      ticketId: found.ticketId,
+      customerId: ticket.customerId,
+      source: 'tracking',
+      kind: 'message',
+      note: input.message,
+    });
+    await audit.record(tx, actor, 'customer.message', 'ticket', found.ticketId);
+    await events.emit(tx, actor, 'customer.message', 'ticket', found.ticketId, { ticketId: found.ticketId });
+  });
+  await events.dispatchPending();
 }
 
 export interface CallbackRow {
   id: string;
+  kind: 'callback' | 'message';
   source: string;
   preferredTime: string | null;
   note: string | null;
@@ -343,6 +419,7 @@ export async function listCallbacks(actor: ActorContext, ticketId: string): Prom
   );
   return rows.map((r) => ({
     id: r.id,
+    kind: r.kind as CallbackRow['kind'],
     source: r.source,
     preferredTime: r.preferredTime,
     note: r.note,
@@ -375,6 +452,7 @@ export async function markCallbackDone(actor: ActorContext, callbackId: string):
 
 export interface OpenCallback {
   id: string;
+  kind: string;
   ticketId: string;
   ticketNumber: string;
   customerName: string;
@@ -391,6 +469,7 @@ export async function listOpenCallbacks(actor: ActorContext): Promise<OpenCallba
     tx
       .select({
         id: callbackRequests.id,
+        kind: callbackRequests.kind,
         ticketId: callbackRequests.ticketId,
         ticketNumber: tickets.ticketNumber,
         customerName: customers.fullName,

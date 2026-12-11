@@ -12,6 +12,7 @@ import { callbackDoneAction, changeTrackingAction, emailTrackingAction } from '.
 
 interface Callback {
   id: string;
+  kind: 'callback' | 'message';
   preferredTime: string | null;
   note: string | null;
   status: 'open' | 'done';
@@ -131,7 +132,11 @@ export function TrackingPanel({
             {callbacks.map((row) => (
               <li key={row.id} className="text-sm">
                 <p className="font-medium">
-                  {row.status === 'open' ? text.callbackOpen : text.callbackClosed}
+                  {row.kind === 'message'
+                    ? text.messageFrom
+                    : row.status === 'open'
+                      ? text.callbackOpen
+                      : text.callbackClosed}
                 </p>
                 {row.preferredTime ? <p>{fmt(text.callbackWhen, { time: row.preferredTime })}</p> : null}
                 {row.note ? <p className="whitespace-pre-wrap">{row.note}</p> : null}
@@ -148,7 +153,7 @@ export function TrackingPanel({
                       })
                     }
                   >
-                    {text.callbackDone}
+                    {row.kind === 'message' ? text.messageDone : text.callbackDone}
                   </Button>
                 ) : null}
               </li>

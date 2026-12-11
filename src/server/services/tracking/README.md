@@ -13,6 +13,8 @@ the token proves access.
   `customer` through `records.recordApproval` with `then`, so the decision and the step move happen together.
   Rate limited. A stale estimate or another step is refused by the records service.
 - `requestCallback(token, { preferredTime?, note? })`: one open request per ticket.
+- `sendMessage(token, { message })` (M38): a `callback_requests` row with `kind = 'message'`; 5 an hour. Both
+  emit an event that emails the company's contact address.
 - `listCallbacks(actor, ticketId)`, `markCallbackDone(actor, id)`: staff (`ticket.update` to mark done).
 
 **Privileged:** reads through `withSystem`, writes through `withCustomerScope` (the only user of it).

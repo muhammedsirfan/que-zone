@@ -103,7 +103,11 @@ async function finishWebCall(
         .select({ id: callbackRequests.id })
         .from(callbackRequests)
         .where(
-          and(eq(callbackRequests.ticketId, row.ticketId), gte(callbackRequests.createdAt, row.startedAt)),
+          and(
+            eq(callbackRequests.ticketId, row.ticketId),
+            eq(callbackRequests.kind, 'callback'),
+            gte(callbackRequests.createdAt, row.startedAt),
+          ),
         )
         .limit(1)
     : [];

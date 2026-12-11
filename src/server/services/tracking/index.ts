@@ -5,6 +5,7 @@ export {
   listOpenCallbacks,
   markCallbackDone,
   requestCallback,
+  sendMessage,
   type CallbackRow,
   type OpenCallback,
   type TrackingEstimate,

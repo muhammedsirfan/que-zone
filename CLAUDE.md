@@ -120,6 +120,6 @@ Sign in as `admin|manager|reception|technician@demo.test` with `SEED_DEFAULT_PAS
 - Verifying before a commit: use `set -o pipefail` and join checks and `git commit` with `&&` only.
 
 ## Where things stand (details in `docs/STATUS.md`)
-- Milestones M1 to M36 are done (latest entry 2026-12-11). M37 (assistant knows the work reports) and M38 (customer requests to staff) are designed in `docs/superpowers/specs/2026-12-11-tiers-assistant-requests-design.md` and not built. Check `git log` for the branch and whether anything was pushed.
-- **Next step:** M37 when the user says "next" (then M38). M36 is not on the live site until the cloud DB is migrated and the app deployed (user's call). Open: web call in Chrome with a real microphone; status emails to a real inbox through Brevo; phone calls with an AI agent need a new design; turn on Gemini billing before real customers (Q133).
+- Milestones M1 to M38 are done (latest entry 2026-12-11): tiers and plan picker, assistant knows the work reports, customer requests (call-back alerts, messages). Check `git log` for the branch and whether anything was pushed.
+- **Next step:** wait for the user. Deploying = migrate the cloud DB (`.env.local` is cloud), then push `main` (Vercel builds from GitHub). Open: web call in Chrome with a real microphone; status emails to a real inbox through Brevo; phone calls with an AI agent need a new design; turn on Gemini billing before real customers (Q133).
 - **Open before going live:** Q43, Q44, BYPASSRLS check on the cloud project, final `APP_BASE_URL` before labels are printed. Gaps: `docs/DEFERRED.md`. Demo: `docs/DEMO.md`, `docs/DEMO-SCRIPT.md`.

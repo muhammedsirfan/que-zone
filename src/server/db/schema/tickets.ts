@@ -197,6 +197,8 @@ export const callbackRequests = pgTable(
     ticketId: uuid('ticket_id').notNull(),
     customerId: uuid('customer_id').notNull(),
     source: text('source').notNull(),
+    /** `callback`: call the customer back; `message`: a message to the shop, its text in `note` (M38, Q155). */
+    kind: text('kind').notNull().default('callback'),
     preferredTime: text('preferred_time'),
     note: text('note'),
     status: text('status').notNull().default('open'),
@@ -211,6 +213,7 @@ export const callbackRequests = pgTable(
       .where(sql`status = 'open'`),
     check('callback_requests_source', sql`${t.source} in ('voice', 'tracking')`),
     check('callback_requests_status', sql`${t.status} in ('open', 'done')`),
+    check('callback_requests_kind', sql`${t.kind} in ('callback', 'message')`),
     foreignKey({
       name: 'callback_requests_ticket_same_business',
       columns: [t.ticketId, t.businessId],

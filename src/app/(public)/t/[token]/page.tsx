@@ -7,7 +7,7 @@ import { getView, type TrackingView } from '@/server/services/tracking';
 import { formatDate } from '@/shared/domain/dates';
 import { DEFAULT_VOCABULARY, fillDeep } from '@/shared/domain/vocabulary';
 import { fmt, STRINGS } from '@/shared/strings/en';
-import { CallbackForm, DecisionForm } from './tracking-actions';
+import { CallbackForm, DecisionForm, MessageForm } from './tracking-actions';
 
 export const metadata: Metadata = {
   title: fillDeep(STRINGS, DEFAULT_VOCABULARY).publicStatus.title,
@@ -241,6 +241,30 @@ function Status({
                   ) : null}
                 </div>
               ) : null}
+            </Panel>
+          ) : null}
+
+          {ticket ? (
+            <Panel title={text.messageTitle}>
+              {ticket.customerMessages.length > 0 ? (
+                <div className="mb-4">
+                  <h3 className="mb-2 text-sm font-semibold">{text.yourMessages}</h3>
+                  <ul className="flex flex-col gap-2">
+                    {ticket.customerMessages.map((m, i) => (
+                      <li key={i} className="rounded-xl bg-muted p-3 text-sm">
+                        <p className="whitespace-pre-wrap">{m.body}</p>
+                        <p className="mt-1 text-xs text-muted-foreground">
+                          {fmt(text.messageMeta, {
+                            at: m.at,
+                            state: m.answered ? text.messageAnswered : text.messageWaiting,
+                          })}
+                        </p>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              ) : null}
+              <MessageForm token={token} text={text} />
             </Panel>
           ) : null}
 

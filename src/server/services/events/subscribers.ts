@@ -6,7 +6,7 @@ import { subscribe } from './dispatch.service';
  * modules that themselves emit events.
  */
 export function registerSubscribers(): void {
-  for (const type of ['ticket.created', 'ticket.stage_changed']) {
+  for (const type of ['ticket.created', 'ticket.stage_changed', 'callback.requested', 'customer.message']) {
     subscribe(type, async (event) => {
       const { handleEvent } = await import('@/server/services/notifications');
       await handleEvent(event);
