@@ -7,7 +7,11 @@ import {
   customers,
   estimateLines,
   estimates,
+  handovers,
+  inspections,
   notes,
+  repairEntries,
+  testResults,
   ticketHistory,
   tickets,
   workflowStages,
@@ -53,12 +57,35 @@ export interface TrackingView extends Omit<PublicTicketStatus, 'ticket'> {
         timeline: { label: string; at: string }[];
         notes: { body: string; at: string }[];
         estimate: TrackingEstimate | null;
+        /**
+         * What staff recorded about the work (M37, Q151): inspection findings, the repair log, test results and
+         * handover notes. Newest version of each row only, oldest first, long text cut. For the assistant.
+         */
+        workReports: WorkReport[];
         callbackRequested: boolean;
         /** The voice agent is on: the page offers a call in the browser (Q116). */
         voiceCall: boolean;
       })
     | null;
 }
+
+export interface WorkReport {
+  kind: 'inspection' | 'repair' | 'test' | 'handover';
+  text: string;
+  at: string;
+  /** Only for a test. */
+  outcome?: 'passed' | 'failed';
+}
+
+/** Enough for any real report; a pasted wall of text is cut so each assistant turn stays cheap. */
+const REPORT_MAX = 1500;
+const cut = (text: string) => (text.length > REPORT_MAX ? `${text.slice(0, REPORT_MAX)}…` : text);
+
+/** Rows no other row supersedes: the latest version of each record (D12). */
+const latest = <R extends { id: string; supersedesId: string | null }>(rows: R[]): R[] => {
+  const replaced = new Set(rows.map((r) => r.supersedesId));
+  return rows.filter((r) => !replaced.has(r.id));
+};
 
 const current = <R extends { id: string; supersedesId: string | null }>(rows: R[]): R | null => {
   const replaced = new Set(rows.map((r) => r.supersedesId));
@@ -125,7 +152,59 @@ export async function getView(token: string): Promise<TrackingView | null> {
       .from(callbackRequests)
       .where(and(eq(callbackRequests.ticketId, ticketId), eq(callbackRequests.status, 'open')))
       .limit(1);
-    return { head, history, publicNotes, estimate, lines, decision: current(decisions), open };
+    const [inspectionRows, repairRows, testRows, handoverRows] = await Promise.all([
+      tx
+        .select({
+          id: inspections.id,
+          supersedesId: inspections.supersedesId,
+          text: inspections.findings,
+          at: inspections.createdAt,
+        })
+        .from(inspections)
+        .where(eq(inspections.ticketId, ticketId)),
+      tx
+        .select({
+          id: repairEntries.id,
+          supersedesId: repairEntries.supersedesId,
+          text: repairEntries.notes,
+          at: repairEntries.createdAt,
+        })
+        .from(repairEntries)
+        .where(eq(repairEntries.ticketId, ticketId)),
+      tx
+        .select({
+          id: testResults.id,
+          supersedesId: testResults.supersedesId,
+          text: testResults.notes,
+          outcome: testResults.outcome,
+          at: testResults.createdAt,
+        })
+        .from(testResults)
+        .where(eq(testResults.ticketId, ticketId)),
+      tx
+        .select({
+          id: handovers.id,
+          supersedesId: handovers.supersedesId,
+          text: handovers.notes,
+          at: handovers.collectedAt,
+        })
+        .from(handovers)
+        .where(eq(handovers.ticketId, ticketId)),
+    ]);
+    const reports = [
+      ...latest(inspectionRows).map((r) => ({ kind: 'inspection' as const, text: r.text, at: r.at })),
+      ...latest(repairRows).map((r) => ({ kind: 'repair' as const, text: r.text, at: r.at })),
+      ...latest(testRows).map((r) => ({
+        kind: 'test' as const,
+        text: r.text ?? '',
+        at: r.at,
+        outcome: r.outcome,
+      })),
+      ...latest(handoverRows)
+        .filter((r) => r.text)
+        .map((r) => ({ kind: 'handover' as const, text: r.text!, at: r.at })),
+    ].sort((a, b) => a.at.getTime() - b.at.getTime());
+    return { head, history, publicNotes, estimate, lines, decision: current(decisions), open, reports };
   });
   if (!data.head) return null;
   const { head, estimate } = data;
@@ -165,6 +244,12 @@ export async function getView(token: string): Promise<TrackingView | null> {
               head.stageKey === APPROVAL_STAGE && !head.onHold && head.closedAt === null && decision === null,
           }
         : null,
+      workReports: data.reports.map((r) => ({
+        kind: r.kind,
+        text: cut(r.text.trim()),
+        at: formatDateTime(r.at, head.timezone),
+        ...('outcome' in r ? { outcome: r.outcome } : {}),
+      })),
       callbackRequested: data.open.length > 0,
       voiceCall: await isWebCallOpen(found.businessId),
     },

@@ -71,6 +71,7 @@ function AddNote({ ticketId }: { ticketId: string }) {
         checked={isInternal}
         onChange={(event) => setInternal(event.target.checked)}
       />
+      <p className="text-xs text-muted-foreground">{STRINGS.notes.sharedHint}</p>
       <ErrorText message={error} />
       <Button type="submit" className="h-11 self-start" disabled={pending}>
         {pending ? STRINGS.common.saving : STRINGS.notes.add}

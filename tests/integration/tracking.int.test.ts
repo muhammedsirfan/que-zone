@@ -55,7 +55,10 @@ describe('tracking view', () => {
     expect(view.ticket!.estimate).toMatchObject({ canDecide: true, decision: null });
     expect(view.ticket!.estimate!.lines.map((l) => l.description)).toEqual(['Screen', 'Fitting']);
     expect(JSON.stringify(view)).not.toContain('SECRET-INTERNAL');
-    expect(JSON.stringify(view)).not.toContain('Board fault');
+    // M37 (Q151): the work reports are part of the customer's view, for the assistant.
+    expect(view.ticket!.workReports).toEqual([
+      expect.objectContaining({ kind: 'inspection', text: 'Board fault' }),
+    ]);
   });
 
   it('answers nothing for a sticker token or nonsense', async () => {

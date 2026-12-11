@@ -6,7 +6,7 @@ import { addNote } from '@/server/services/notes';
 import { getTrackingUrl } from '@/server/services/qr';
 import { makePlatformContext, saveVoiceSettings } from '@/server/services/tenancy';
 import { listOpenCallbacks } from '@/server/services/tracking';
-import { makeBusiness, makeUser, type TestUser } from '../fixtures';
+import { makeBusiness, makeUser, rawSql, sql, type TestUser } from '../fixtures';
 import { makeTicket } from '../fixtures/data';
 
 /** M31: the customer assistant's chat, with Google's API replaced by a scripted stand-in. */
@@ -93,6 +93,29 @@ describe('assistant chat', () => {
         response: { facts: { messagesFromShop: [{ text: 'Your part has arrived.' }] } },
       },
     });
+  });
+
+  it('knows the work reports: newest version of each, with test outcomes (M37)', async () => {
+    const c = await company();
+    const t = { b: c.businessId, id: c.ticketId };
+    const [old] = await rawSql<{ id: string }>(sql`insert into inspections (business_id, ticket_id, findings)
+      values (${t.b}, ${t.id}, 'OLD-FINDING worn pads') returning id`);
+    await rawSql(sql`insert into inspections (business_id, ticket_id, findings, supersedes_id)
+      values (${t.b}, ${t.id}, 'Front brake pads worn to 2 mm', ${old!.id})`);
+    await rawSql(sql`insert into repair_entries (business_id, ticket_id, notes)
+      values (${t.b}, ${t.id}, 'Replaced front brake pads and brake oil')`);
+    await rawSql(sql`insert into test_results (business_id, ticket_id, outcome, notes)
+      values (${t.b}, ${t.id}, 'passed', 'Road test, brakes firm')`);
+    const bodies = scriptGemini([{ parts: [{ text: 'We replaced your front brake pads.' }] }]);
+
+    await chat(c.token, ask('What did you fix?'));
+    const sent = JSON.stringify(bodies);
+    expect(sent).toContain('Front brake pads worn to 2 mm');
+    expect(sent).toContain('Replaced front brake pads and brake oil');
+    expect(sent).toContain('Road test, brakes firm');
+    expect(sent).toContain('passed');
+    expect(sent).not.toContain('OLD-FINDING');
+    expect(sent).not.toContain('SECRET-INTERNAL');
   });
 
   it('books a callback for this ticket only, through the tool', async () => {

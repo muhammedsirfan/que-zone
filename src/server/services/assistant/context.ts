@@ -3,7 +3,8 @@ import type { PreferredLanguage } from '@/shared/domain/enums';
 
 /**
  * What the assistant knows about one ticket: only fields of the tracking view, which is the customer's own
- * whitelisted view (spec 2026-12-10 customer assistant §3). Internal notes never reach it.
+ * whitelisted view (spec 2026-12-10 customer assistant §3), plus the work reports staff recorded (M37, Q151).
+ * Staff-only notes never reach it.
  */
 export interface TicketFacts {
   business: string;
@@ -18,7 +19,10 @@ export interface TicketFacts {
   details: { label: string; value: string }[];
   history: { step: string; at: string }[];
   messagesFromShop: { text: string; at: string }[];
+  /** Inspection findings, repair log, test results and handover notes, oldest first (M37). */
+  workReports: { kind: string; text: string; at: string; outcome?: string }[];
   estimate: {
+    notes: string | null;
     total: string;
     lines: { description: string; quantity: string; total: string }[];
     decision: 'approved' | 'rejected' | null;
@@ -31,6 +35,7 @@ export interface TicketFacts {
 /** The newest few: enough to answer, short enough to keep each turn cheap. */
 const HISTORY_LIMIT = 8;
 const NOTES_LIMIT = 5;
+const REPORTS_LIMIT = 20;
 
 export function buildFacts(view: TrackingView): TicketFacts | null {
   const { business, ticket } = view;
@@ -48,8 +53,15 @@ export function buildFacts(view: TrackingView): TicketFacts | null {
     details: ticket.fields,
     history: ticket.timeline.slice(-HISTORY_LIMIT).map((t) => ({ step: t.label, at: t.at })),
     messagesFromShop: ticket.notes.slice(-NOTES_LIMIT).map((n) => ({ text: n.body, at: n.at })),
+    workReports: ticket.workReports.slice(-REPORTS_LIMIT).map((r) => ({
+      kind: r.kind,
+      text: r.text,
+      at: r.at,
+      ...(r.outcome ? { outcome: r.outcome } : {}),
+    })),
     estimate: ticket.estimate
       ? {
+          notes: ticket.estimate.notes,
           total: ticket.estimate.total,
           lines: ticket.estimate.lines.map((l) => ({
             description: l.description,
@@ -104,6 +116,7 @@ export function systemPrompt({ language, facts, words, mode, greeting }: PromptI
     facts.finished
       ? `This ${words.ticket} is finished and closed: the ${words.item} has been handed back, so it is not waiting to be collected. The outcome is in "outcome".`
       : '',
+    `"workReports" is what the staff recorded about the work: "inspection" is what they found, "repair" is the work they did, "test" is a quality check (outcome passed or failed) and "handover" is a note from collection. Use them to answer what was found, what was fixed or replaced and how it was tested. Explain them in plain words; do not read out codes or internal shorthand. The estimate lines are the parts and labour charged.`,
     'Use only the facts below and your tools. Never guess a date, price, cause or anything else that is not in the facts; say you do not know and offer a callback from the staff.',
     'You can book a callback with the request_callback tool; ask when suits the customer first if they have not said. Call get_ticket_status if the customer asks whether something changed.',
     `You cannot change the ${words.ticket}, approve or reject an estimate, or take a payment: the customer approves an estimate on their tracking page. You know nothing about other customers or other ${words.ticket}s; say you can only help with this one.`,

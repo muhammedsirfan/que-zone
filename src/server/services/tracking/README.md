@@ -7,7 +7,8 @@ the token proves access.
 
 - `getView(token)`: one whitelisted `TrackingView` or null. The base facts come from `qr.getPublicStatus`;
   this adds the timeline (public step labels), public notes (`is_internal = false`, never internal ones),
-  the current estimate with lines and total, and whether a callback is open.
+  the current estimate with lines and total, whether a callback is open, and `workReports` (M37, Q151): the newest
+  version of each inspection, repair entry, test result and handover note, cut at 1500 characters.
 - `decide(token, { estimateId, decision, name })`: the customer approves or declines. Runs as actor kind
   `customer` through `records.recordApproval` with `then`, so the decision and the step move happen together.
   Rate limited. A stale estimate or another step is refused by the records service.

@@ -37,6 +37,11 @@ const view = {
       decision: 'approved',
       canDecide: false,
     },
+    workReports: [
+      { kind: 'inspection', text: 'Brake pads worn to 2 mm', at: 'day 1' },
+      { kind: 'repair', text: 'Replaced front brake pads and brake oil', at: 'day 2' },
+      { kind: 'test', text: 'Road test fine', at: 'day 3', outcome: 'passed' },
+    ],
     callbackRequested: false,
     voiceCall: true,
     // Anything the view grows later must not reach the model unless buildFacts picks it.
@@ -55,6 +60,9 @@ describe('assistant facts', () => {
       messagesFromShop: [{ text: 'Your part has arrived.', at: 'today' }],
       estimate: { total: 'AED 100.00', decision: 'approved', waitingForCustomerDecision: false },
     });
+    // M37: the work staff recorded reaches the assistant.
+    expect(facts.workReports.map((r) => r.kind)).toEqual(['inspection', 'repair', 'test']);
+    expect(facts.workReports[2]).toMatchObject({ outcome: 'passed' });
     expect(facts.history).toHaveLength(8);
     expect(facts.history.at(-1)).toEqual({ step: 'Step 11', at: 'day 11' });
     expect(JSON.stringify(facts)).not.toContain('SECRET-INTERNAL');
