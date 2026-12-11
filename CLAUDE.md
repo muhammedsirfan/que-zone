@@ -101,6 +101,7 @@ Sign in as `admin|manager|reception|technician@demo.test` with `SEED_DEFAULT_PAS
 
 
 ### More traps (moved up from the status history)
+- **`.env.local` may hold the CLOUD (live site) settings** (it does since 2026-12-10; local values are in `.env.local.bak`). Check `DATABASE_URL` first. While it points to the cloud, never run `test:int`, `check`, `test:e2e`, `db:migrate`, `db:seed` or `db:reset` directly: use `node .scratch/with-local.mjs "<command>"` (loads `.env.local.bak`, refuses a non-local database; `NO_SMTP=1` stops real email). Migrating the cloud is the user's call.
 - A constant exported from a `'use client'` file is a client reference on the server: shared constants live in plain modules.
 - A `loading.tsx` makes the response stream with 200, so a page under it that calls `notFound()` no longer answers 404. Never add one above such a page.
 - Newer Chrome returns a promise from `scrollIntoView`: never write `useEffect(() => el.scrollIntoView())`.

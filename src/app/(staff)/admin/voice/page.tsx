@@ -57,6 +57,8 @@ export default async function VoicePage() {
   }
 
   const { currency } = overview;
+  // API keys, the simulator and the phone switch are for real phone calls: Premium only (Q150).
+  const phone = ent.features.phone;
   const [{ timezone }, calls, keys] = await Promise.all([
     getBusiness(actor),
     listCalls(actor),
@@ -88,7 +90,12 @@ export default async function VoicePage() {
         {manage ? (
           <Panel title={v.settings}>
             <ActionForm action={saveVoiceSettingsAction} submit={STRINGS.common.save}>
-              <CheckboxRow name="enabled" label={v.enabled} defaultChecked={config.enabled} />
+              {phone ? (
+                <CheckboxRow name="enabled" label={v.enabled} defaultChecked={config.enabled} />
+              ) : config.enabled ? (
+                // Kept for when the company moves to Premium.
+                <input type="hidden" name="enabled" value="on" />
+              ) : null}
               <fieldset className="flex flex-col gap-1">
                 <legend className="mb-1 text-sm font-medium">{v.languages}</legend>
                 {PREFERRED_LANGUAGES.map((lang) => (
@@ -144,7 +151,7 @@ export default async function VoicePage() {
         ) : null}
 
         <div className="flex flex-col gap-5">
-          {manage ? (
+          {manage && phone ? (
             <Panel title={v.keys}>
               <p className="mb-3 text-sm text-muted-foreground">{v.keysHint}</p>
               <NewKeyForm action={createKeyAction} />
@@ -183,7 +190,7 @@ export default async function VoicePage() {
             </Panel>
           ) : null}
 
-          {manage ? (
+          {manage && phone ? (
             <Panel title={v.simulator}>
               <p className="mb-3 text-sm text-muted-foreground">{v.simulatorHint}</p>
               <ActionForm action={simulateCallAction} submit={v.simulate} done={v.simulated}>
