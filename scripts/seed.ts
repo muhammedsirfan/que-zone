@@ -83,7 +83,7 @@ const team = (names: [admin: string, manager: string, front: string, tech1: stri
 const UAE = { timezone: 'Asia/Dubai', currency: 'AED', defaultCountry: 'AE' };
 
 /** The sales demo companies (spec §12): different trades, brands and label sizes. */
-const COMPANIES: CompanySpec[] = [
+export const COMPANIES: CompanySpec[] = [
   {
     ...UAE,
     name: 'Gulf Laptop Care',
@@ -185,41 +185,45 @@ const COMPANIES: CompanySpec[] = [
   },
 ];
 
-run(async () => {
-  const password = process.env.SEED_DEFAULT_PASSWORD;
-  if (!password) throw new Error('SEED_DEFAULT_PASSWORD is not set (development only).');
+// Imported by seed-demo.ts for its company specs: run only when started as this script.
+if (/[\\/]seed\.ts$/.test(process.argv[1] ?? ''))
+  run(async () => {
+    const password = process.env.SEED_DEFAULT_PASSWORD;
+    if (!password) throw new Error('SEED_DEFAULT_PASSWORD is not set (development only).');
 
-  for (const spec of BUSINESSES) {
-    const existing = await withSystem((tx) =>
-      tx.select({ id: businesses.id }).from(businesses).where(eq(businesses.slug, spec.slug)),
+    for (const spec of BUSINESSES) {
+      const existing = await withSystem((tx) =>
+        tx.select({ id: businesses.id }).from(businesses).where(eq(businesses.slug, spec.slug)),
+      );
+      if (existing.length > 0) {
+        process.stdout.write(`${spec.slug}: already seeded, skipped\n`);
+        continue;
+      }
+      const { businessId } = await provisionBusiness(spec);
+      const userIds: Record<string, string> = {};
+      for (const role of DEFAULT_ROLES) {
+        userIds[role.key] = await createStaff({
+          businessId,
+          email: `${role.key}@${spec.slug}.test`,
+          displayName: `${spec.name} ${role.name}`,
+          roleKey: role.key,
+          mustChangePassword: false,
+          password,
+        });
+      }
+      if (spec.slug === 'demo') await seedTickets(userIds.admin!, userIds.technician!);
+      process.stdout.write(
+        `${spec.slug}: created with admin|manager|reception|technician@${spec.slug}.test\n`,
+      );
+    }
+    for (const company of COMPANIES) await seedCompany(company, password);
+    const platform = await createPlatformAdmin('admin@cuezone.ubnhb', password);
+    process.stdout.write(`platform owner admin@cuezone.ubnhb: ${platform}\n`);
+    const [owner] = await withSystem((tx) =>
+      tx.execute<{ id: string }>(sql`select id from auth.users where email = 'admin@cuezone.ubnhb'`),
     );
-    if (existing.length > 0) {
-      process.stdout.write(`${spec.slug}: already seeded, skipped\n`);
-      continue;
-    }
-    const { businessId } = await provisionBusiness(spec);
-    const userIds: Record<string, string> = {};
-    for (const role of DEFAULT_ROLES) {
-      userIds[role.key] = await createStaff({
-        businessId,
-        email: `${role.key}@${spec.slug}.test`,
-        displayName: `${spec.name} ${role.name}`,
-        roleKey: role.key,
-        mustChangePassword: false,
-        password,
-      });
-    }
-    if (spec.slug === 'demo') await seedTickets(userIds.admin!, userIds.technician!);
-    process.stdout.write(`${spec.slug}: created with admin|manager|reception|technician@${spec.slug}.test\n`);
-  }
-  for (const company of COMPANIES) await seedCompany(company, password);
-  const platform = await createPlatformAdmin('admin@cuezone.ubnhb', password);
-  process.stdout.write(`platform owner admin@cuezone.ubnhb: ${platform}\n`);
-  const [owner] = await withSystem((tx) =>
-    tx.execute<{ id: string }>(sql`select id from auth.users where email = 'admin@cuezone.ubnhb'`),
-  );
-  if (owner) await seedBilling(owner.id);
-  if (owner) await seedVoice(owner.id);
-  await seedHistory();
-  process.stdout.write('Password: see SEED_DEFAULT_PASSWORD in .env.local\n');
-});
+    if (owner) await seedBilling(owner.id);
+    if (owner) await seedVoice(owner.id);
+    await seedHistory();
+    process.stdout.write('Password: see SEED_DEFAULT_PASSWORD in .env.local\n');
+  });

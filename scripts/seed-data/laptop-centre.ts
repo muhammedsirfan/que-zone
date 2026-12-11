@@ -8,7 +8,8 @@ const tryMe = (n: number) => `sirfan.salam+lsc.customer${n}@gmail.com`;
  * Laptop Service Centre: a test company for the customer assistant (chat and voice call). A few hand-written
  * tickets reach a real inbox; the generated ones (twice the usual number) fill the screens and reports.
  */
-export const LAPTOP_CENTRE_JOBS: Job[] = [
+/** `scale`: how many generated tickets, as a share of the usual number (the hosted demo uses fewer). */
+export const laptopCentreJobs = (scale = 2): Job[] => [
   {
     customer: 'Test Customer One',
     phone: '0507100001',
@@ -156,6 +157,8 @@ export const LAPTOP_CENTRE_JOBS: Job[] = [
         'We are running the final tests today.',
       ],
     },
-    2,
+    scale,
   ),
 ];
+
+export const LAPTOP_CENTRE_JOBS: Job[] = laptopCentreJobs();

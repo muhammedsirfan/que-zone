@@ -49,4 +49,5 @@ export async function openMenuLink(page: Page, name: string) {
 export async function signOutFromMenu(page: Page) {
   await openFullMenu(page);
   await page.getByRole('button', { name: STRINGS.nav.signOut }).click();
+  await page.getByRole('button', { name: STRINGS.nav.signOutConfirm }).click();
 }

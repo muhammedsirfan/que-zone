@@ -6,7 +6,7 @@
 import { randomUUID } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
-import { eq, sql } from 'drizzle-orm';
+import { asc, eq, sql } from 'drizzle-orm';
 import { businesses, tickets } from '@/server/db/schema';
 import { withSystem } from '@/server/db/system';
 import { setDefaultPreset, setServiceTypePreset, upsertPreset } from '@/server/services/labels';
@@ -93,9 +93,10 @@ export interface CompanySpec {
   defaultCountry: string;
   ticketPrefix: string;
   template: TemplateKey;
-  /** File name in seed-assets without `.png`; defaults to the slug. */
-  logo?: string;
-  color: string;
+  /** File name in seed-assets without `.png`; defaults to the slug. `null`: no logo. */
+  logo?: string | null;
+  /** Leave out to keep the default Cue green. */
+  color?: string;
   contact: { phone: string; email: string; address: string; website?: string };
   team: readonly Person[];
   jobs: Job[];
@@ -139,26 +140,54 @@ function timing(job: Job, index: number): { ageDays: number; spanDays: number } 
 }
 
 const localNow = () => new Date().toISOString().slice(0, 16);
-const dayOffset = (days: number) => new Date(Date.now() + days * 86_400_000).toISOString().slice(0, 10);
+/**
+ * A date `days` from today in the company's time zone. Intake compares a due date with the company's own
+ * today, so a UTC date is a day behind in the evening (UTC) for a company east of UTC and is refused.
+ */
+const dayOffset = (days: number, timeZone: string) =>
+  new Intl.DateTimeFormat('en-CA', { timeZone }).format(new Date(Date.now() + days * 86_400_000));
 
-export async function seedCompany(spec: CompanySpec, password: string): Promise<void> {
+const emailOf = (person: Person, slug: string) => person.email ?? `${person.local}@${slug}.test`;
+
+/**
+ * `resume`: the company exists from a run that stopped. Its tickets are taken as the first planned jobs
+ * (they are made oldest first, and a run stops before a ticket is made or after it is done), and the
+ * rest are added. Branding, labels and staff are kept.
+ */
+export async function seedCompany(
+  spec: CompanySpec,
+  password: string,
+  options: { resume?: boolean } = {},
+): Promise<void> {
   const existing = await withSystem((tx) =>
     tx.select({ id: businesses.id }).from(businesses).where(eq(businesses.slug, spec.slug)),
   );
-  if (existing.length > 0) return void process.stdout.write(`${spec.slug}: already seeded, skipped\n`);
+  if (existing.length > 0 && !options.resume)
+    return void process.stdout.write(`${spec.slug}: already seeded, skipped\n`);
+  const resuming = existing.length > 0;
 
-  const { businessId } = await provisionBusiness(spec);
+  const businessId = resuming ? existing[0]!.id : (await provisionBusiness(spec)).businessId;
   const sessions = new Map<string, NonNullable<Awaited<ReturnType<typeof loadSession>>>>();
   const ids: Record<string, string> = {};
   for (const person of spec.team) {
-    ids[person.local] = await createStaff({
-      businessId,
-      email: person.email ?? `${person.local}@${spec.slug}.test`,
-      displayName: person.name,
-      roleKey: person.roleKey,
-      mustChangePassword: false,
-      password,
-    });
+    if (resuming) {
+      const [user] = await withSystem((tx) =>
+        tx.execute<{ id: string }>(
+          sql`select id from auth.users where email = ${emailOf(person, spec.slug)}`,
+        ),
+      );
+      if (!user) throw new Error(`${spec.slug}: no login ${emailOf(person, spec.slug)} to resume with`);
+      ids[person.local] = user.id;
+    } else {
+      ids[person.local] = await createStaff({
+        businessId,
+        email: emailOf(person, spec.slug),
+        displayName: person.name,
+        roleKey: person.roleKey,
+        mustChangePassword: false,
+        password,
+      });
+    }
     const session = await loadSession(ids[person.local]!, randomUUID());
     if (session) sessions.set(person.local, session);
   }
@@ -171,26 +200,40 @@ export async function seedCompany(spec: CompanySpec, password: string): Promise<
   const front = as('frontdesk');
   const manager = as('manager');
 
-  // Branding: colour and contact through the stored branding, logo through the real upload.
-  await withSystem(async (tx) => {
-    const [row] = await tx
-      .select({ branding: businesses.branding })
-      .from(businesses)
-      .where(eq(businesses.id, businessId));
-    const branding = BrandingSchema.parse(row?.branding);
-    await tx
-      .update(businesses)
-      .set({ branding: { ...branding, colors: { primary: spec.color }, contact: spec.contact } })
-      .where(eq(businesses.id, businessId));
-  });
-  const logo = await readFile(path.join(import.meta.dirname, 'seed-assets', `${spec.logo ?? spec.slug}.png`));
-  await uploadLogo(admin, new Uint8Array(logo));
+  if (!resuming) {
+    // Branding: colour and contact through the stored branding, logo through the real upload.
+    await withSystem(async (tx) => {
+      const [row] = await tx
+        .select({ branding: businesses.branding })
+        .from(businesses)
+        .where(eq(businesses.id, businessId));
+      const branding = BrandingSchema.parse(row?.branding);
+      await tx
+        .update(businesses)
+        .set({
+          branding: {
+            ...branding,
+            colors: spec.color ? { primary: spec.color } : branding.colors,
+            contact: spec.contact,
+          },
+        })
+        .where(eq(businesses.id, businessId));
+    });
+    if (spec.logo !== null) {
+      const logo = await readFile(
+        path.join(import.meta.dirname, 'seed-assets', `${spec.logo ?? spec.slug}.png`),
+      );
+      await uploadLogo(admin, new Uint8Array(logo));
+    }
+  }
 
   const [serviceType] = await listServiceTypes(front);
   if (!serviceType) throw new Error('The template has no service type');
-  const preset = await upsertPreset(admin, spec.label);
-  await setServiceTypePreset(admin, { serviceTypeId: serviceType.id, labelPresetId: preset.id });
-  await setDefaultPreset(admin, preset.id);
+  if (!resuming) {
+    const preset = await upsertPreset(admin, spec.label);
+    await setServiceTypePreset(admin, { serviceTypeId: serviceType.id, labelPresetId: preset.id });
+    await setDefaultPreset(admin, preset.id);
+  }
 
   // Oldest first, so ticket numbers rise with time as they would in real life.
   const planned = spec.jobs.map((job, index) => ({ job, ...timing(job, index) }));
@@ -198,7 +241,23 @@ export async function seedCompany(spec: CompanySpec, password: string): Promise<
 
   const customerIds = new Map<string, string>();
   const dates: Backdate[] = [];
-  for (const { job, ageDays, spanDays } of planned) {
+  const made = resuming
+    ? await withSystem((tx) =>
+        tx
+          .select({ id: tickets.id, customerId: tickets.customerId })
+          .from(tickets)
+          .where(eq(tickets.businessId, businessId))
+          .orderBy(asc(tickets.createdAt)),
+      )
+    : [];
+  if (made.length > planned.length) throw new Error(`${spec.slug}: more tickets than planned jobs`);
+  made.forEach((ticket, i) => {
+    const { job, ageDays, spanDays } = planned[i]!;
+    if (ticket.customerId) customerIds.set(job.phone, ticket.customerId);
+    dates.push({ ticketId: ticket.id, ageDays, spanDays });
+  });
+  if (resuming) process.stdout.write(`${spec.slug}: resuming after ${made.length} tickets\n`);
+  for (const { job, ageDays, spanDays } of planned.slice(made.length)) {
     try {
       dates.push({ ticketId: await seedJob(job), ageDays, spanDays });
     } catch (error) {
@@ -228,7 +287,7 @@ export async function seedCompany(spec: CompanySpec, password: string): Promise<
       })),
       priority: job.priority ?? 'normal',
       // Intake refuses a date in the past; an overdue demo ticket gets its date just after (below).
-      expectedDate: due === undefined || due < 0 ? undefined : dayOffset(due),
+      expectedDate: due === undefined || due < 0 ? undefined : dayOffset(due, spec.timezone),
       customFields: job.customFields,
     });
     const ticketId = created.id;
@@ -236,7 +295,7 @@ export async function seedCompany(spec: CompanySpec, password: string): Promise<
       await withSystem((tx) =>
         tx
           .update(tickets)
-          .set({ expectedDate: dayOffset(due), version: sql`${tickets.version} + 1` })
+          .set({ expectedDate: dayOffset(due, spec.timezone), version: sql`${tickets.version} + 1` })
           .where(eq(tickets.id, ticketId)),
       );
     }

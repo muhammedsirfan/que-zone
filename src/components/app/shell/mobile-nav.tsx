@@ -9,7 +9,7 @@ import { useStrings } from '@/components/app/vocabulary';
 import { NAV_ICONS } from './nav-icons';
 import { activeHref, type NavModel } from './nav-model';
 import { SearchButton } from './search-button';
-import { BrandMark, SidebarBody, type ShellBrand, type ShellUser } from './sidebar';
+import { BrandMark, BrandName, SidebarBody, type ShellBrand, type ShellUser } from './sidebar';
 
 /**
  * Phones and tablets: a slim top bar and a bottom bar within thumb reach. "More" and the menu button open
@@ -47,7 +47,9 @@ export function MobileNav({
           <span className="sr-only">{text.openMenu}</span>
         </button>
         <BrandMark brand={brand} size="sm" />
-        <span className="min-w-0 flex-1 truncate font-semibold">{brand.name}</span>
+        <span className="min-w-0 flex-1 truncate font-semibold">
+          <BrandName brand={brand} />
+        </span>
         {searchable ? <SearchButton variant="icon" /> : null}
       </header>
 

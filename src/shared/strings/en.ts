@@ -101,6 +101,8 @@ export const STRINGS = {
     account: 'Your account',
     changePassword: 'Change password',
     signOut: 'Sign out',
+    signOutConfirmTitle: 'Sign out now?',
+    signOutConfirm: 'Yes, sign out',
   },
   common: {
     save: 'Save',

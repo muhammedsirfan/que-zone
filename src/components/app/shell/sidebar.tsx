@@ -4,8 +4,9 @@ import { ChevronDown, KeyRound, LogOut, PanelLeftClose, PanelLeftOpen } from 'lu
 import Image from 'next/image';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { useState } from 'react';
+import { useState, useTransition } from 'react';
 import { cn } from 'cn';
+import { ConfirmDialog } from '@/components/app/confirm-dialog';
 import { CueMark } from '@/components/app/cue-mark';
 import { ThemeToggle } from '@/components/app/theme-toggle';
 import { useStrings } from '@/components/app/vocabulary';
@@ -26,6 +27,17 @@ export interface ShellUser {
   detail: string;
   /** Where this person changes their password, when they can. */
   passwordHref?: string;
+}
+
+/** The name beside the mark. For Cue Zone the first word is green, as in the logo. */
+export function BrandName({ brand }: { brand: ShellBrand }) {
+  if (brand.mark !== 'cue') return <>{brand.name}</>;
+  const [first, ...rest] = brand.name.split(' ');
+  return (
+    <>
+      <span className="text-cue dark:text-cue-bright">{first}</span> {rest.join(' ')}
+    </>
+  );
 }
 
 export function BrandMark({ brand, size = 'md' }: { brand: ShellBrand; size?: 'md' | 'sm' }) {
@@ -188,7 +200,9 @@ export function SidebarBody({
       <div className={cn('flex items-center gap-3 px-1 py-1', folded && 'flex-col px-0')}>
         <BrandMark brand={brand} />
         {folded ? null : (
-          <span className="min-w-0 flex-1 truncate text-[15px] font-bold tracking-tight">{brand.name}</span>
+          <span className="min-w-0 flex-1 truncate text-[15px] font-bold tracking-tight">
+            <BrandName brand={brand} />
+          </span>
         )}
       </div>
 
@@ -245,19 +259,40 @@ export function SidebarBody({
               <span className="sr-only">{text.changePassword}</span>
             </Link>
           ) : null}
-          <form action={signOut}>
-            <button
-              type="submit"
-              title={text.signOut}
-              className="flex size-11 items-center justify-center rounded-lg text-muted-foreground hover:bg-muted hover:text-foreground"
-            >
-              <LogOut aria-hidden className="size-4" />
-              <span className="sr-only">{text.signOut}</span>
-            </button>
-          </form>
+          <SignOutButton signOut={signOut} />
         </div>
       </div>
     </div>
+  );
+}
+
+/** Sign out only after the person says yes, so a stray tap does not end the session. */
+function SignOutButton({ signOut }: { signOut: () => Promise<void> }) {
+  const text = useStrings().nav;
+  const [open, setOpen] = useState(false);
+  const [pending, startTransition] = useTransition();
+  return (
+    <>
+      <button
+        type="button"
+        title={text.signOut}
+        disabled={pending}
+        onClick={() => setOpen(true)}
+        className="flex size-11 items-center justify-center rounded-lg text-muted-foreground hover:bg-muted hover:text-foreground"
+      >
+        <LogOut aria-hidden className="size-4" />
+        <span className="sr-only">{text.signOut}</span>
+      </button>
+      <ConfirmDialog
+        open={open}
+        onOpenChange={setOpen}
+        title={text.signOutConfirmTitle}
+        confirm={text.signOutConfirm}
+        destructive={false}
+        disabled={pending}
+        onConfirm={() => startTransition(() => signOut())}
+      />
+    </>
   );
 }
 

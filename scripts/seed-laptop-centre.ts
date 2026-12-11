@@ -16,7 +16,7 @@ import { LAPTOP_CENTRE_JOBS } from './seed-data/laptop-centre';
 
 const mail = (who: string) => `sirfan.salam+${who}@gmail.com`;
 
-const SPEC: CompanySpec = {
+export const SPEC: CompanySpec = {
   name: 'Laptop Service Centre',
   slug: 'laptop-centre',
   ticketPrefix: 'LSC',
@@ -49,16 +49,8 @@ const SPEC: CompanySpec = {
   },
 };
 
-run(async () => {
-  const password = process.env.SEED_DEFAULT_PASSWORD;
-  if (!password) throw new Error('SEED_DEFAULT_PASSWORD is not set (development only).');
-  const [owner] = await withSystem((tx) =>
-    tx.execute<{ id: string }>(sql`select id from auth.users where email = 'admin@cuezone.ubnhb'`),
-  );
-  if (!owner) throw new Error('Run pnpm db:seed first: the platform owner admin@cuezone.ubnhb is missing.');
-
-  await seedCompany(SPEC, password);
-
+/** Premium plan, 250 AED of AI credits and the assistant on all day in three languages (once). */
+export async function setupLaptopCentre(ownerId: string): Promise<void> {
   const [row] = await withSystem((tx) =>
     tx
       .select({ id: businesses.id, settings: businesses.settings, sub: subscriptions.id })
@@ -68,7 +60,7 @@ run(async () => {
   );
   if (!row) throw new Error('The company was not created');
   if (!row.sub) {
-    const platform = makePlatformContext(owner.id);
+    const platform = makePlatformContext(ownerId);
     const premium = (await listPlans()).find((p) => p.key === 'premium');
     if (!premium) throw new Error('plan premium missing (run db:migrate)');
     // Band 4-7 staff: the team has five people.
@@ -93,6 +85,20 @@ run(async () => {
     );
     process.stdout.write(`${SPEC.slug}: Premium plan, 250 AED credits, assistant on (en, ar, hi)\n`);
   }
-  for (const person of SPEC.team) process.stdout.write(`  ${person.roleKey.padEnd(10)} ${person.email}\n`);
-  process.stdout.write('Password: SEED_DEFAULT_PASSWORD in .env.local\n');
-});
+}
+
+// Imported by seed-demo.ts: run only when started as this script.
+if (/seed-laptop-centre\.ts$/.test(process.argv[1] ?? ''))
+  run(async () => {
+    const password = process.env.SEED_DEFAULT_PASSWORD;
+    if (!password) throw new Error('SEED_DEFAULT_PASSWORD is not set (development only).');
+    const [owner] = await withSystem((tx) =>
+      tx.execute<{ id: string }>(sql`select id from auth.users where email = 'admin@cuezone.ubnhb'`),
+    );
+    if (!owner) throw new Error('Run pnpm db:seed first: the platform owner admin@cuezone.ubnhb is missing.');
+
+    await seedCompany(SPEC, password);
+    await setupLaptopCentre(owner.id);
+    for (const person of SPEC.team) process.stdout.write(`  ${person.roleKey.padEnd(10)} ${person.email}\n`);
+    process.stdout.write('Password: SEED_DEFAULT_PASSWORD in .env.local\n');
+  });

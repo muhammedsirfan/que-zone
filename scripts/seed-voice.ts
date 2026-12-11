@@ -19,7 +19,8 @@ import type { CallOutcome } from '@/shared/domain/enums';
  * times (and their ledger rows) are moved back.
  */
 /** `finalBalanceMinor`: top up after the calls so the wallet ends here (PhoneDoc: low, one call from blocked). */
-const VOICE_COMPANIES: { slug: string; calls: number; finalBalanceMinor?: number }[] = [
+export type VoiceCompany = { slug: string; calls: number; finalBalanceMinor?: number };
+const VOICE_COMPANIES: VoiceCompany[] = [
   { slug: 'laptops', calls: 48 },
   { slug: 'mobile', calls: 40, finalBalanceMinor: 200 },
 ];
@@ -44,11 +45,11 @@ function sequence(seed: number) {
   };
 }
 
-export async function seedVoice(platformUserId: string): Promise<void> {
+export async function seedVoice(platformUserId: string, companies = VOICE_COMPANIES): Promise<void> {
   const platform = makePlatformContext(platformUserId);
   const voicePlan = (await listPlans()).find((p) => p.key === 'premium');
   if (!voicePlan) throw new Error('plan voice missing (run db:migrate)');
-  for (const spec of VOICE_COMPANIES) {
+  for (const spec of companies) {
     const [business] = await withSystem((tx) =>
       tx
         .select({ id: businesses.id, settings: businesses.settings })

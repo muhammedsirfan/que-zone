@@ -1,4 +1,4 @@
-# QUE ZONE
+# Cue Zone
 
 Ticketing for service businesses such as electronics repair and car service. Many businesses share one
 installation, and each sees only its own data.
@@ -55,7 +55,7 @@ pnpm dev          # http://localhost:3000
 ```
 
 Sign in at `/w/laptops` as `admin@laptops.test` (or `manager@`, `frontdesk@`, `technician1@`), or at `/login` as
-the platform owner `super@platform.test`. The password is `SEED_DEFAULT_PASSWORD` in `.env.local`. Every demo
+the platform owner `admin@cuezone.ubnhb`. The password is `SEED_DEFAULT_PASSWORD` in `.env.local`. Every demo
 login is in [docs/DEMO.md](docs/DEMO.md), and a 5-minute walkthrough is in
 [docs/DEMO-SCRIPT.md](docs/DEMO-SCRIPT.md). Emails sent locally land in Mailpit at http://127.0.0.1:54324, unless `.env.local` names a real SMTP server
 (Brevo): then `pnpm db:start` sends auth emails through it too, and `pnpm mail:test --to you@example.com` checks it.

@@ -30,7 +30,7 @@ const env = {
   SMTP_PORT: old.SMTP_PORT || '54325',
   SMTP_USER: old.SMTP_USER ?? '',
   SMTP_PASSWORD: old.SMTP_PASSWORD ?? '',
-  SMTP_FROM: old.SMTP_FROM || 'noreply@que-zone.local',
+  SMTP_FROM: old.SMTP_FROM || 'noreply@cuezone.local',
 };
 
 // Keep every other variable of your own (GEMINI_API_KEY and the like).

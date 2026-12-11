@@ -17,9 +17,9 @@ const AGE_DAYS: Record<string, number> = {
   autocare: 20,
 };
 
-export async function seedHistory(): Promise<void> {
+export async function seedHistory(ages: Record<string, number> = AGE_DAYS): Promise<void> {
   await withSystem(async (tx) => {
-    for (const [slug, days] of Object.entries(AGE_DAYS)) {
+    for (const [slug, days] of Object.entries(ages)) {
       const target = sql`now() - make_interval(days => ${days})`;
       const moved = await tx
         .update(businesses)
