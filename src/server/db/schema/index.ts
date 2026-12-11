@@ -1,4 +1,5 @@
 export * from './access';
+export * from './alerts';
 export * from './activity';
 export * from './billing';
 export * from './config';

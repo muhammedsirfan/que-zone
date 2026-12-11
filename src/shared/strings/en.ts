@@ -71,6 +71,20 @@ export const STRINGS = {
       phoneButton: 'Call me back',
     },
   },
+  alerts: {
+    label: 'Notifications',
+    labelNew: 'Notifications, {n} new',
+    title: 'Notifications',
+    none: 'Nothing yet. You will see here when a customer approves an estimate, asks for a call back or sends a message.',
+    new: 'New',
+    requests: 'See all customer requests',
+    kinds: {
+      estimate_approved: '{customer} approved the estimate for {number}',
+      estimate_rejected: '{customer} declined the estimate for {number}',
+      callback: '{customer} asked for a call back about {number}',
+      message: '{customer} sent a message about {number}',
+    },
+  },
   nav: {
     theme: 'Appearance',
     themes: { light: 'Light', dark: 'Dark', system: 'Same as device' },
@@ -811,7 +825,8 @@ export const STRINGS = {
       periodsEnded: 'Periods ready to invoice',
       periodsEndedHint: 'These companies reached the end of their billing period.',
       periodEnded: 'Period ended {date}',
-      noPeriods: 'No company has reached the end of its billing period yet. Companies on a trial are billed after the trial.',
+      noPeriods:
+        'No company has reached the end of its billing period yet. Companies on a trial are billed after the trial.',
     },
     voicePage: {
       title: 'Voice',

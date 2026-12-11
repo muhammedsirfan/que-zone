@@ -311,6 +311,8 @@ export function DesktopFrame(props: {
   initialFolded: boolean;
   searchable: boolean;
   signOut: () => Promise<void>;
+  /** The notification bell, at the right of the top bar. */
+  bell?: React.ReactNode;
   children: React.ReactNode;
 }) {
   const text = useStrings().nav;
@@ -359,7 +361,8 @@ export function DesktopFrame(props: {
               <SearchButton variant="full" />
             </div>
           ) : null}
-          <div className="ml-auto">
+          <div className="ml-auto flex items-center gap-1">
+            {props.bell}
             <ThemeToggle />
           </div>
         </div>

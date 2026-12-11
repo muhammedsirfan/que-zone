@@ -134,6 +134,8 @@ export async function fillTables(businessId: string, user: TestUser) {
     await tx
       .insert(s.callbackRequests)
       .values({ ...base, customerId: ticket.customerId, source: 'tracking' });
+    await tx.insert(s.staffAlerts).values({ ...base, kind: 'callback', eventId: randomUUID() });
+    await tx.insert(s.staffAlertSeen).values({ businessId, userId: user.userId });
     await tx.insert(s.ticketHistory).values({ ...base, ...actor, event: 'created' });
     await tx
       .insert(s.auditLog)

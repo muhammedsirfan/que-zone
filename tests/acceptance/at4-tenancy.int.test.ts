@@ -66,6 +66,7 @@ describe('AT4: tenant isolation on every table', () => {
         ticket_photos: 'deleted_at',
         ticket_items: 'deleted_at',
         callback_requests: 'status',
+        staff_alert_seen: 'seen_at',
       };
       const column = sql.identifier(updatable[table] ?? 'business_id');
       const update = () =>

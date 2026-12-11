@@ -38,6 +38,7 @@ describe('architecture rules', () => {
         'src/server/services/qr/',
         'src/server/services/tenancy/',
         'src/server/services/notifications/',
+        'src/server/services/alerts/',
         'src/server/services/ratelimit/',
         'src/server/services/tracking/',
         'src/server/services/events/',

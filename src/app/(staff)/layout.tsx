@@ -2,6 +2,9 @@ import { AppShell } from '@/components/app/shell/app-shell';
 import { staffNav } from '@/components/app/shell/nav-model';
 import { CommandBar, type CommandLink } from '@/components/app/command-bar';
 import { commandSearchAction } from './command-actions';
+import { openBellAction, unreadAlertsAction } from './alert-actions';
+import { NotificationBell } from '@/components/app/notification-bell';
+import { unreadCount } from '@/server/services/alerts';
 import { dashboardCounts } from '@/server/services/search';
 import { listOpenCallbacks } from '@/server/services/tracking';
 import { requireSession } from '@/server/auth/actor';
@@ -48,9 +51,10 @@ export default async function StaffLayout({ children }: LayoutProps<'/'>) {
     );
   }
   const warnings = can(actor, 'billing.read') ? billing.warnings.filter((w) => w !== 'inactive') : [];
-  const [counts, callbacks] = await Promise.all([
+  const [counts, callbacks, unread] = await Promise.all([
     scopeOf(actor, 'ticket.read') && scopeOf(actor, 'dashboard.view') ? dashboardCounts(actor) : null,
     can(actor, 'callback.manage') ? listOpenCallbacks(actor) : [],
+    scopeOf(actor, 'ticket.read') ? unreadCount(actor) : null,
   ]);
   const model = staffNav(actor, STRINGS, {
     openTickets: counts?.stages.reduce((sum, stage) => sum + stage.count, 0),
@@ -77,6 +81,16 @@ export default async function StaffLayout({ children }: LayoutProps<'/'>) {
         brand={{ name: brand.name, logoUrl: brand.logoUrl }}
         user={{ name: member.displayName, detail: roleNames.join(', '), passwordHref: '/account/password' }}
         signOut={signOut}
+        bell={
+          unread === null ? null : (
+            <NotificationBell
+              initialUnread={unread}
+              open={openBellAction}
+              poll={unreadAlertsAction}
+              showRequests={can(actor, 'callback.manage')}
+            />
+          )
+        }
         tools={<CommandBar pages={commandPages} actions={commandActions} search={commandSearchAction} />}
         banner={
           warnings.length > 0 ? (

@@ -19,4 +19,11 @@ export function registerSubscribers(): void {
       await handleEvent(event);
     });
   }
+  // The staff bell (Q160): what a customer did, for the people who can read the ticket.
+  for (const type of ['estimate.approved', 'estimate.rejected', 'callback.requested', 'customer.message']) {
+    subscribe(type, async (event) => {
+      const { recordFromEvent } = await import('@/server/services/alerts');
+      await recordFromEvent(event);
+    });
+  }
 }

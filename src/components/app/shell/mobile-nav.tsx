@@ -21,8 +21,10 @@ export function MobileNav({
   user,
   searchable,
   signOut,
+  bell,
 }: {
   searchable: boolean;
+  bell?: React.ReactNode;
   model: NavModel;
   brand: ShellBrand;
   user: ShellUser;
@@ -51,6 +53,7 @@ export function MobileNav({
           <BrandName brand={brand} />
         </span>
         {searchable ? <SearchButton variant="icon" /> : null}
+        {bell}
       </header>
 
       <nav

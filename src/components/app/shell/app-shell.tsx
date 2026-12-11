@@ -14,6 +14,7 @@ export async function AppShell({
   signOut,
   tools,
   banner,
+  bell,
   children,
 }: {
   model: NavModel;
@@ -22,12 +23,14 @@ export async function AppShell({
   signOut: () => Promise<void>;
   tools?: React.ReactNode;
   banner?: React.ReactNode;
+  /** The notification bell, in the top bar on a computer and on a phone. */
+  bell?: React.ReactNode;
   children: React.ReactNode;
 }) {
   const folded = (await cookies()).get(FOLD_COOKIE)?.value === 'folded';
   return (
     <div className="flex flex-1 flex-col print:block">
-      <MobileNav model={model} brand={brand} user={user} searchable={!!tools} signOut={signOut} />
+      <MobileNav model={model} brand={brand} user={user} searchable={!!tools} signOut={signOut} bell={bell} />
       {tools}
       <DesktopFrame
         model={model}
@@ -36,6 +39,7 @@ export async function AppShell({
         initialFolded={folded}
         searchable={!!tools}
         signOut={signOut}
+        bell={bell}
       >
         {/* The bottom padding keeps content clear of the phone's bottom bar. */}
         <main className="min-w-0 flex-1 px-4 pt-5 pb-28 sm:px-6 lg:px-8 lg:pt-6 lg:pb-10 print:p-0">
