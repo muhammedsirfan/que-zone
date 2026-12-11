@@ -82,8 +82,8 @@ export async function meteredPlanId(): Promise<string> {
   await rawSql(sql`
     insert into plans (key, name, description, features, voice_billing_modes, position, is_active)
     values ('test_metered', 'Test (metered)', 'Test plan: nothing included.',
-      '{"chat": true, "voice": true, "reportsExport": true}', '{prepaid,usage}', 99, true)
-    on conflict (key) do nothing`);
+      '{"chat": true, "voice": true, "phone": true, "reportsExport": true}', '{prepaid,usage}', 99, true)
+    on conflict (key) do update set features = excluded.features`);
   await rawSql(sql`
     insert into plan_bands (plan_id, min_staff, max_staff, monthly_price_minor)
     select p.id, b.min_staff, b.max_staff, b.price from plans p,

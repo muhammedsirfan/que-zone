@@ -113,9 +113,9 @@ describe('assistant chat', () => {
     });
   });
 
-  it('the voice switch closes only the call; chat follows the plan (M34); a dead link is not found', async () => {
+  it('the phone switch does not close the web call or the chat (Q150); a dead link is not found', async () => {
     const c = await company({ voiceOn: false });
-    expect(await isAssistantOpen(c.token, 'voice')).toBe(false);
+    expect(await isAssistantOpen(c.token, 'voice')).toBe(true);
     expect(await isAssistantOpen(c.token, 'chat')).toBe(true);
     await expect(chat('nonsense-token', ask('Hello'))).rejects.toMatchObject({ code: 'QZ_NOT_FOUND' });
   });

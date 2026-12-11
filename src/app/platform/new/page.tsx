@@ -21,7 +21,7 @@ export default async function NewBusinessPage() {
         title={STRINGS.platform.newBusiness}
         description={STRINGS.platform.subtitle}
       />
-      <NewBusinessForm types={types} plan={<PlanBandSelect id="planBand" plans={await listPlans()} />} />
+      <NewBusinessForm types={types} plan={<PlanBandSelect plans={await listPlans()} />} />
     </div>
   );
 }

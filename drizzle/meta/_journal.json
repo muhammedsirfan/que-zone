@@ -211,6 +211,13 @@
       "when": 1796898710111,
       "tag": "0029_m34_fit_bands",
       "breakpoints": true
+    },
+    {
+      "idx": 30,
+      "version": "7",
+      "when": 1796968560333,
+      "tag": "0030_m36_tiers",
+      "breakpoints": true
     }
   ]
 }

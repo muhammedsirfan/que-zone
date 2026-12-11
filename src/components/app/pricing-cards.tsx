@@ -4,13 +4,14 @@ import { Check, Minus } from 'lucide-react';
 import { useId, useMemo, useState } from 'react';
 import { cn } from 'cn';
 import { fmt } from '@/shared/strings/en';
+import { planLines, type PlanFeaturesView } from './plan-lines';
 import { useStrings } from './vocabulary';
 
 export interface PricingPlan {
   id: string;
   name: string;
   description: string;
-  features: { chat: boolean; voice: boolean; reportsExport: boolean };
+  features: PlanFeaturesView['features'];
   includedChats: number;
   includedVoiceMinutes: number;
   bands: { id: string; minStaff: number; maxStaff: number; monthlyPriceMinor: number; currency: string }[];
@@ -83,28 +84,7 @@ export function PricingCards({
         {plans.map((plan) => {
           const band = plan.bands.find((x) => x.minStaff === size) ?? plan.bands[0];
           const mine = current?.planId === plan.id;
-          const lines: { text: string; on: boolean }[] = [
-            ...b.baseFeatures.map((text) => ({ text, on: true })),
-            {
-              text: plan.features.chat
-                ? fmt(b.includedLine, {
-                    what: b.chat,
-                    amount: fmt(b.includedChats, { count: plan.includedChats }),
-                  })
-                : b.chat,
-              on: plan.features.chat,
-            },
-            {
-              text: plan.features.voice
-                ? fmt(b.includedLine, {
-                    what: b.voice,
-                    amount: fmt(b.includedMinutes, { count: plan.includedVoiceMinutes }),
-                  })
-                : b.voice,
-              on: plan.features.voice,
-            },
-            { text: b.reportsExport, on: plan.features.reportsExport },
-          ];
+          const lines = planLines(plan, b);
           return (
             <li
               key={plan.id}

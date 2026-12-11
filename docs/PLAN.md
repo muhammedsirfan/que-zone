@@ -1068,6 +1068,14 @@ Design (binding, and it overrides the §2 decisions and §16 answers it lists in
 | Q146 | What does a closed ticket show on the tracking page and to the assistant (2026-12-10)? | "Finished and collected" instead of the last step's label ("Ready for collection"), except for a cancelled ticket; the assistant is told the job is finished and handed back. |
 | Q147 | What does "Email sending" on the platform System status page mean (2026-12-10)? | It logs in to the mail server on each visit (no mail sent) and shows "refused" when the login fails, plus the customer emails that failed in the last 7 days. |
 | Q148 | When does the "received" email go out (2026-12-10)? | Right after the ticket is saved: `createTicket` dispatches its events after commit, like the other writes. Event dispatch runs one at a time per process (later callers wait for it), so parallel bookings cannot empty the connection pool. |
+| Q149 | What does Standard include now that it has the web call (user request 2026-12-11, M36)? | Standard: AI chat and AI web call, 300 chats and 100 voice minutes a month included (the minutes Premium had). Premium: the same plus real AI phone calls (coming soon). Prices are unchanged; the owner can edit them on `/platform/plans`. |
+| Q150 | Does the company's voice switch still gate the web call (M36)? | No. The web call and the chat open on plan, billing and the Gemini key. `settings.voice.enabled` (Q111) now governs only phone calls through the agent API, which also needs the plan's `phone` flag. |
+| Q151 | Which ticket information may the assistant use (user request 2026-12-11, M37)? | Everything the customer may see plus the work reports: inspection findings, repair log, test results, estimate notes and handover notes (newest version of each row, long text cut). Staff-only notes never reach the model; the note box tells staff that shared notes are what the customer and the assistant see. |
+| Q152 | Where does the platform owner change a company's plan (M36)? | Company page, Billing tab, "Change or upgrade plan": the plan picker with the current plan marked, the new price and the difference. Takes effect at once (existing `changePlan`). |
+| Q153 | What does Premium's phone calling show before it exists (M36)? | Listed on the plan cards as "Real AI phone calls (coming soon)". |
+| Q154 | Who is alerted to a call-back request or a customer message (M38)? | Every staff member who can update tickets sees it in "Customer requests" (count in the menu) and on the ticket; one email goes to the company's contact email from branding, if set. |
+| Q155 | How do customer messages work (M38)? | Plain text up to 1000 characters from the tracking page, stored as a customer note (append-only), 5 per ticket per hour. Staff reply with a shared note. |
+| Q156 | Can a staff member mark a customer message as dealt with (M38)? | Yes, like a call-back ("Done"); it leaves the list but stays on the ticket. |
 
 ---
 

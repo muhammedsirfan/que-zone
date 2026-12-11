@@ -51,9 +51,14 @@ export interface AgentCaller {
 // ---------------------------------------------------------------- gates
 
 /** Refuses when the plan, billing or the business's own switch keeps voice off (Q111). */
+/**
+ * The phone path (agent API and "simulate a call"): the plan's phone flag (Premium), billing, and the company's
+ * own switch (Q111, Q150). The web call on the tracking link does not need the switch: see `isWebCallOpen`.
+ */
 async function assertVoiceOpen(businessId: string): Promise<void> {
   const ent = await getEntitlements(businessId);
-  if (ent.voiceBlocked) throw new ForbiddenError('QZ_VOICE_BLOCKED', STRINGS.errors.QZ_VOICE_BLOCKED);
+  if (ent.voiceBlocked || !ent.features.phone)
+    throw new ForbiddenError('QZ_VOICE_BLOCKED', STRINGS.errors.QZ_VOICE_BLOCKED);
   if (!(await getVoiceConfig(businessId)).enabled) {
     throw new ForbiddenError('QZ_VOICE_OFF', STRINGS.errors.QZ_VOICE_OFF);
   }
@@ -557,17 +562,15 @@ export async function getVoiceOverview(actor: ActorContext): Promise<VoiceOvervi
   return {
     entitlements,
     config,
-    open: !entitlements.voiceBlocked && config.enabled,
+    open: !entitlements.voiceBlocked && entitlements.features.phone && config.enabled,
     currency: subscription?.currency ?? 'AED',
   };
 }
 
-/** True when the customer's tracking page may offer a call in the browser (Q116). */
-export async function isVoiceOpen(businessId: string): Promise<boolean> {
-  try {
-    await assertVoiceOpen(businessId);
-    return true;
-  } catch {
-    return false;
-  }
+/**
+ * True when the customer's tracking page may offer a call in the browser (Q116): the plan includes it (Standard
+ * and up) and billing does not block it. The company's phone switch does not apply (Q150).
+ */
+export async function isWebCallOpen(businessId: string): Promise<boolean> {
+  return !(await getEntitlements(businessId)).voiceBlocked;
 }

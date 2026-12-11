@@ -8,7 +8,7 @@ import { getView, type TrackingView } from '@/server/services/tracking';
 import {
   assertOpenWebCall,
   closeWebCall,
-  isVoiceOpen,
+  isWebCallOpen,
   openWebCall,
   WEB_CALL_MAX_SECONDS,
   type VoiceProvider,
@@ -41,19 +41,19 @@ export interface AssistantAccess {
   greeting: Record<PreferredLanguage, string>;
 }
 
-/** The chat needs a plan with AI chat (Standard and up); the call needs the voice agent (Premium). M34. */
+/** The chat and the web call both need Standard or up (features `chat` and `voice`, M34, Q149). */
 export type AssistantKind = 'chat' | 'voice';
 
 /**
  * The assistant for one tracking token, or the reason there is none. Open only with a Gemini key, the
- * plan and credits allowing that kind (and, for a call, the company's voice agent switched on), and the
- * customer link working.
+ * plan and credits allowing that kind, and the customer link working. The company's phone switch does not
+ * apply to the web call (Q150).
  */
 export async function openAssistant(token: string, kind: AssistantKind): Promise<AssistantAccess> {
   const found = await resolveToken(token);
   if (!found) throw new NotFoundError();
   if (!assistantKey()) throw new ForbiddenError('QZ_ASSISTANT_OFF', STRINGS.errors.QZ_ASSISTANT_OFF);
-  const open = kind === 'voice' ? await isVoiceOpen(found.businessId) : await isChatOpen(found.businessId);
+  const open = kind === 'voice' ? await isWebCallOpen(found.businessId) : await isChatOpen(found.businessId);
   if (!open) throw new ForbiddenError('QZ_ASSISTANT_OFF', STRINGS.errors.QZ_ASSISTANT_OFF);
   const view = await getView(token);
   const facts = view && buildFacts(view);

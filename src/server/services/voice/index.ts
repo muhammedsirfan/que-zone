@@ -5,7 +5,7 @@ export {
   endCall,
   getConfig,
   getVoiceOverview,
-  isVoiceOpen,
+  isWebCallOpen,
   listApiKeys,
   listCalls,
   lookup,

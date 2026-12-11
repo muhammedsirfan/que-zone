@@ -69,7 +69,10 @@ export default async function VoicePage() {
       <PageTitle>{v.title}</PageTitle>
       <div className="grid items-start gap-5 xl:grid-cols-2">
         <Panel className="xl:col-span-2">
-          <p className="text-sm">{fmt(v.statusLine, { status: overview.open ? v.on : v.off })}</p>
+          <p className="text-sm">{fmt(v.webCallLine, { status: ent.voiceBlocked ? v.off : v.on })}</p>
+          <p className="mt-1 text-sm">
+            {ent.features.phone ? fmt(v.statusLine, { status: overview.open ? v.on : v.off }) : v.phoneLater}
+          </p>
           {ent.voiceBlocked ? (
             <p role="alert" className="mt-3 rounded-lg border border-warning bg-warning-surface p-3 text-sm">
               {v.blocked}{' '}

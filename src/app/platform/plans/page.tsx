@@ -90,6 +90,7 @@ export default async function PlansPage() {
                 <div className="flex flex-wrap gap-x-6">
                   <CheckboxRow name="chat" label={text.chat} defaultChecked={plan.features.chat} />
                   <CheckboxRow name="voice" label={text.voice} defaultChecked={plan.features.voice} />
+                  <CheckboxRow name="phone" label={text.phone} defaultChecked={plan.features.phone} />
                   <CheckboxRow
                     name="reportsExport"
                     label={text.reportsExport}

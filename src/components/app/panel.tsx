@@ -7,8 +7,10 @@ export function Panel({
   description,
   actions,
   className,
+  id,
   children,
 }: {
+  id?: string;
   title?: string;
   description?: React.ReactNode;
   actions?: React.ReactNode;
@@ -16,7 +18,7 @@ export function Panel({
   children: React.ReactNode;
 }) {
   return (
-    <section className={cn('rounded-2xl border bg-card p-5 shadow-card sm:p-6', className)}>
+    <section id={id} className={cn('rounded-2xl border bg-card p-5 shadow-card sm:p-6', className)}>
       {title ? (
         <div className="mb-5 flex flex-wrap items-start justify-between gap-3">
           <div className="min-w-0">

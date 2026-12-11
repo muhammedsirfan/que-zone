@@ -1,7 +1,9 @@
 import { randomUUID } from 'node:crypto';
 import { beforeAll, describe, expect, it, vi } from 'vitest';
 import { handleEvent, LogChannel, sendTrackingLink } from '@/server/services/notifications';
+import { listPlans, startSubscription } from '@/server/services/billing';
 import { createEstimate, recordInspection } from '@/server/services/records';
+import { makePlatformContext } from '@/server/services/tenancy';
 import { createTicket, listServiceTypes } from '@/server/services/tickets';
 import { makeBusiness, makeUser, rawSql, sql, type TestUser } from '../fixtures';
 import { makeTicket } from '../fixtures/data';
@@ -103,13 +105,21 @@ describe('customer emails from events', () => {
   it('tells the customer about each step once, even when a failed test sends the ticket back', async () => {
     const ticket = await ticketWithEmail();
     const step = (to: string) =>
-      handleEvent({ id: randomUUID(), type: 'ticket.stage_changed', aggregateId: ticket.id, payload: { to } });
+      handleEvent({
+        id: randomUUID(),
+        type: 'ticket.stage_changed',
+        aggregateId: ticket.id,
+        payload: { to },
+      });
     await step('repair');
     await step('testing');
     await step('repair');
     await step('testing');
     const log = await logFor(ticket.id);
-    expect(log.map((row) => (row.payload_redacted as { stage?: string }).stage)).toEqual(['repair', 'testing']);
+    expect(log.map((row) => (row.payload_redacted as { stage?: string }).stage)).toEqual([
+      'repair',
+      'testing',
+    ]);
   });
 
   it('puts the estimate total in the "estimate ready" email', async () => {
@@ -135,6 +145,29 @@ describe('customer emails from events', () => {
       send.mockRestore();
     }
     expect((await logFor(id)).at(-1)?.template_key).toBe('estimate_ready');
+  });
+
+  it('a Standard company emails both the call and the chat links, with the phone switch off (M36, Q150)', async () => {
+    const standard = (await listPlans()).find((p) => p.key === 'standard')!;
+    const company = await makeBusiness();
+    const owner = await makeUser(company, 'admin');
+    await startSubscription(makePlatformContext(randomUUID()), company, {
+      planId: standard.id,
+      bandId: standard.bands[0]!.id,
+      trialDays: 0,
+    });
+    const tech = await makeUser(company, 'technician');
+    const ticket = await makeTicket(company, { technicianId: tech.userId });
+    await rawSql(sql`update customers set email = 'sam@example.com' where id = ${ticket.customerId}`);
+    const send = vi.spyOn(LogChannel, 'send');
+    try {
+      await move(owner.actor, ticket.id, 'intake', 'inspection');
+      const message = send.mock.calls.at(-1)?.[0];
+      expect(message?.text).toMatch(/\/t\/[^\s]+\/call/);
+      expect(message?.text).toMatch(/\/t\/[^\s]+\/chat/);
+    } finally {
+      send.mockRestore();
+    }
   });
 
   it('ignores a ticket that does not exist', async () => {

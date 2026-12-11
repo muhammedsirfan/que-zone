@@ -97,6 +97,7 @@ export interface EntitlementInput {
 export interface PlanFeatureFlags {
   chat: boolean;
   voice: boolean;
+  phone: boolean;
   reportsExport: boolean;
 }
 
@@ -136,7 +137,7 @@ export function entitlements(input: EntitlementInput): Entitlements {
     return {
       managed: false,
       status: 'active',
-      features: { chat: false, voice: false, reportsExport: false },
+      features: { chat: false, voice: false, phone: false, reportsExport: false },
       staffLimit: null,
       staffCount: input.staffCount,
       voiceBlocked: true,

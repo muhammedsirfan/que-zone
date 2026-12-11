@@ -11,6 +11,7 @@ import {
   type Plan,
 } from '@/server/services/billing';
 import { makePlatformContext } from '@/server/services/tenancy';
+import { isWebCallOpen } from '@/server/services/voice';
 import { makeBusiness, rawSql, sql } from '../fixtures';
 import { makeTicket } from '../fixtures/data';
 
@@ -59,15 +60,16 @@ describe('the three plans', () => {
       [4, 7, 69900],
       [8, 10, 94900],
     ]);
-    expect(plans.basic.features).toEqual({ chat: false, voice: false, reportsExport: false });
+    expect(plans.basic.features).toEqual({ chat: false, voice: false, phone: false, reportsExport: false });
+    // M36 (Q149): Standard has the chat and the web call; Premium adds real phone calls.
     expect(plans.standard).toMatchObject({
-      features: { chat: true, voice: false, reportsExport: true },
+      features: { chat: true, voice: true, phone: false, reportsExport: true },
       includedChats: 300,
-      includedVoiceMinutes: 0,
+      includedVoiceMinutes: 100,
       chatPriceMinor: 25,
     });
     expect(plans.premium).toMatchObject({
-      features: { chat: true, voice: true, reportsExport: true },
+      features: { chat: true, voice: true, phone: true, reportsExport: true },
       includedChats: 300,
       includedVoiceMinutes: 100,
     });
@@ -76,6 +78,13 @@ describe('the three plans', () => {
   it('Basic offers no AI chat', async () => {
     const { businessId } = await company('basic');
     expect(await isChatOpen(businessId)).toBe(false);
+  });
+
+  it('Standard offers the chat and the web call but not phone calls (M36)', async () => {
+    const { businessId } = await company('standard');
+    expect(await isChatOpen(businessId)).toBe(true);
+    expect(await isWebCallOpen(businessId)).toBe(true);
+    expect((await getEntitlements(businessId)).features.phone).toBe(false);
   });
 });
 

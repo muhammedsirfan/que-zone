@@ -1,5 +1,12 @@
 import { and, desc, eq, ne, sql } from 'drizzle-orm';
-import { businesses, customers, estimates, notificationLog, tickets, workflowStages } from '@/server/db/schema';
+import {
+  businesses,
+  customers,
+  estimates,
+  notificationLog,
+  tickets,
+  workflowStages,
+} from '@/server/db/schema';
 import { withSystem } from '@/server/db/system';
 import { withActor } from '@/server/db/with-actor';
 import { ConflictError, NotFoundError } from '@/server/lib/errors';
@@ -9,7 +16,7 @@ import { assertCanOnTicket, type ActorContext } from '@/server/services/permissi
 import { trackingUrl } from '@/server/services/qr';
 import { toBranding } from '@/server/services/tenancy';
 import { isChatOpen } from '@/server/services/billing';
-import { isVoiceOpen } from '@/server/services/voice';
+import { isWebCallOpen } from '@/server/services/voice';
 import { formatMoney } from '@/shared/domain/money';
 import { BusinessSettingsSchema } from '@/shared/schemas/tenancy';
 import { STRINGS } from '@/shared/strings/en';
@@ -85,7 +92,7 @@ async function assistantOffered(businessId: string): Promise<{ chat: boolean; ca
   if (!getEnv().GEMINI_API_KEY) return { chat: false, call: false };
   const [chat, call] = await Promise.all([
     isChatOpen(businessId).catch(() => false),
-    isVoiceOpen(businessId).catch(() => false),
+    isWebCallOpen(businessId).catch(() => false),
   ]);
   return { chat, call };
 }
@@ -242,8 +249,7 @@ export async function handleEvent(event: EventLike): Promise<void> {
         eventId: event.id,
         estimateTotal: await estimateTotal(ctx),
       });
-    }
-    else if (to === 'handover') await deliver(ctx, 'ready_for_pickup', { eventId: event.id });
+    } else if (to === 'handover') await deliver(ctx, 'ready_for_pickup', { eventId: event.id });
     else if (!stage.closesOnEnter) {
       await deliver(ctx, 'stage_changed', {
         eventId: event.id,

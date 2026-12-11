@@ -1,9 +1,11 @@
 import type { Metadata } from 'next';
+import Link from 'next/link';
 import { cache } from 'react';
 import { ActionForm } from '@/components/app/action-form';
 import { CheckboxRow, FormRow, NativeSelect } from '@/components/app/form';
 import { PageHeader } from '@/components/app/page-header';
 import { Panel } from '@/components/app/panel';
+import { buttonVariants } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { requirePlatformAdmin } from '@/server/auth/platform';
 import type { PlatformContext } from '@/server/services/tenancy';
@@ -85,6 +87,14 @@ export default async function CompanyPage({ params, searchParams }: PageProps<'/
           </span>
         }
         description={[company.businessType, company.slug, sub?.planName].filter(Boolean).join(' · ')}
+        actions={
+          <Link
+            href={`/platform/companies/${id}?tab=billing#plan`}
+            className={buttonVariants({ className: 'h-11 px-4' })}
+          >
+            {sub ? STRINGS.platform.picker.changeTitle : text.start}
+          </Link>
+        }
       />
       {company.warnings.length > 0 ? (
         <div role="alert" className="rounded-lg border border-warning bg-warning-surface p-4 text-sm">
@@ -150,9 +160,9 @@ export default async function CompanyPage({ params, searchParams }: PageProps<'/
 
       {tab === 'billing' ? (
         !sub ? (
-          <Panel title={text.start}>
+          <Panel id="plan" title={text.start} className="scroll-mt-6">
             <ActionForm action={startSubscriptionAction.bind(null, id)} submit={text.start}>
-              <PlanBandSelect id="start-plan" plans={plans} />
+              <PlanBandSelect plans={plans} staffCount={company.staffCount} />
               <FormRow id="start-trial" label={STRINGS.platform.trialDays}>
                 <Input
                   id="start-trial"
@@ -185,10 +195,7 @@ export default async function CompanyPage({ params, searchParams }: PageProps<'/
                   })}
                 />
               </dl>
-              <div className="grid gap-6 md:grid-cols-2">
-                <ActionForm action={changePlanAction.bind(null, id)} submit={text.change}>
-                  <PlanBandSelect id="change-plan" plans={plans} value={`${sub.planId}:${sub.bandId}`} />
-                </ActionForm>
+              <div>
                 {company.status === 'trialing' ? (
                   <ActionForm action={extendTrialAction.bind(null, id)} submit={text.extend}>
                     <FormRow id="extend-days" label={text.days}>
@@ -217,6 +224,30 @@ export default async function CompanyPage({ params, searchParams }: PageProps<'/
                   />
                 )}
               </div>
+            </Panel>
+
+            <Panel
+              id="plan"
+              className="scroll-mt-6"
+              title={STRINGS.platform.picker.changeTitle}
+              description={STRINGS.platform.picker.changeHint}
+            >
+              <ActionForm
+                action={changePlanAction.bind(null, id)}
+                submit={STRINGS.platform.picker.changeSubmit}
+                confirm={STRINGS.platform.picker.changeConfirm}
+              >
+                <PlanBandSelect
+                  plans={plans}
+                  current={{
+                    planId: sub.planId,
+                    bandId: sub.bandId,
+                    monthlyPriceMinor: sub.monthlyPriceMinor,
+                    currency: sub.currency,
+                  }}
+                  staffCount={company.staffCount}
+                />
+              </ActionForm>
             </Panel>
 
             <Panel title={b.invoices}>

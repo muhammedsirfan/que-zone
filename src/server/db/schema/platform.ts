@@ -98,7 +98,7 @@ export const plans = pgTable('plans', {
   key: text('key').notNull().unique(),
   name: text('name').notNull(),
   description: text('description').notNull().default(''),
-  /** `PlanFeaturesSchema`: `{ chat, voice, reportsExport }`. */
+  /** `PlanFeaturesSchema`: `{ chat, voice, phone, reportsExport }`. */
   features: jsonb('features').notNull().default({}),
   /** AI chats a month in the price (M34); more are taken from credits at `chat_price_minor`. */
   includedChats: integer('included_chats').notNull().default(0),

@@ -57,7 +57,7 @@ describe('entitlements', () => {
       autoBlock: true,
       usageCapMinor: null,
     },
-    features: { chat: false, voice: true, reportsExport: true },
+    features: { chat: false, voice: true, phone: false, reportsExport: true },
     maxStaff: 5,
     staffCount: 3,
     balanceMinor: 10000,
@@ -113,7 +113,7 @@ describe('entitlements', () => {
     expect(suspended).toMatchObject({ status: 'suspended', voiceBlocked: true });
     const starter = entitlements({
       ...base,
-      features: { chat: false, voice: false, reportsExport: false },
+      features: { chat: false, voice: false, phone: false, reportsExport: false },
       balanceMinor: 0,
     });
     expect(starter.voiceBlocked).toBe(true);
@@ -145,7 +145,7 @@ describe('included use and credits (M34)', () => {
       autoBlock: true,
       usageCapMinor: null,
     },
-    features: { chat: true, voice: false, reportsExport: true },
+    features: { chat: true, voice: false, phone: false, reportsExport: true },
     included: { chats: 300, voiceMinutes: 0 },
     used: { chats: 10, voiceMinutes: 0 },
     maxStaff: 3,
@@ -173,7 +173,7 @@ describe('included use and credits (M34)', () => {
   it('voice stays open at zero credit while included minutes are left (Premium)', () => {
     const premium = {
       ...standard,
-      features: { chat: true, voice: true, reportsExport: true },
+      features: { chat: true, voice: true, phone: false, reportsExport: true },
       included: { chats: 300, voiceMinutes: 100 },
     };
     expect(entitlements({ ...premium, used: { chats: 0, voiceMinutes: 99 } }).voiceBlocked).toBe(false);
@@ -183,7 +183,7 @@ describe('included use and credits (M34)', () => {
   it('Basic has neither chat nor voice, and no credit warnings', () => {
     const basic = entitlements({
       ...standard,
-      features: { chat: false, voice: false, reportsExport: false },
+      features: { chat: false, voice: false, phone: false, reportsExport: false },
       included: { chats: 0, voiceMinutes: 0 },
     });
     expect(basic).toMatchObject({ chatBlocked: true, voiceBlocked: true, warnings: [] });

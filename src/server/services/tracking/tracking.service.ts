@@ -22,7 +22,7 @@ import { getPublicStatus, resolveToken, type PublicTicketStatus } from '@/server
 import { hit } from '@/server/services/ratelimit';
 import { recordApproval } from '@/server/services/records';
 import { getBusiness } from '@/server/services/tenancy';
-import { isVoiceOpen } from '@/server/services/voice';
+import { isWebCallOpen } from '@/server/services/voice';
 import { getAvailableTransitions } from '@/server/services/workflow';
 import { formatDateTime, toZonedInput } from '@/shared/domain/dates';
 import { formatMoney } from '@/shared/domain/money';
@@ -166,7 +166,7 @@ export async function getView(token: string): Promise<TrackingView | null> {
           }
         : null,
       callbackRequested: data.open.length > 0,
-      voiceCall: await isVoiceOpen(found.businessId),
+      voiceCall: await isWebCallOpen(found.businessId),
     },
   };
 }

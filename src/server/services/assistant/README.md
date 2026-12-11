@@ -4,7 +4,8 @@ The customer assistant on the tracking link `/t/{token}`: a text chat (M31) and,
 web call (M32). Design: `docs/superpowers/specs/2026-12-10-customer-assistant-design.md`; provider choice Q133.
 
 - `openAssistant(token)`: the ticket's public view plus the company's languages and greetings. Refused without
-  `GEMINI_API_KEY`, when the company's voice agent is not open (plan, switch, balance), or for a dead link.
+  `GEMINI_API_KEY`, when the plan or credits do not allow that kind (chat: `features.chat`; call:
+  `features.voice`, Standard and up, Q149), or for a dead link. The phone switch does not apply (Q150).
 - `chat(token, input)`: one turn on `GEMINI_CHAT_MODEL`; the browser sends the last 12 messages, nothing is
   stored; 30 turns per ticket per 10 minutes.
 - `buildFacts(view)` and `systemPrompt(...)`: what the model is told. Facts come only from `tracking.getView`, the

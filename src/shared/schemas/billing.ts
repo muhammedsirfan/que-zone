@@ -16,7 +16,10 @@ const money = (max: number) =>
 export const PlanFeaturesSchema = z
   .object({
     chat: z.boolean().default(false),
+    /** The AI web call on the customer's tracking link (Standard and up, Q149). */
     voice: z.boolean().default(false),
+    /** Real phone calls through the agent API (Premium, Q150; coming soon, Q153). */
+    phone: z.boolean().default(false),
     reportsExport: z.boolean().default(false),
   })
   .prefault({});
@@ -28,6 +31,7 @@ export const PlanSchema = z.object({
   description: z.string().trim().max(200).default(''),
   chat: checkbox.default(false),
   voice: checkbox.default(false),
+  phone: checkbox.default(false),
   reportsExport: checkbox.default(false),
   isActive: checkbox.default(false),
   includedChats: z.coerce.number().int().min(0).max(100_000).default(0),

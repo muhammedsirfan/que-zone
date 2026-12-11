@@ -99,15 +99,22 @@ async function planAudit(tx: Tx, platform: PlatformContext, action: string, id: 
 }
 
 export async function savePlan(platform: PlatformContext, raw: unknown): Promise<void> {
-  const { id, chat, voice, reportsExport, chatPrice, ...values } = PlanSchema.parse(raw);
+  const { id, chat, voice, phone, reportsExport, chatPrice, ...values } = PlanSchema.parse(raw);
   await withSystem(async (tx) => {
     const [row] = await tx
       .update(plans)
-      .set({ ...values, chatPriceMinor: chatPrice, features: { chat, voice, reportsExport } })
+      .set({ ...values, chatPriceMinor: chatPrice, features: { chat, voice, phone, reportsExport } })
       .where(eq(plans.id, id))
       .returning({ id: plans.id });
     if (!row) throw new NotFoundError();
-    await planAudit(tx, platform, 'plan.update', id, { ...values, chatPrice, chat, voice, reportsExport });
+    await planAudit(tx, platform, 'plan.update', id, {
+      ...values,
+      chatPrice,
+      chat,
+      voice,
+      phone,
+      reportsExport,
+    });
   });
 }
 
