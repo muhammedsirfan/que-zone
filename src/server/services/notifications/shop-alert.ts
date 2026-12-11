@@ -2,8 +2,11 @@ import { fill, type Vocabulary } from '@/shared/domain/vocabulary';
 import { fmt, STRINGS } from '@/shared/strings/en';
 import { emailButton, emailFacts, emailFrame, emailText } from './email-layout';
 
+/** A call-back request, a customer message, or the customer's decision on an estimate (Q159). */
+export type ShopAlertKind = 'callback' | 'message' | 'approved' | 'rejected';
+
 export interface ShopAlertInput {
-  kind: 'callback' | 'message';
+  kind: ShopAlertKind;
   vocabulary: Vocabulary;
   businessName: string;
   ticketNumber: string;
@@ -11,24 +14,28 @@ export interface ShopAlertInput {
   /** The customer's message, or the note on a call-back request. Customer text: always escaped. */
   text: string | null;
   preferredTime: string | null;
+  /** The estimate total, formatted, for a decision. */
+  estimateTotal?: string;
   /** The ticket in the staff app. */
   ticketUrl: string;
 }
 
 /**
- * The email the company gets when a customer asks for a call back or writes to the shop (M38, Q154). Goes to
+ * The email the company gets when a customer asks for a call back, writes to the shop (M38, Q154), or approves
+ * or declines an estimate from the status page (Q159). Goes to
  * the company's own contact address, so it may name the customer; it never carries their phone or email.
  */
 export function renderShopAlert(input: ShopAlertInput) {
   const t = STRINGS.email.shopAlert;
   const say = (template: string) =>
     fmt(fill(template, input.vocabulary), { number: input.ticketNumber, customer: input.customerName });
-  const subject = say(input.kind === 'callback' ? t.callbackSubject : t.messageSubject);
-  const intro = say(input.kind === 'callback' ? t.callbackBody : t.messageBody);
+  const subject = say(t[`${input.kind}Subject`]);
+  const intro = say(t[`${input.kind}Body`]);
   const open = say(t.open);
   const facts = [
     { label: say(t.ticket), value: input.ticketNumber },
     { label: t.customer, value: input.customerName },
+    ...(input.estimateTotal ? [{ label: say(t.estimate), value: input.estimateTotal }] : []),
     ...(input.preferredTime ? [{ label: t.preferred, value: input.preferredTime }] : []),
   ];
   const textLines = [

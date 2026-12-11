@@ -48,12 +48,13 @@ describe('platformNav', () => {
       ['/platform/plans', '/platform/business-types'],
       ['/platform/activity', '/platform/system'],
     ]);
-    expect(nav.primary?.href).toBe('/platform/new');
+    expect(nav.primary).toBeUndefined();
+    expect(hrefs(nav.bottom)).toContain('/platform/new');
     const items = nav.groups.flatMap((g) => g.items);
     expect(items.find((i) => i.href === '/platform/companies')?.badge).toBe('7');
     // Nothing due shows no badge at all.
     expect(items.find((i) => i.href === '/platform/billing')?.badge).toBeUndefined();
-    expect(activeHref([...items, nav.primary!], '/platform/companies/abc')).toBe('/platform/companies');
+    expect(activeHref(items, '/platform/companies/abc')).toBe('/platform/companies');
   });
 });
 

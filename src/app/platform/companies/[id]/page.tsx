@@ -1,3 +1,4 @@
+import { ChevronDown } from 'lucide-react';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { cache } from 'react';
@@ -59,7 +60,9 @@ type Tab = (typeof TABS)[number];
 export default async function CompanyPage({ params, searchParams }: PageProps<'/platform/companies/[id]'>) {
   const { context } = await requirePlatformAdmin();
   const { id } = await params;
-  const asked = one((await searchParams).tab);
+  const query = await searchParams;
+  const asked = one(query.tab);
+  const openChange = one(query.change) === '1';
   const tab: Tab = (TABS as readonly string[]).includes(asked) ? (asked as Tab) : 'overview';
   const [company, plans, activity, admin] = await Promise.all([
     orNotFound(loadCompany(context, id)),
@@ -89,7 +92,7 @@ export default async function CompanyPage({ params, searchParams }: PageProps<'/
         description={[company.businessType, company.slug, sub?.planName].filter(Boolean).join(' · ')}
         actions={
           <Link
-            href={`/platform/companies/${id}?tab=billing#plan`}
+            href={`/platform/companies/${id}?tab=billing&change=1#plan`}
             className={buttonVariants({ className: 'h-11 px-4' })}
           >
             {sub ? STRINGS.platform.picker.changeTitle : text.start}
@@ -116,12 +119,27 @@ export default async function CompanyPage({ params, searchParams }: PageProps<'/
 
       {tab === 'overview' ? (
         <Panel title={text.activity}>
+          <dl className="mb-5 grid grid-cols-2 gap-3 border-b pb-5 text-sm sm:grid-cols-4">
+            <Fact label={text.plan} value={sub ? sub.planName : o.noPlan} />
+            <Fact
+              label={sub?.trialEndsAt && company.status === 'trialing' ? text.trialEnds : text.periodEnds}
+              value={
+                !sub
+                  ? STRINGS.common.none
+                  : sub.trialEndsAt && company.status === 'trialing'
+                    ? formatDateTime(sub.trialEndsAt)
+                    : formatDate(sub.currentPeriodEnd)
+              }
+            />
+            <Fact label={text.admin} value={admin?.email ?? STRINGS.common.none} />
+            <Fact label={text.created} value={formatDateTime(company.createdAt)} />
+          </dl>
           <dl className="grid grid-cols-2 gap-3 text-sm sm:grid-cols-4">
             <Fact
               label={o.staff}
               value={
                 company.staffLimit === null
-                  ? String(company.staffCount)
+                  ? fmt(o.staffNoLimit, { count: company.staffCount })
                   : fmt(o.staffOf, { count: company.staffCount, limit: company.staffLimit })
               }
             />
@@ -183,17 +201,24 @@ export default async function CompanyPage({ params, searchParams }: PageProps<'/
                 <Fact label={b.plan} value={sub.planName} />
                 <Fact label={b.band} value={fmt(b.staffRange, { min: sub.minStaff, max: sub.maxStaff })} />
                 <Fact label={b.priceLabel} value={fmt(b.price, { price: money(sub.monthlyPriceMinor) })} />
-                <Fact
-                  label={b.trialEnds}
-                  value={sub.trialEndsAt ? formatDateTime(sub.trialEndsAt) : STRINGS.common.none}
-                />
-                <Fact
-                  label={b.period}
-                  value={fmt(b.periodRange, {
-                    start: formatDate(sub.currentPeriodStart),
-                    end: formatDate(sub.currentPeriodEnd),
-                  })}
-                />
+                {company.status === 'trialing' && sub.trialEndsAt ? (
+                  <Fact
+                    label={text.trial}
+                    value={fmt(text.trialRange, {
+                      start: formatDate(sub.currentPeriodStart),
+                      end: formatDateTime(sub.trialEndsAt),
+                    })}
+                    note={text.trialBilling}
+                  />
+                ) : (
+                  <Fact
+                    label={b.period}
+                    value={fmt(b.periodRange, {
+                      start: formatDate(sub.currentPeriodStart),
+                      end: formatDate(sub.currentPeriodEnd),
+                    })}
+                  />
+                )}
               </dl>
               <div>
                 {company.status === 'trialing' ? (
@@ -212,43 +237,40 @@ export default async function CompanyPage({ params, searchParams }: PageProps<'/
                   </ActionForm>
                 ) : null}
               </div>
-              <div className="mt-5 border-t pt-4">
-                {company.status === 'suspended' ? (
-                  <ActionForm action={reactivateAction.bind(null, id)} submit={text.reactivate} />
-                ) : (
-                  <ActionForm
-                    action={suspendAction.bind(null, id)}
-                    submit={text.suspend}
-                    variant="destructive"
-                    confirm={text.suspendConfirm}
-                  />
-                )}
-              </div>
             </Panel>
 
-            <Panel
+            <details
               id="plan"
-              className="scroll-mt-6"
-              title={STRINGS.platform.picker.changeTitle}
-              description={STRINGS.platform.picker.changeHint}
+              open={openChange}
+              className="group/change scroll-mt-6 rounded-2xl border bg-card shadow-card"
             >
-              <ActionForm
-                action={changePlanAction.bind(null, id)}
-                submit={STRINGS.platform.picker.changeSubmit}
-                confirm={STRINGS.platform.picker.changeConfirm}
-              >
-                <PlanBandSelect
-                  plans={plans}
-                  current={{
-                    planId: sub.planId,
-                    bandId: sub.bandId,
-                    monthlyPriceMinor: sub.monthlyPriceMinor,
-                    currency: sub.currency,
-                  }}
-                  staffCount={company.staffCount}
+              <summary className="flex min-h-14 cursor-pointer items-center justify-between gap-3 px-5 text-base font-medium">
+                {text.showChange}
+                <ChevronDown
+                  aria-hidden
+                  className="size-4 transition-transform group-open/change:rotate-180"
                 />
-              </ActionForm>
-            </Panel>
+              </summary>
+              <div className="border-t p-5">
+                <p className="mb-4 text-sm text-muted-foreground">{STRINGS.platform.picker.changeHint}</p>
+                <ActionForm
+                  action={changePlanAction.bind(null, id)}
+                  submit={STRINGS.platform.picker.changeSubmit}
+                  confirm={STRINGS.platform.picker.changeConfirm}
+                >
+                  <PlanBandSelect
+                    plans={plans}
+                    current={{
+                      planId: sub.planId,
+                      bandId: sub.bandId,
+                      monthlyPriceMinor: sub.monthlyPriceMinor,
+                      currency: sub.currency,
+                    }}
+                    staffCount={company.staffCount}
+                  />
+                </ActionForm>
+              </div>
+            </details>
 
             <Panel title={b.invoices}>
               <p className="mb-3 text-sm text-muted-foreground">
@@ -292,6 +314,28 @@ export default async function CompanyPage({ params, searchParams }: PageProps<'/
               </ul>
             </Panel>
 
+            <section
+              aria-labelledby="danger-zone"
+              className="rounded-2xl border border-destructive/40 bg-card p-5 shadow-card"
+            >
+              <h2 id="danger-zone" className="text-base font-medium text-destructive">
+                {text.danger}
+              </h2>
+              <p className="mt-1 mb-4 text-sm text-muted-foreground">
+                {company.status === 'suspended' ? text.suspendedHint : text.dangerHint}
+              </p>
+              {company.status === 'suspended' ? (
+                <ActionForm action={reactivateAction.bind(null, id)} submit={text.reactivate} />
+              ) : (
+                <ActionForm
+                  action={suspendAction.bind(null, id)}
+                  submit={text.suspend}
+                  variant="destructive"
+                  confirm={text.suspendConfirm}
+                />
+              )}
+            </section>
+
             <Panel title={text.history}>
               <ul className="flex flex-col gap-1 text-sm">
                 {company.events.map((event, index) => (
@@ -312,7 +356,11 @@ export default async function CompanyPage({ params, searchParams }: PageProps<'/
         sub ? (
           <>
             <Panel title={text.voice}>
-              <ActionForm action={voiceSettingsAction.bind(null, id)} submit={STRINGS.common.save}>
+              <ActionForm
+                action={voiceSettingsAction.bind(null, id)}
+                submit={STRINGS.common.save}
+                className="group/voice flex flex-col gap-4"
+              >
                 <div className="grid gap-4 sm:grid-cols-2">
                   <FormRow id="voice-mode" label={text.mode}>
                     <NativeSelect id="voice-mode" name="voiceBillingMode" defaultValue={sub.voiceBillingMode}>
@@ -330,28 +378,35 @@ export default async function CompanyPage({ params, searchParams }: PageProps<'/
                       defaultValue={major(sub.voiceRateMinorPerMin)}
                     />
                   </FormRow>
-                  <FormRow id="voice-threshold" label={fmt(text.threshold, { currency })}>
-                    <Input
-                      id="voice-threshold"
-                      name="lowBalanceThreshold"
-                      type="number"
-                      step="0.01"
-                      min={0}
-                      defaultValue={major(sub.lowBalanceThresholdMinor)}
-                    />
-                  </FormRow>
-                  <FormRow id="voice-cap" label={fmt(text.cap, { currency })}>
-                    <Input
-                      id="voice-cap"
-                      name="usageCap"
-                      type="number"
-                      step="0.01"
-                      min={0}
-                      defaultValue={major(sub.usageCapMinor)}
-                    />
-                  </FormRow>
+                  {/* Prepaid only: a balance to warn about. On the invoice, a cap instead. */}
+                  <div className="group-has-[option[value=usage]:checked]/voice:hidden">
+                    <FormRow id="voice-threshold" label={fmt(text.threshold, { currency })}>
+                      <Input
+                        id="voice-threshold"
+                        name="lowBalanceThreshold"
+                        type="number"
+                        step="0.01"
+                        min={0}
+                        defaultValue={major(sub.lowBalanceThresholdMinor)}
+                      />
+                    </FormRow>
+                  </div>
+                  <div className="group-has-[option[value=prepaid]:checked]/voice:hidden">
+                    <FormRow id="voice-cap" label={fmt(text.cap, { currency })}>
+                      <Input
+                        id="voice-cap"
+                        name="usageCap"
+                        type="number"
+                        step="0.01"
+                        min={0}
+                        defaultValue={major(sub.usageCapMinor)}
+                      />
+                    </FormRow>
+                  </div>
                 </div>
-                <CheckboxRow name="autoBlock" label={text.autoBlock} defaultChecked={sub.autoBlock} />
+                <div className="group-has-[option[value=usage]:checked]/voice:hidden">
+                  <CheckboxRow name="autoBlock" label={text.autoBlock} defaultChecked={sub.autoBlock} />
+                </div>
               </ActionForm>
             </Panel>
 
@@ -402,11 +457,12 @@ export default async function CompanyPage({ params, searchParams }: PageProps<'/
   );
 }
 
-function Fact({ label, value }: { label: string; value: string }) {
+function Fact({ label, value, note }: { label: string; value: string; note?: string }) {
   return (
     <div>
       <dt className="text-xs text-muted-foreground">{label}</dt>
       <dd className="tabular-nums">{value}</dd>
+      {note ? <dd className="text-xs text-muted-foreground">{note}</dd> : null}
     </div>
   );
 }

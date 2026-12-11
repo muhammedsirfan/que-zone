@@ -1,6 +1,7 @@
 import { Plus } from 'lucide-react';
 import type { Metadata } from 'next';
 import Link from 'next/link';
+import { AutoSubmitForm } from '@/components/app/auto-submit-form';
 import { FormRow, NativeSelect } from '@/components/app/form';
 import { PageHeader } from '@/components/app/page-header';
 import { Button, buttonVariants } from '@/components/ui/button';
@@ -96,9 +97,9 @@ export default async function CompaniesPage(props: PageProps<'/platform/companie
           </Link>
         }
       />
-      <form
+      <AutoSubmitForm
         action="/platform/companies"
-        className="mb-4 grid gap-3 rounded-2xl border bg-card p-4 shadow-card sm:grid-cols-2 lg:grid-cols-[minmax(0,2fr)_repeat(4,minmax(0,1fr))_auto] lg:items-end"
+        className="mb-4 grid gap-3 rounded-2xl border bg-card p-4 shadow-card sm:grid-cols-2 lg:grid-cols-[minmax(12rem,2fr)_repeat(4,minmax(9.5rem,1fr))_auto] lg:items-end"
       >
         <FormRow id="company-q" label={o.find}>
           <Input
@@ -152,7 +153,7 @@ export default async function CompaniesPage(props: PageProps<'/platform/companie
         <Button type="submit" className="h-11 px-5">
           {text.filter}
         </Button>
-      </form>
+      </AutoSubmitForm>
 
       <p className="mb-3 flex flex-wrap items-center gap-3 text-sm text-muted-foreground">
         <span aria-live="polite">{fmt(text.count, { n: matching.length })}</span>
@@ -161,7 +162,7 @@ export default async function CompaniesPage(props: PageProps<'/platform/companie
             href="/platform/companies"
             className="inline-flex min-h-11 items-center font-medium text-primary"
           >
-            {o.showAll}
+            {text.clear}
           </Link>
         ) : null}
       </p>
@@ -201,15 +202,17 @@ export default async function CompaniesPage(props: PageProps<'/platform/companie
               </td>
               <td className={`${cell} tabular-nums`}>
                 {company.staffLimit === null
-                  ? company.staffCount
+                  ? fmt(o.staffNoLimit, { count: company.staffCount })
                   : fmt(o.staffOf, { count: company.staffCount, limit: company.staffLimit })}
               </td>
               <td className={`${cell} tabular-nums`}>{company.openTickets}</td>
               <td className={`${cell} tabular-nums`}>{company.ticketsThisMonth}</td>
               <td className={`${cell} tabular-nums`}>
-                {company.voiceFeature
-                  ? formatMoney(company.balanceMinor, company.subscription?.currency ?? 'AED')
-                  : '–'}
+                {company.voiceFeature ? (
+                  formatMoney(company.balanceMinor, company.subscription?.currency ?? 'AED')
+                ) : (
+                  <span className="text-xs text-muted-foreground">{o.noVoice}</span>
+                )}
               </td>
               <td className={`${cell} text-muted-foreground`}>
                 {formatDay(company.lastActivityAt) ?? o.never}

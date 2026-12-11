@@ -1,8 +1,9 @@
-import { beforeAll, describe, expect, it } from 'vitest';
+import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { addNote } from '@/server/services/notes';
 import { completeTicket } from '@/server/services/workflow';
 import { getTrackingUrl } from '@/server/services/qr';
-import { correctRecord, createEstimate, recordInspection } from '@/server/services/records';
+import { LogChannel } from '@/server/services/notifications';
+import { correctRecord, createEstimate, recordApproval, recordInspection } from '@/server/services/records';
 import {
   decide,
   getView,
@@ -153,6 +154,49 @@ describe('the customer decides', () => {
     await expect(
       decide('nonsense', { estimateId: crypto.randomUUID(), decision: 'approved', name: 'Mona' }),
     ).rejects.toMatchObject({ code: 'QZ_NOT_FOUND' });
+  });
+});
+
+describe('the shop hears about the decision (Q159)', () => {
+  beforeAll(async () => {
+    await rawSql(sql`update businesses
+      set branding = jsonb_set(branding, '{contact}', '{"email": "shop@example.com"}'::jsonb)
+      where id = ${businessId}`);
+  });
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+  const shopMail = (send: { mock: { calls: { to: string; subject: string; text: string }[][] } }) =>
+    send.mock.calls.map((c) => c[0]!).find((m) => m.to === 'shop@example.com');
+
+  it('emails the shop when the customer approves on the status page', async () => {
+    const { token, estimateId } = await atApproval();
+    const send = vi.spyOn(LogChannel, 'send');
+    await decide(token, { estimateId, decision: 'approved', name: 'Mona' });
+    const alert = shopMail(send);
+    expect(alert?.subject).toMatch(/approved the estimate/);
+    expect(alert?.text).toContain('AED');
+    expect(alert?.text).toMatch(/\/tickets\/[0-9a-f-]{36}/);
+  });
+
+  it('emails the shop when the customer declines', async () => {
+    const { token, estimateId } = await atApproval();
+    const send = vi.spyOn(LogChannel, 'send');
+    await decide(token, { estimateId, decision: 'rejected', name: 'Mona' });
+    expect(shopMail(send)?.subject).toMatch(/declined the estimate/);
+  });
+
+  it('sends no shop email when staff record the decision themselves', async () => {
+    const { id, estimateId } = await atApproval();
+    const send = vi.spyOn(LogChannel, 'send');
+    await recordApproval(admin.actor, {
+      ticketId: id,
+      estimateId,
+      decision: 'approved',
+      decidedByName: 'Mona',
+      decidedAt: '2026-03-05T10:00',
+    });
+    expect(shopMail(send)).toBeUndefined();
   });
 });
 

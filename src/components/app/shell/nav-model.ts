@@ -175,7 +175,7 @@ export function platformNav(text: Text, counts: { companies?: number; invoicesDu
       { key: 'catalogue', label: text.nav.groups.catalogue, items: [plans, types] },
       { key: 'system', label: text.nav.groups.system, items: [activity, system] },
     ],
-    primary: create,
+    // The dashboard and Companies headers carry "New company": the sidebar does not repeat it.
     bottom: [dashboard, companies, billing, create],
   };
 }

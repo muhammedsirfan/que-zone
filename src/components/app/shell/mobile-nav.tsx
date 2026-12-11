@@ -36,7 +36,7 @@ export function MobileNav({
 
   return (
     <>
-      <header className="sticky top-0 z-30 flex items-center gap-2 border-b bg-card/95 px-3 py-2 backdrop-blur lg:hidden print:hidden">
+      <header className="sticky top-0 z-30 flex items-center gap-2 border-b bg-card px-3 py-2 lg:hidden print:hidden">
         <button
           type="button"
           onClick={() => setOpen(true)}

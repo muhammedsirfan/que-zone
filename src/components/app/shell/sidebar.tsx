@@ -259,7 +259,7 @@ export function SidebarBody({
               <span className="sr-only">{text.changePassword}</span>
             </Link>
           ) : null}
-          <SignOutButton signOut={signOut} />
+          <SignOutButton signOut={signOut} folded={folded} />
         </div>
       </div>
     </div>
@@ -267,7 +267,7 @@ export function SidebarBody({
 }
 
 /** Sign out only after the person says yes, so a stray tap does not end the session. */
-function SignOutButton({ signOut }: { signOut: () => Promise<void> }) {
+function SignOutButton({ signOut, folded }: { signOut: () => Promise<void>; folded?: boolean }) {
   const text = useStrings().nav;
   const [open, setOpen] = useState(false);
   const [pending, startTransition] = useTransition();
@@ -278,10 +278,13 @@ function SignOutButton({ signOut }: { signOut: () => Promise<void> }) {
         title={text.signOut}
         disabled={pending}
         onClick={() => setOpen(true)}
-        className="flex size-11 items-center justify-center rounded-lg text-muted-foreground hover:bg-muted hover:text-foreground"
+        className={cn(
+          'flex min-h-11 min-w-11 items-center justify-center gap-2 rounded-lg text-sm text-muted-foreground hover:bg-muted hover:text-foreground',
+          !folded && 'px-3',
+        )}
       >
         <LogOut aria-hidden className="size-4" />
-        <span className="sr-only">{text.signOut}</span>
+        <span className={folded ? 'sr-only' : undefined}>{text.signOut}</span>
       </button>
       <ConfirmDialog
         open={open}
@@ -336,7 +339,7 @@ export function DesktopFrame(props: {
         />
       </aside>
       <div className="flex min-w-0 flex-1 flex-col lg:my-2 lg:mr-2 lg:rounded-2xl lg:border lg:border-sidebar-border lg:bg-background lg:shadow-card print:m-0 print:border-0 print:shadow-none">
-        <div className="sticky top-0 z-20 hidden h-14 items-center gap-2 rounded-t-2xl border-b bg-background/80 px-4 backdrop-blur-md lg:flex print:hidden">
+        <div className="sticky top-0 z-20 hidden h-14 items-center gap-2 rounded-t-2xl border-b bg-background px-4 lg:flex print:hidden">
           <button
             type="button"
             onClick={toggle}

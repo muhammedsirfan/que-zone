@@ -24,7 +24,7 @@ import { STRINGS } from '@/shared/strings/en';
 import type { NotificationChannel } from './channel';
 import { EmailChannel } from './email-channel';
 import { LogChannel } from './log-channel';
-import { renderShopAlert } from './shop-alert';
+import { renderShopAlert, type ShopAlertKind } from './shop-alert';
 import { renderEmail, type TemplateKey } from './templates';
 import { getEnv } from '@/server/env';
 
@@ -34,6 +34,8 @@ export interface EventLike {
   type: string;
   aggregateId: string;
   payload: unknown;
+  /** Who caused the event: `customer` for a decision made on the status page. */
+  actorType?: string | null;
 }
 
 const emailChannel = (): NotificationChannel => (getEnv().SMTP_HOST ? EmailChannel : LogChannel);
@@ -219,11 +221,19 @@ async function estimateTotal(ctx: Context): Promise<string | undefined> {
 
 /**
  * Emails the company's contact address (branding) about a new call-back request or customer message (M38,
- * Q154). Nothing when the company has no contact email. Staff also see it in Customer requests.
+ * Q154), or the customer's decision on an estimate (Q159). Nothing when the company has no contact email. Staff also see it in Customer requests.
  */
-async function alertShop(ctx: Context, kind: 'callback' | 'message'): Promise<void> {
+async function alertShop(ctx: Context, kind: ShopAlertKind): Promise<void> {
   const to = ctx.business.email;
   if (!to) return;
+  if (kind === 'approved' || kind === 'rejected') {
+    await sendShopAlert(ctx, to, kind, {
+      text: null,
+      preferredTime: null,
+      estimateTotal: await estimateTotal(ctx),
+    });
+    return;
+  }
   const [request] = await withSystem((tx) =>
     tx
       .select({ note: callbackRequests.note, preferredTime: callbackRequests.preferredTime })
@@ -239,14 +249,22 @@ async function alertShop(ctx: Context, kind: 'callback' | 'message'): Promise<vo
       .limit(1),
   );
   if (!request) return;
+  await sendShopAlert(ctx, to, kind, { text: request.note, preferredTime: request.preferredTime });
+}
+
+async function sendShopAlert(
+  ctx: Context,
+  to: string,
+  kind: ShopAlertKind,
+  extra: { text: string | null; preferredTime: string | null; estimateTotal?: string },
+): Promise<void> {
   const email = renderShopAlert({
     kind,
     vocabulary: ctx.settings.vocabulary,
     businessName: ctx.business.name,
     ticketNumber: ctx.ticketNumber,
     customerName: ctx.customerName,
-    text: request.note,
-    preferredTime: request.preferredTime,
+    ...extra,
     ticketUrl: `${getEnv().APP_BASE_URL}/tickets/${ctx.ticketId}`,
   });
   const result = await emailChannel().send({ to, fromName: STRINGS.app.name, ...email });
@@ -264,6 +282,13 @@ export async function handleEvent(event: EventLike): Promise<void> {
 
     if (event.type === 'callback.requested' || event.type === 'customer.message') {
       await alertShop(ctx, event.type === 'callback.requested' ? 'callback' : 'message');
+      return;
+    }
+    // The customer decided on the status page: the shop hears at once. A decision staff record is not sent.
+    if (event.type === 'estimate.approved' || event.type === 'estimate.rejected') {
+      if (event.actorType === 'customer') {
+        await alertShop(ctx, event.type === 'estimate.approved' ? 'approved' : 'rejected');
+      }
       return;
     }
     if (event.type === 'ticket.created') {

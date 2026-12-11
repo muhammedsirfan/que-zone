@@ -3,6 +3,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { z } from 'zod';
 import { EmptyState } from '@/components/app/empty-state';
+import { AutoSubmitForm } from '@/components/app/auto-submit-form';
 import { FormRow, NativeSelect } from '@/components/app/form';
 import { PageHeader } from '@/components/app/page-header';
 import { Button } from '@/components/ui/button';
@@ -34,7 +35,7 @@ export default async function PlatformActivityPage(props: PageProps<'/platform/a
   return (
     <>
       <PageHeader title={text.title} description={text.hint} />
-      <form
+      <AutoSubmitForm
         action="/platform/activity"
         className="mb-4 grid gap-3 rounded-2xl border bg-card p-4 shadow-card sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] sm:items-end"
       >
@@ -59,9 +60,9 @@ export default async function PlatformActivityPage(props: PageProps<'/platform/a
           </NativeSelect>
         </FormRow>
         <Button type="submit" className="h-11 px-5">
-          {STRINGS.platform.list.filter}
+          {STRINGS.platform.list.show}
         </Button>
-      </form>
+      </AutoSubmitForm>
 
       {rows.length === 0 ? (
         <EmptyState icon={History} message={text.none} />

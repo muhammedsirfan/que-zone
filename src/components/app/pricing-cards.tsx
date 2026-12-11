@@ -51,7 +51,10 @@ export function PricingCards({
     return [...seen.values()].sort((x, y) => x.minStaff - y.minStaff);
   }, [plans]);
   const startSize = sizes.find((s) => s.minStaff === current?.minStaff) ?? sizes[0];
-  const [size, setSize] = useState(startSize ? startSize.minStaff : 1);
+  // Two plans can have ranges that start alike ("1 to 3", "1 to 5"): a size is its whole range.
+  const keyOf = (s: { minStaff: number; maxStaff: number }) => `${s.minStaff}-${s.maxStaff}`;
+  const [sizeKey, setSizeKey] = useState(startSize ? keyOf(startSize) : '');
+  const size = sizes.find((s) => keyOf(s) === sizeKey) ?? startSize;
 
   return (
     <div className="flex flex-col gap-6">
@@ -67,10 +70,10 @@ export function PricingCards({
           >
             {sizes.map((s) => (
               <button
-                key={s.minStaff}
+                key={keyOf(s)}
                 type="button"
-                aria-pressed={size === s.minStaff}
-                onClick={() => setSize(s.minStaff)}
+                aria-pressed={sizeKey === keyOf(s)}
+                onClick={() => setSizeKey(keyOf(s))}
                 className="min-h-9 rounded-lg px-4 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground aria-pressed:bg-card aria-pressed:text-foreground aria-pressed:shadow-card"
               >
                 {fmt(b.staffRange, { min: s.minStaff, max: s.maxStaff })}
@@ -82,7 +85,10 @@ export function PricingCards({
 
       <ul className="grid gap-5 md:grid-cols-2 xl:grid-cols-3">
         {plans.map((plan) => {
-          const band = plan.bands.find((x) => x.minStaff === size) ?? plan.bands[0];
+          // The plan's band that covers the chosen team size.
+          const band =
+            plan.bands.find((x) => size && x.minStaff <= size.minStaff && x.maxStaff >= size.minStaff) ??
+            plan.bands[0];
           const mine = current?.planId === plan.id;
           const lines = planLines(plan, b);
           return (

@@ -99,6 +99,7 @@ export default async function PlatformPage() {
             href="/platform/billing?show=overdue"
             label={o.pastDue}
             value={overview.counts.pastDue}
+            note={d.pastDueNote}
             icon={AlertTriangle}
             tone={overview.counts.pastDue > 0 ? 'warning' : 'neutral'}
           />
@@ -108,6 +109,7 @@ export default async function PlatformPage() {
             href="/platform/companies?status=suspended"
             label={o.suspended}
             value={overview.counts.suspended}
+            note={d.suspendedNote}
             icon={ShieldOff}
             tone={overview.counts.suspended > 0 ? 'danger' : 'neutral'}
           />

@@ -52,12 +52,18 @@ export function StatCard({
           </span>
         ) : null}
       </span>
-      <span className={cn('text-3xl font-semibold tracking-tight tabular-nums', VALUE_TONE[tone])}>
+      <span
+        className={cn(
+          'min-w-0 font-semibold tracking-tight break-words tabular-nums',
+          valueSize(value),
+          VALUE_TONE[tone],
+        )}
+      >
         {value}
       </span>
       {trend ? <TrendLine trend={trend} /> : null}
       {note ? (
-        <span className="flex items-center gap-1 text-xs text-muted-foreground">
+        <span className="mt-auto flex items-center gap-1 text-xs text-muted-foreground">
           {note}
           {href ? <ChevronRight aria-hidden className="size-3" /> : null}
         </span>
@@ -65,7 +71,7 @@ export function StatCard({
     </>
   );
   const box =
-    'flex h-full min-h-28 flex-col justify-between gap-2 rounded-2xl border bg-card p-5 shadow-card motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-bottom-1 motion-safe:duration-300';
+    'flex h-full min-h-28 flex-col gap-2 rounded-2xl border bg-card p-5 shadow-card motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-bottom-1 motion-safe:duration-300';
   return href ? (
     <Link
       href={href}
@@ -79,6 +85,14 @@ export function StatCard({
   ) : (
     <div className={box}>{body}</div>
   );
+}
+
+/** A long figure ("AED 161,955.00") steps down a size, so it fits a narrow card instead of being cut off. */
+function valueSize(value: React.ReactNode): string {
+  const length = typeof value === 'string' || typeof value === 'number' ? String(value).length : 0;
+  if (length > 12) return 'text-xl leading-tight';
+  if (length > 8) return 'text-2xl leading-tight';
+  return 'text-3xl';
 }
 
 const TREND_ICON = { up: ArrowUpRight, down: ArrowDownRight, flat: ArrowRight } as const;

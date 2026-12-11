@@ -47,8 +47,8 @@ export function ColumnChart({
   tableLabels: { period: string; show: string };
 }) {
   const width = 440;
-  const height = 170;
-  const top = 18;
+  const height = 176;
+  const top = 24;
   const bottom = 22;
   const max = Math.max(1, ...series.flatMap((s) => s.values));
   const slot = width / Math.max(1, periods.length);
@@ -72,10 +72,24 @@ export function ColumnChart({
         </ul>
       ) : null}
       <svg viewBox={`0 0 ${width} ${height}`} role="img" aria-label={label} className="h-auto w-full">
+        {/* Gridlines at the top value and at half of it, each with its value above the line. */}
+        {[max, max / 2].map((value) => (
+          <g key={value}>
+            <line
+              x1={0}
+              x2={width}
+              y1={y(value)}
+              y2={y(value)}
+              className="stroke-border"
+              strokeWidth={1}
+              strokeDasharray="3 3"
+            />
+            <text x={0} y={y(value) - 5} className="fill-muted-foreground text-[11px]">
+              {format(Number.isInteger(value) ? value : Math.round(value))}
+            </text>
+          </g>
+        ))}
         <line x1={0} x2={width} y1={base} y2={base} className="stroke-border" strokeWidth={1} />
-        <text x={0} y={top - 6} className="fill-muted-foreground text-[11px]">
-          {format(max)}
-        </text>
         {periods.map((period, i) => (
           <g key={period}>
             {series.map((s, j) => {
