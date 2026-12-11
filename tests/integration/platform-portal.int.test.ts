@@ -108,6 +108,7 @@ describe('platform activity', () => {
     await createTicket(admin.actor, {
       phone: '0507654399',
       fullName: 'Private Person Q',
+      email: 'customer@example.com',
       serviceTypeId,
       items: [{ itemType: 'Laptop', brand: 'Acme', identifier: 'SN-SECRET-99', problem: 'Secret hinge' }],
     });

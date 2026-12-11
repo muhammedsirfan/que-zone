@@ -1076,6 +1076,7 @@ Design (binding, and it overrides the §2 decisions and §16 answers it lists in
 | Q154 | Who is alerted to a call-back request or a customer message (M38)? | Every staff member who can update tickets sees it in "Customer requests" (count in the menu) and on the ticket; one email goes to the company's contact email from branding, if set. |
 | Q155 | How do customer messages work (M38)? | Plain text up to 1000 characters from the tracking page, or passed on by the assistant (`leave_message`), 5 per ticket per hour. Stored as a `callback_requests` row with `kind = 'message'` (not a note), so it shares the queue, the Done button and the security rules. The customer sees their messages and whether each is answered. Staff reply with a shared note or a call. |
 | Q156 | Can a staff member mark a customer message as dealt with (M38)? | Yes, like a call-back ("Done"); it leaves the list but stays on the ticket. |
+| Q157 | Customer email required (user request 2026-12-11)? | Yes for every new customer (intake and customer form) and when a customer is edited, since status emails and the tracking link go there. Existing customers without one keep working until edited. The intake form shows the field beside name and phone. Seeds use made-up `@example.com` addresses. |
 
 ---
 

@@ -272,7 +272,14 @@ export async function seedCompany(
     const known = customerIds.get(job.phone);
     const due = job.due === undefined || CLOSED.has(job.stop) ? undefined : job.due;
     const created = await createTicket(front, {
-      ...(known ? { customerId: known } : { fullName: job.customer, phone: job.phone, email: job.email }),
+      ...(known
+        ? { customerId: known }
+        : {
+            fullName: job.customer,
+            phone: job.phone,
+            // Email is required (Q157); made-up addresses go to example.com, which never delivers.
+            email: job.email ?? `${job.customer.toLowerCase().replace(/[^a-z0-9]+/g, '.')}@example.com`,
+          }),
       serviceTypeId: serviceType!.id,
       items: [
         { item: job.item, identifier: job.identifier, accessories: job.accessories, problem: job.problem },

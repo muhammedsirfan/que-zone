@@ -63,7 +63,14 @@ export function CustomerForm({
           />
         </FormRow>
         <FormRow id="email" label={STRINGS.customers.email}>
-          <Input id="email" name="email" type="email" defaultValue={customer.email ?? ''} className="h-11" />
+          <Input
+            id="email"
+            name="email"
+            type="email"
+            defaultValue={customer.email ?? ''}
+            className="h-11"
+            required
+          />
         </FormRow>
         <FormRow id="preferredLanguage" label={STRINGS.customers.language}>
           <NativeSelect

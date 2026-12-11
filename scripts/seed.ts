@@ -64,6 +64,7 @@ async function seedTickets(adminUserId: string, technicianUserId: string) {
     await createTicket(session.actor, {
       fullName,
       phone,
+      email: `${fullName.toLowerCase().replace(/[^a-z0-9]+/g, '.')}@example.com`,
       serviceTypeId: electronics.id,
       items: [{ itemType, brand: itemBrand, model: itemModel, problem }],
       assignedTechnicianId: index < 2 ? technicianUserId : undefined,

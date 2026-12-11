@@ -212,20 +212,21 @@ export function IntakeForm({
                 {...register('fullName')}
               />
             </FormRow>
-            <details open={errors.email ? true : undefined}>
+            <FormRow id="email" label={STRINGS.customers.email} error={errors.email?.message}>
+              <Input
+                type="email"
+                autoComplete="off"
+                className="h-11"
+                required
+                {...describedBy('email', errors.email?.message)}
+                {...register('email')}
+              />
+            </FormRow>
+            <details>
               <summary className="min-h-11 content-center text-sm font-medium text-primary">
                 {STRINGS.intake.moreCustomer}
               </summary>
               <div className="flex flex-col gap-4 pb-2">
-                <FormRow id="email" label={STRINGS.customers.email} error={errors.email?.message}>
-                  <Input
-                    type="email"
-                    autoComplete="off"
-                    className="h-11"
-                    {...describedBy('email', errors.email?.message)}
-                    {...register('email')}
-                  />
-                </FormRow>
                 <FormRow id="preferredLanguage" label={STRINGS.customers.language}>
                   <NativeSelect id="preferredLanguage" {...register('preferredLanguage')}>
                     {PREFERRED_LANGUAGES.map((language) => (

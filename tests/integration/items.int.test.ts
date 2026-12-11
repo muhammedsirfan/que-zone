@@ -44,6 +44,7 @@ async function intake(items: Record<string, unknown>[] = [{ itemType: 'Laptop', 
   const { id } = await createTicket(reception.actor, {
     phone: `05${Math.floor(Math.random() * 1e8)}`.padEnd(10, '1'),
     fullName: 'Asha Menon',
+    email: 'customer@example.com',
     serviceTypeId,
     items,
   });
@@ -87,6 +88,7 @@ describe('ticket items', () => {
     const { id } = await createTicket(reception.actor, {
       phone: `05${Math.floor(Math.random() * 1e8)}`.padEnd(10, '2'),
       fullName: 'Note Person',
+      email: 'customer@example.com',
       serviceTypeId,
       items: [{ itemType: 'Phone', problem: 'Cracked' }],
       intakeNote: 'Customer will call at 5',

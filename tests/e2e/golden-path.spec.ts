@@ -36,6 +36,7 @@ test('two items in, labels printed, the customer approves, both stickers scanned
   await page.getByLabel(STRINGS.intake.phoneLookup).fill('050 222 3344');
   await page.getByRole('button', { name: STRINGS.intake.find }).click();
   await page.getByLabel(STRINGS.customers.fullName).fill('Layla Nasser');
+  await page.getByLabel(STRINGS.customers.email).fill('layla.nasser@example.com');
   await page.getByLabel('Laptop & electronics repair').check();
   await page.getByLabel(STRINGS.tickets.itemType).first().fill('Laptop');
   await page.getByLabel(STRINGS.tickets.problem).first().fill('Screen flickers');

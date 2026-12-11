@@ -58,7 +58,8 @@ export const IntakeSchema = z
       });
     }
     if (value.customerId) return;
-    for (const field of ['phone', 'fullName'] as const) {
+    // Email is required: status emails and the tracking link reach the customer through it (Q157).
+    for (const field of ['phone', 'fullName', 'email'] as const) {
       if (!value[field])
         context.addIssue({ code: 'custom', path: [field], message: STRINGS.validation.required });
     }

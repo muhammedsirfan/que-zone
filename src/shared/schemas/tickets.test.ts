@@ -11,6 +11,7 @@ describe('IntakeSchema', () => {
   it('turns empty optional fields into undefined', () => {
     const parsed = IntakeSchema.parse({
       ...base,
+      customerId: id,
       phone: '0501234567',
       fullName: 'Sam',
       email: '',
@@ -27,8 +28,13 @@ describe('IntakeSchema', () => {
     expect(parsed.items[0]!.accessories).toEqual([]);
     expect(parsed.priority).toBe('normal');
   });
-  it('needs a name and phone only for a new customer', () => {
+  it('needs a name, phone and email only for a new customer (Q157)', () => {
     expect(IntakeSchema.safeParse(base).success).toBe(false);
+    const person = { ...base, phone: '0501234567', fullName: 'Sam' };
+    const noEmail = IntakeSchema.safeParse(person);
+    expect(noEmail.success).toBe(false);
+    expect(noEmail.error!.issues.map((i) => i.path.join('.'))).toContain('email');
+    expect(IntakeSchema.safeParse({ ...person, email: 'sam@example.com' }).success).toBe(true);
     expect(IntakeSchema.safeParse({ ...base, customerId: id }).success).toBe(true);
   });
   it('rejects a malformed expected date', () => {

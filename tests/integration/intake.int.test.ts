@@ -41,6 +41,7 @@ beforeAll(async () => {
 const intake = (extra: Record<string, unknown> = {}) => ({
   phone: `05${Math.floor(Math.random() * 1e8)}`.padEnd(10, '1'),
   fullName: 'Asha Menon',
+  email: 'customer@example.com',
   serviceTypeId,
   items: [{ itemType: 'Laptop', problem: 'Screen flickers' }],
   ...extra,
@@ -67,14 +68,22 @@ async function captureLogs(fn: () => Promise<unknown>): Promise<string> {
 
 describe('customers', () => {
   it('stores E.164, finds by local number and refuses a duplicate', async () => {
-    const created = await createCustomer(reception.actor, { fullName: 'Ravi Kumar', phone: LOCAL_PHONE });
+    const created = await createCustomer(reception.actor, {
+      email: 'customer@example.com',
+      fullName: 'Ravi Kumar',
+      phone: LOCAL_PHONE,
+    });
     expect(created.phone).toBe(PHONE);
     expect((await findByPhone(reception.actor, LOCAL_PHONE))?.id).toBe(created.id);
     expect((await searchCustomers(reception.actor, { q: '0501234567' })).map((c) => c.id)).toEqual([
       created.id,
     ]);
     await expect(
-      createCustomer(reception.actor, { fullName: 'Someone Else', phone: PHONE }),
+      createCustomer(reception.actor, {
+        fullName: 'Someone Else',
+        phone: PHONE,
+        email: 'someone@example.com',
+      }),
     ).rejects.toMatchObject({ code: 'QZ_DUPLICATE_PHONE' });
     await expect(findByPhone(reception.actor, '12')).rejects.toThrow();
   });
@@ -87,7 +96,7 @@ describe('customers', () => {
       id = (await createCustomer(reception.actor, { fullName: 'Private Person', phone, email })).id;
       await updateCustomer(reception.actor, { id, fullName: 'Private P', phone, email });
       const duplicate = await toActionResult(() =>
-        createCustomer(reception.actor, { fullName: 'Copy', phone }),
+        createCustomer(reception.actor, { fullName: 'Copy', phone, email }),
       );
       expect(duplicate).toMatchObject({ ok: false, error: { code: 'QZ_DUPLICATE_PHONE' } });
       // A full intake run: new customer and ticket, then lookup and search.
@@ -119,11 +128,19 @@ describe('customers', () => {
   });
 
   it('is closed to a technician', async () => {
-    const unrelated = await createCustomer(reception.actor, { fullName: 'Not Theirs', phone: '0504445556' });
+    const unrelated = await createCustomer(reception.actor, {
+      fullName: 'Not Theirs',
+      phone: '0504445556',
+      email: 'not.theirs@example.com',
+    });
     await expect(getCustomer(technician.actor, unrelated.id)).rejects.toMatchObject({ code: 'QZ_NOT_FOUND' });
     await expect(searchCustomers(technician.actor)).rejects.toMatchObject({ code: 'QZ_FORBIDDEN' });
     await expect(
-      createCustomer(technician.actor, { fullName: 'X Y', phone: '0505556667' }),
+      createCustomer(technician.actor, {
+        email: 'customer@example.com',
+        fullName: 'X Y',
+        phone: '0505556667',
+      }),
     ).rejects.toMatchObject({ code: 'QZ_FORBIDDEN' });
   });
 });
@@ -131,7 +148,10 @@ describe('customers', () => {
 describe('tickets', () => {
   it('refuses a promised date in the past, on the date field, and creates nothing', async () => {
     const result = await toActionResult(() =>
-      createTicket(reception.actor, intake({ fullName: 'Past Date', expectedDate: '2020-01-01' })),
+      createTicket(
+        reception.actor,
+        intake({ email: 'customer@example.com', fullName: 'Past Date', expectedDate: '2020-01-01' }),
+      ),
     );
     expect(result.ok).toBe(false);
     if (!result.ok) expect(result.error.fieldErrors?.expectedDate?.[0]).toBeTruthy();
@@ -269,6 +289,7 @@ describe('custom fields at intake', () => {
     const base = {
       phone: '0509876543',
       fullName: 'Lena Park',
+      email: 'customer@example.com',
       serviceTypeId: type,
       items: [{ itemType: 'Sedan', problem: 'Noise' }],
     };

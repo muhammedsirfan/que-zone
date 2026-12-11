@@ -86,6 +86,7 @@ describe('archiving a service type', () => {
       createTicket(reception.actor, {
         phone: '0501110000',
         fullName: 'Pat Doe',
+        email: 'customer@example.com',
         serviceTypeId: electronics.id,
         items: [{ itemType: 'Laptop', problem: 'Dead' }],
       }),

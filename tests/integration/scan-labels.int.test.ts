@@ -34,6 +34,7 @@ async function twoItemTicket() {
   const { id } = await createTicket(reception.actor, {
     phone: `05${Math.floor(Math.random() * 1e8)}`.padEnd(10, '1'),
     fullName: 'Asha Menon',
+    email: 'customer@example.com',
     serviceTypeId,
     items: [
       { itemType: 'Laptop', brand: 'Dell', model: 'XPS 13', identifier: 'SN-ONE', problem: 'No power' },

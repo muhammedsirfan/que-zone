@@ -1,8 +1,7 @@
 'use client';
 
-import { AlertTriangle, Check, Minus } from 'lucide-react';
+import { AlertTriangle, Check } from 'lucide-react';
 import { useId, useState } from 'react';
-import { cn } from 'cn';
 import { planLines, type PlanFeaturesView } from '@/components/app/plan-lines';
 import { formatMoney } from '@/shared/domain/money';
 import { fmt, STRINGS } from '@/shared/strings/en';
@@ -52,7 +51,6 @@ export function PlanPicker({
 
   const money = (minor: number) => formatMoney(minor, band.currency);
   const lowest = (p: PickerPlan) => Math.min(...p.bands.map((x) => x.monthlyPriceMinor));
-  const ai = planLines(plan, b).slice(b.baseFeatures.length);
   const unchanged = current && current.planId === plan.id && current.bandId === band.id;
   const diff = current ? band.monthlyPriceMinor - current.monthlyPriceMinor : 0;
   const tooSmall = staffCount !== undefined && staffCount > band.maxStaff;
@@ -89,28 +87,18 @@ export function PlanPicker({
                     {fmt(text.from, { price: money(lowest(p)) })}
                   </span>
                   <ul className="mt-3 flex flex-col gap-1.5 border-t pt-3 text-sm">
-                    {planLines(p, b)
-                      .slice(b.baseFeatures.length)
-                      .map((line) => (
-                        <li key={line.text} className={cn('flex gap-2', !line.on && 'text-muted-foreground')}>
-                          {line.on ? (
-                            <Check aria-hidden className="mt-0.5 size-4 shrink-0 text-primary" />
-                          ) : (
-                            <Minus aria-hidden className="mt-0.5 size-4 shrink-0" />
-                          )}
-                          <span>
-                            {line.on ? null : <span className="sr-only">{b.notIncludedPrefix}</span>}
-                            {line.text}
-                          </span>
-                        </li>
-                      ))}
+                    {planLines(p, b).map((line) => (
+                      <li key={line} className="flex gap-2">
+                        <Check aria-hidden className="mt-0.5 size-4 shrink-0 text-primary" />
+                        <span>{line}</span>
+                      </li>
+                    ))}
                   </ul>
                 </div>
               </label>
             );
           })}
         </div>
-        <p className="mt-2 text-xs text-muted-foreground">{text.allPlans}</p>
       </fieldset>
 
       <fieldset>
@@ -168,14 +156,12 @@ export function PlanPicker({
           </p>
         ) : null}
         <ul className="mt-4 grid gap-1.5 text-sm sm:grid-cols-2">
-          {[...b.baseFeatures.map((t) => ({ text: t, on: true })), ...ai]
-            .filter((line) => line.on)
-            .map((line) => (
-              <li key={line.text} className="flex gap-2">
-                <Check aria-hidden className="mt-0.5 size-4 shrink-0 text-primary" />
-                {line.text}
-              </li>
-            ))}
+          {planLines(plan, b).map((line) => (
+            <li key={line} className="flex gap-2">
+              <Check aria-hidden className="mt-0.5 size-4 shrink-0 text-primary" />
+              {line}
+            </li>
+          ))}
         </ul>
         {tooSmall ? (
           <p className="mt-4 flex gap-2 rounded-xl bg-warning-surface p-3 text-sm text-warning">

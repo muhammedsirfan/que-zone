@@ -37,6 +37,7 @@ test('reception fills in a business’s own fields; the ticket shows them; the c
   await page.getByLabel(STRINGS.intake.phoneLookup).fill('050 111 2222');
   await page.getByRole('button', { name: STRINGS.intake.find }).click();
   await page.getByLabel(STRINGS.customers.fullName).fill('Rami Haddad');
+  await page.getByLabel(STRINGS.customers.email).fill('rami.haddad@example.com');
   await page.getByLabel('Laptop & electronics repair').check();
   // Another type has no such fields.
   await expect(page.getByLabel('Odometer')).toHaveCount(0);

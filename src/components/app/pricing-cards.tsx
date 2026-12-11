@@ -1,6 +1,6 @@
 'use client';
 
-import { Check, Minus } from 'lucide-react';
+import { Check } from 'lucide-react';
 import { useId, useMemo, useState } from 'react';
 import { cn } from 'cn';
 import { fmt } from '@/shared/strings/en';
@@ -121,16 +121,9 @@ export function PricingCards({
               ) : null}
               <ul className="mt-6 flex flex-col gap-2.5 border-t pt-5 text-sm">
                 {lines.map((line) => (
-                  <li key={line.text} className={cn('flex gap-2.5', !line.on && 'text-muted-foreground')}>
-                    {line.on ? (
-                      <Check aria-hidden className="mt-0.5 size-4 shrink-0 text-primary" />
-                    ) : (
-                      <Minus aria-hidden className="mt-0.5 size-4 shrink-0" />
-                    )}
-                    <span>
-                      {line.on ? null : <span className="sr-only">{fmt(b.notIncludedPrefix, {})}</span>}
-                      {line.text}
-                    </span>
+                  <li key={line} className="flex gap-2.5">
+                    <Check aria-hidden className="mt-0.5 size-4 shrink-0 text-primary" />
+                    <span>{line}</span>
                   </li>
                 ))}
               </ul>

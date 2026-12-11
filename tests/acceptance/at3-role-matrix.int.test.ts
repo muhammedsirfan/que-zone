@@ -291,7 +291,11 @@ describe('AT3: services', () => {
       'customer.create',
       ['admin', 'manager', 'reception'],
       (u) =>
-        createCustomer(u.actor, { fullName: 'New', phone: `050${Math.floor(1e6 + Math.random() * 9e6)}` }),
+        createCustomer(u.actor, {
+          email: 'customer@example.com',
+          fullName: 'New',
+          phone: `050${Math.floor(1e6 + Math.random() * 9e6)}`,
+        }),
     ],
     [
       'ticket.assign',
@@ -370,6 +374,7 @@ describe('AT3: services', () => {
         updateCustomer(u.actor, {
           id: (await makeTicket(businessId)).customerId,
           fullName: 'Renamed',
+          email: 'customer@example.com',
           phone: `050${Math.floor(1e6 + Math.random() * 9e6)}`,
         }),
     ],

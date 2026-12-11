@@ -35,6 +35,7 @@ test('reception takes in an item with a photo, adds and corrects a note', async 
   await page.getByLabel(STRINGS.intake.phoneLookup).fill('050 765 4321');
   await page.getByRole('button', { name: STRINGS.intake.find }).click();
   await page.getByLabel(STRINGS.customers.fullName).fill('Meera Pillai');
+  await page.getByLabel(STRINGS.customers.email).fill('meera.pillai@example.com');
   await page.getByLabel(STRINGS.tickets.itemType).fill('Laptop');
   await page.getByLabel(STRINGS.tickets.problem).fill('Keyboard keys are stuck');
   await page

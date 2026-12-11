@@ -217,6 +217,7 @@ describe('labels at print time (spec §17 items 6 and 7)', () => {
     ({ id: ticketId } = await createTicket(reception.actor, {
       phone: '0501234567',
       fullName: 'Asha Menon',
+      email: 'customer@example.com',
       serviceTypeId,
       items: [
         { itemType: 'Laptop', brand: 'Dell', identifier: 'SN-1', problem: 'No power' },
