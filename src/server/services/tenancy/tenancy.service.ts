@@ -164,6 +164,7 @@ export async function provisionBusiness(input: ProvisionBusinessInput): Promise<
 export interface Business {
   id: string;
   name: string;
+  slug: string;
   ticketPrefix: string;
   timezone: string;
   currency: string;
@@ -180,6 +181,7 @@ export async function getBusiness(actor: ActorContext): Promise<Business> {
   return {
     id: row.id,
     name: row.name,
+    slug: row.slug,
     ticketPrefix: row.ticketPrefix,
     timezone: row.timezone,
     currency: row.currency,

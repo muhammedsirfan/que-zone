@@ -27,6 +27,12 @@ export function parseQuantity(text: string): number | null {
 const roundDiv = (numerator: number, denominator: number) =>
   Math.floor((numerator * 2 + denominator) / (denominator * 2));
 
+/** One stored line: quantity ("1.5") times the unit price in minor units, rounded to a minor unit. */
+export function lineTotalMinor(quantity: string, unitPriceMinor: number): number {
+  const hundredths = parseQuantity(quantity);
+  return hundredths === null ? 0 : roundDiv(hundredths * unitPriceMinor, 100);
+}
+
 /**
  * Line totals, subtotal, tax and total. A line is quantity times unit price, rounded to a minor unit; tax is
  * on the subtotal. Inputs must already be valid (the schema checks them); an invalid line counts as zero.
@@ -37,9 +43,8 @@ export function computeEstimate(
   currency: string,
 ): EstimateTotals {
   const lineTotals = lines.map((line) => {
-    const hundredths = parseQuantity(line.quantity);
     const unit = toMinor(line.unitPrice, currency);
-    return hundredths === null || unit === null ? 0 : roundDiv(hundredths * unit, 100);
+    return unit === null ? 0 : lineTotalMinor(line.quantity, unit);
   });
   const subtotalMinor = lineTotals.reduce((sum, n) => sum + n, 0);
   const taxMinor = roundDiv(subtotalMinor * taxRateBp, 10_000);

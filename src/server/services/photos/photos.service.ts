@@ -118,6 +118,7 @@ export async function confirmUpload(actor: ActorContext, raw: unknown): Promise<
 
 export interface Photo {
   id: string;
+  kind: (typeof ticketPhotos.$inferSelect)['kind'];
   url: string;
   createdAt: Date;
   createdBy: string | null;
@@ -146,6 +147,7 @@ export async function listPhotos(actor: ActorContext, ticketId: string): Promise
   );
   return rows.map((r) => ({
     id: r.id,
+    kind: r.kind,
     url: urls.get(r.storagePath) ?? '',
     createdAt: r.createdAt,
     createdBy: r.createdBy,
@@ -166,6 +168,7 @@ export async function getSignature(actor: ActorContext, ticketId: string): Promi
   const urls = await getStorage().getSignedViewUrls([row.storagePath], 600);
   return {
     id: row.id,
+    kind: row.kind,
     url: urls.get(row.storagePath) ?? '',
     createdAt: row.createdAt,
     createdBy: row.createdBy,

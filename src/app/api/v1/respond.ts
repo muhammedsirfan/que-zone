@@ -6,6 +6,12 @@ import { DEFAULT_VOCABULARY, fill } from '@/shared/domain/vocabulary';
 import { STRINGS } from '@/shared/strings/en';
 import { headers, statusOf } from './status';
 
+/** A JSON body as an object. Anything else reads as empty, and the service's schema then refuses it. */
+export async function readBody(request: Request): Promise<Record<string, unknown>> {
+  const body: unknown = await request.json().catch(() => null);
+  return body && typeof body === 'object' && !Array.isArray(body) ? (body as Record<string, unknown>) : {};
+}
+
 /** The pattern for session-authenticated API routes: same services, same permissions as the screens. */
 export async function respond(work: (actor: ActorContext) => Promise<unknown>): Promise<Response> {
   const actor = await tryGetActorContext();
